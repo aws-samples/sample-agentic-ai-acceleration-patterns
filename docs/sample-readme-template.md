@@ -47,7 +47,7 @@ sections. This template is that model for this repository.
 | Status banner for maintenance mode | Left out | A known gap goes under Known limitations. |
 | One architecture diagram as a PNG in `docs/images/` | Two draw.io diagrams in `diagrams/`, components first, then the AWS-icon diagram, each with its exported SVG and a one-sentence data path | Sample Standard §3 |
 | Separate Test section | Two sections: Deployment integration test (one paragraph, details in `integration-test.md`) and End-to-end demo (`scripts/demo.sh`) | Sample Standard §5.2, §5.3, §7 |
-| Separate Prerequisites, Clean up and Troubleshooting sections | Subsections of Deploy (Troubleshooting is an optional addition) | Sample Standard §7 item 4 puts prerequisites and teardown in Deploy |
+| Separate Prerequisites, Clean up and Troubleshooting sections, where they exist | Subsections of Deploy (Troubleshooting is an optional addition) | Sample Standard §7 item 4 puts prerequisites and teardown in Deploy |
 | Cost section | "Observability and costs", after the API section, with per-tenant cost attribution | Sample Standard §4.4 and the paragraph after §7 item 10 |
 | Known limitations section | Top level, before the production hardening checklist | Sample Standard, paragraph after §7 item 10 |
 | Security section that points to `CONTRIBUTING.md` | Security notes: identity model, trust boundaries, link to `threat-model.md` | Sample Standard §6, §7. Reporting a vulnerability is in the root `CONTRIBUTING.md`. |
