@@ -1,0 +1,301 @@
+# Sample README template
+
+A copy-ready skeleton for a sample's `README.md`. It follows the section
+order of [the Sample Standard §7](sample-standard.md#7-sample-readme) and
+adds the habits that make a public sample easy to deploy, check and remove,
+taken from the most-starred repositories in
+[aws-samples](https://github.com/aws-samples). Where this template and the
+Sample Standard differ, the Sample Standard wins.
+
+The goal: a stranger deploys the sample, sees that it works, and removes it
+completely, using only the README and the files it links.
+
+## How to use it
+
+1. Copy the block under [The template](#the-template) into
+   `samples/<name>/README.md`.
+2. Replace every `<placeholder>`. Delete the lines marked `(optional)` that
+   do not apply, and any §7 section that does not apply (the API section
+   when the sample has no API, for example).
+3. Keep the section order. Keep the section names: other samples, the root
+   README and review comments link to them.
+4. Check the result against [§9 of the Sample Standard](sample-standard.md#9-definition-of-done)
+   and the [README checks](#readme-checks) below.
+
+## Where the habits come from
+
+A read of the README headings and file trees of the 20 most-starred
+non-archived repositories in `aws-samples` (snapshot 2026-12-01; counts are
+floors, because a topic covered in a paragraph without a heading is not
+counted):
+
+| Habit | Repos that do it (of 20) |
+|---|---|
+| A cleanup or teardown section | 3 |
+| A cost warning or estimate of its own | 2 |
+| Prerequisites with minimum tool versions | 3 |
+| Time to deploy stated | 1 |
+| The output to expect after a step | few |
+| A model README every example follows | 1 ([serverless-patterns](https://github.com/aws-samples/serverless-patterns)) |
+
+In `serverless-patterns`, the one repo with a model README, 19 of 20 sampled
+patterns have deploy and cleanup headings and 17 mention cost. Repos without
+a model are inconsistent. This template is that model for this repository.
+
+## What changes from the general advice
+
+| General advice | What this template does instead | Why |
+|---|---|---|
+| Status banner for maintenance mode | Left out | A known gap goes under Known limitations. |
+| One architecture diagram as a PNG in `docs/images/` | Two draw.io diagrams in `diagrams/`, components first, then the AWS-icon diagram, each with its exported SVG and a one-sentence data path | Sample Standard §3 |
+| Separate Test section | Two sections: Deployment integration test (one paragraph, details in `integration-test.md`) and End-to-end demo (`scripts/demo.sh`) | Sample Standard §5.2, §5.3, §7 |
+| Separate Cost, Clean up, Prerequisites and Troubleshooting sections | Subsections of Deploy | Sample Standard §7 lists Deploy as one section that holds prerequisites and teardown |
+| Security section that points to `CONTRIBUTING.md` | Security notes: identity model, trust boundaries, link to `threat-model.md` | Sample Standard §6, §7. Reporting a vulnerability is in the root `CONTRIBUTING.md`. |
+| Contributing and License sections in each README | Left out. The header comment names the license, and the sample has a `LICENSE` file. | Sample Standard §1, §4.1. The root README covers contributing. |
+| Examples index for a collection | Left out | The root README is the index (Sample Standard §8) |
+| A generic title | A title that names the pattern and says "agentic" | Every sample in the repository is about agentic applications |
+| "Customer", "end user" for the actors | "Vendor" and "tenant" (and "tenant users") | Sample Standard, Terminology |
+
+## The template
+
+````markdown
+<!--
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+SPDX-License-Identifier: MIT-0
+-->
+# <Pattern name> for agentic applications
+
+<One paragraph: what the sample builds, which AWS services carry it, who calls
+it (the vendor, a tenant, a tenant user, an agent), and the one thing it
+guarantees about tenants.>
+
+What this sample is NOT: <the explicit limits of the scope, one clause each.
+Copy the list from section 1 of the specification.>
+
+> [!IMPORTANT]
+> This sample deploys AWS resources that cost money. See [Costs](#costs).
+> It is sample code: deploy it in a non-production account with synthetic
+> data, and review and harden it before you reuse any of it. No warranty is
+> implied.
+
+## Contents (optional, for a README longer than a few screens)
+
+- [Architecture](#architecture)
+- [How it works](#how-it-works)
+- [Deploy](#deploy)
+- [Deployment integration test](#deployment-integration-test)
+- [End-to-end demo](#end-to-end-demo)
+- [API](#api)
+- [Security notes](#security-notes)
+- [Production hardening checklist](#production-hardening-checklist)
+- [Design trail](#design-trail)
+
+## Architecture
+
+![Components of the <pattern>](diagrams/<name>.components.drawio.svg)
+
+<One sentence: the data path through the components, from the caller on the
+left to the downstream target on the right.>
+
+![AWS architecture of the <pattern>](diagrams/<name>.drawio.svg)
+
+<One sentence: the data path through the deployed AWS resources.>
+
+| Component | What it does |
+|---|---|
+| <`<ComponentName>` (<service>)> | <One line: its job and the pattern it carries (ADR-NNNN).> |
+
+The components, roles, network and data model are described in
+[architecture.md](architecture.md).
+
+## How it works
+
+1. <A caller starts the flow: who, what it sends, where the tenant comes from
+   (a verified claim, never the request body).>
+2. <The next component does one thing and passes on one thing.>
+3. <The result comes back, and what is recorded (never a secret, a token or
+   a caller payload).>
+
+The workflows (<for example onboarding, steady state, offboarding,
+teardown>) are in [architecture.md, Workflows](architecture.md#workflows).
+
+## Deploy
+
+### Prerequisites
+
+- An AWS account for testing that is not production, CDK-bootstrapped in the
+  Region you use. The sample runs in one Region at a time.
+- <Node.js version>, <Docker running if an image is built at synth>, and the
+  [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html)
+  <version> or later. `aws sts get-caller-identity` must work.
+- <Service access to enable first, for example model access in Amazon
+  Bedrock for <model> in <Region>, and any service quota the sample needs.>
+- The IAM actions the deploying identity needs: <list, or link to the file
+  that holds the policy>.
+- Each consumed sample: <name, linked>, the topology or options it needs, and
+  how to deploy it. Say "none" if the sample needs no other sample.
+
+### Build and deploy the demo stack
+
+The demo app deploys the construct with the sample's own settings. It takes
+these context inputs and fails at synth when one is missing or malformed:
+
+| Context | Values | Default | Meaning |
+|---|---|---|---|
+| `<name>` | <values> | <default> | <what it changes> |
+
+```bash
+npm ci
+npx projen build
+export AWS_PROFILE=<profile> AWS_REGION=<region>
+npx cdk deploy <StackName> --context <name>=<value>
+```
+
+Run the commands from `samples/<name>`. Put no `#` comments inside a command
+block, so a reader can paste it into a shell as it is.
+
+Measured times in a non-production test account (<date>, <Region>):
+
+| Step | Time |
+|---|---|
+| Deploy | <N> minutes |
+| Destroy | <N> minutes |
+
+### Use the construct in your own app
+
+```ts
+import { <Construct> } from '<package-name>';
+
+const x = new <Construct>(this, '<Id>', {
+  <prop>: <value>,
+});
+```
+
+<Where the props, their defaults and their checks are listed (the
+specification's deployment inputs), and the read-only properties a consumer
+wires onward.>
+
+### Published interface
+
+The demo stack, not the construct, writes these parameters:
+
+| Parameter | Value |
+|---|---|
+| `<parameter name from ARCHITECTURE.md §5>` | <value shape and meaning> |
+
+### Costs
+
+| Resource | Billed by | Cost in the integration run |
+|---|---|---|
+| <service> | <unit> | <amount, or "not measured"> |
+
+Always-on resources (<for example a NAT gateway, a collection, a key>) keep
+charging until the teardown below. Estimate your own load with the
+[AWS Pricing Calculator](https://calculator.aws/).
+
+Per-tenant cost: <which resources carry a `TenantId` cost allocation tag,
+which usage is metered per tenant and by which component, the formula
+(metric times the service's unit price), and the part that cannot be
+attributed with the rule a vendor would use to split it.> The longer account
+is in [architecture.md](architecture.md#per-tenant-cost-attribution).
+
+### Teardown
+
+```bash
+export AWS_PROFILE=<profile> AWS_REGION=<region>
+npx cdk destroy <StackName> --context <name>=<value> --force
+```
+
+<What the delete removes, what it waits for, and the check that nothing is
+left behind: the command, and the output that means clean. Name the
+leftovers a delete can still leave (log groups written after the delete,
+keys in a deletion window, resources a script created outside the stack) and
+how to remove each.>
+
+### Troubleshooting (optional)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| <exact error text> | <cause> | <fix> |
+
+## Deployment integration test
+
+<One paragraph. The command, `AWS_REGION=<region> npx projen integ`; what the
+run covers in one sentence; its runtime and cost in one sentence. Then: "What
+it stands up, its steps, its knobs and its test-only shortcuts are in
+[integration-test.md](integration-test.md).">
+
+## End-to-end demo
+
+[`scripts/demo.sh`](scripts/demo.sh) walks the flow against a deployed stack,
+checks each response, and cleans up what it created on exit, also on failure.
+<What it needs deployed first.>
+
+```bash
+AWS_REGION=<region> scripts/demo.sh
+```
+
+| Step | Call | Expected result |
+|---|---|---|
+| 1 | <the call, in words> | <the status or output that means success> |
+| 2 | <a call that must fail> | <the refusal, for example `403 <code>`> |
+
+## API
+
+<Only when the sample has an API. The operations and the status machine,
+derived from the Smithy model. Link `model/`.>
+
+## Security notes
+
+- Identity: <who the callers are, how each is authenticated, and where the
+  tenant comes from. It is a verified claim or a session tag, never the
+  request.>
+- Trust boundaries: <the boundaries the sample enforces, one line each, with
+  the mechanism (a role, a key policy, a network rule).>
+- Data: <what is stored, where, and how it is encrypted. Synthetic data
+  only.>
+- Threats and mitigations: [threat-model.md](threat-model.md).
+
+## Production hardening checklist
+
+What to add before you use the pattern in production. Each item names the
+mitigation it supports.
+
+- [ ] <Item> (<threat-model mitigation M-n>)
+
+### Known limitations
+
+- <A shortcut, an untested Region or option, or a leftover a delete can
+  leave. Say when to replace it.>
+
+## Design trail
+
+- Specification: [design/<name>.spec.md](design/<name>.spec.md)
+- Decisions: [adr/](adr/), indexed in [adr/README.md](adr/README.md)
+- Implemented state: [architecture.md](architecture.md)
+- Threats: [threat-model.md](threat-model.md)
+- Integration test: [integration-test.md](integration-test.md)
+````
+
+## README checks
+
+Use these with the README lines of [§9](sample-standard.md#9-definition-of-done).
+
+- The title says what the pattern is and includes "agentic".
+- Prerequisites name tool versions, the IAM actions the deployer needs, the
+  Region, and any service access to enable first.
+- Every `--context` input is in the table, with its default.
+- Each command block holds only commands, with no `#` comments, and says
+  which directory it runs from.
+- The cost notice sits above the table of contents or the first heading.
+- Deploy and destroy times are measured, with the date and Region.
+- The demo table gives the expected result of each call, including the calls
+  that must be refused.
+- Teardown has a check that nothing is left behind, and names what a delete
+  can still leave.
+- The README names no AWS account number, access key, internal URL, internal
+  tool name or real organisation. Test data is synthetic, and email examples
+  use `example.com`.
+- Links resolve, images load, and code blocks carry a language tag.
+- Someone who did not write the sample deployed it from the README alone,
+  ran the demo, and removed it.

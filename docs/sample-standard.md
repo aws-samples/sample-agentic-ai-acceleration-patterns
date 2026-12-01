@@ -581,10 +581,14 @@ scanner's ignore mechanism, never by rewriting history.
 
 ## 7. Sample README
 
-Sections, in this order, omitting only those that do not apply:
+Sections, in this order, omitting only those that do not apply. A copy-ready
+skeleton that follows this list is in
+[`sample-readme-template.md`](sample-readme-template.md); start from it.
 
-1. **Title and summary**: the pattern in one paragraph, and what the sample
-   is NOT.
+1. **Title and summary**: the title names the pattern and says "agentic"
+   (`Tenant usage metering for agentic applications`; `control-plane` and
+   `tenant-identity` predate this); then the pattern in one paragraph, and
+   what the sample is NOT.
 2. **Architecture**: the embedded components diagram (§3.1) with its
    one-sentence data path, then the embedded architecture diagram (§3.2) with
    its one-sentence data path, and a short component list.
@@ -677,7 +681,9 @@ A sample is ready to merge when every line is true:
       one paragraph that links it.
 - [ ] Security review run on the synthesised tree; results summarised in the
       pull request.
-- [ ] Sample README has every applicable §7 section in order.
+- [ ] Sample README has every applicable §7 section in order, started from
+      [`sample-readme-template.md`](sample-readme-template.md) and meeting its
+      README checks.
 - [ ] Root README table row, section, and Contents entry added;
       `ARCHITECTURE.md` concept map and parameter namespace updated.
 
