@@ -690,8 +690,9 @@ A sample is ready to merge when every line is true:
       one paragraph that links it.
 - [ ] Security review run on the synthesised tree; results summarised in the
       pull request.
-- [ ] Sample README has every applicable §7 section in order (start from
-      [`sample-readme-template.md`](sample-readme-template.md)).
+- [ ] Sample README has every applicable §7 section in order, with
+      Observability and costs and, if there are any, Known limitations
+      (start from [`sample-readme-template.md`](sample-readme-template.md)).
 - [ ] Root README table row, section, and Contents entry added;
       `ARCHITECTURE.md` concept map and parameter namespace updated.
 

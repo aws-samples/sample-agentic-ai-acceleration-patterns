@@ -30,14 +30,13 @@ completely, using only the README and the files it links.
 ## Where the habits come from
 
 The habits come from a read of the README headings of the 20 most-starred
-non-archived repositories in `aws-samples` (snapshot 2026-12-01; counts are
-floors). Few of them cover the steps that matter most to a stranger: a
-cleanup section (3 of 20), a cost warning of its own (2), prerequisites with
-tool versions (3), and the time to deploy (1). The exception is
+non-archived repositories in `aws-samples` (snapshot 2026-12-01). Most of
+them skip the steps that matter most to a stranger: a cleanup section, a cost
+warning of its own, prerequisites with tool versions, the time to deploy, and
+the output to expect after a step. The exception is
 [serverless-patterns](https://github.com/aws-samples/serverless-patterns),
-where every example follows one model README: 19 of 20 sampled examples have
-deploy and cleanup headings. This template is that model for this
-repository.
+where the examples follow one model README with deploy, test and cleanup
+sections. This template is that model for this repository.
 
 ## Where this template differs from other aws-samples READMEs
 
@@ -153,7 +152,7 @@ export AWS_PROFILE=<profile> AWS_REGION=<region>
 npx cdk deploy <StackName> --context <name>=<value>
 ```
 
-Run the commands from `samples/<name>`.
+Run every command in this README from `samples/<name>`.
 
 Measured times in a non-production test account (<date>, <Region>):
 
@@ -209,8 +208,8 @@ normally one JSON parameter, not one per value.
 ## Deployment integration test
 
 <One paragraph. The command, `AWS_REGION=<region> npx projen integ`; its
-runtime and cost in one sentence. Then: "What
-it stands up, its steps, its knobs and its test-only shortcuts are in
+runtime and cost in one sentence. Then: "What it stands up, its steps, its
+knobs and its test-only shortcuts are in
 [integration-test.md](integration-test.md).">
 
 ## End-to-end demo
