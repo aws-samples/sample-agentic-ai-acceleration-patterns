@@ -2,10 +2,12 @@
 
 A copy-ready skeleton for a sample's `README.md`. It follows the section
 order of [the Sample Standard §7](sample-standard.md#7-sample-readme) and
-adds the habits that make a public sample easy to deploy, check and remove,
-taken from the most-starred repositories in
-[aws-samples](https://github.com/aws-samples). Where this template and the
-Sample Standard differ, the Sample Standard wins.
+adds the habits that make a public sample easy to deploy, check and remove:
+the steps most of the most-starred repositories in
+[aws-samples](https://github.com/aws-samples) leave out, and the model README
+of serverless-patterns (see [Where the habits come
+from](#where-the-habits-come-from)). Where this template and the Sample
+Standard differ, the Sample Standard wins.
 
 The goal: a stranger deploys the sample, sees that it works, and removes it
 completely, using only the README and the files it links.

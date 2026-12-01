@@ -617,13 +617,14 @@ skeleton that follows this list is in
     `architecture.md`.
 
 Three more parts sit between the numbered sections. **Observability and
-costs** is required: it comes after the API section, summarises the
-per-tenant observability and holds the cost attribution that §4.4 asks the
-README to document. **Known limitations**, before the production hardening
-checklist, is required when the sample has any. A **Contents** list after
-the summary is optional. A section only this sample needs may sit between
-Architecture and Deploy. Samples that predate this rule may name or place
-these parts differently, or omit them.
+costs** is required: it comes after the API section (after End-to-end demo
+when the sample has no API), summarises the per-tenant observability and
+holds the cost attribution that §4.4 asks the README to document. **Known
+limitations**, before the production hardening checklist, is required when
+the sample has any. A cost and sample-code notice follows the summary; a
+**Contents** list after it is optional. A section only this sample needs may
+sit between Architecture and Deploy. Samples that predate this rule may name
+or place these parts differently, or omit them.
 
 ## 8. Root README
 
