@@ -426,11 +426,11 @@ metadata validators = [{
   model input and output tokens, bytes, read and write units) as per-tenant
   metrics from the component that knows the tenant, and documents the
   attribution formula (metric times the service's unit price) in
-  `architecture.md` and the README's Costs section. Where a cost cannot be
-  attributed (a fixed component, a service that reports no per-call usage),
-  say so and name the apportioning rule the vendor would use (equal split,
-  by requests). Metering reads only usage figures from the token or
-  response, never content.
+  `architecture.md` and the README's Observability and costs section (§7).
+  Where a cost cannot be attributed (a fixed component, a service that
+  reports no per-call usage), say so and name the apportioning rule the
+  vendor would use (equal split, by requests). Metering reads only usage
+  figures from the token or response, never content.
 - **Model cost in a pool: attribute by IAM principal.** When a pooled Amazon
   Bedrock call is made on behalf of a tenant, sign it with credentials
   carrying a `TenantId` session tag so CUR 2.0 and Cost Explorer attribute
@@ -581,10 +581,14 @@ scanner's ignore mechanism, never by rewriting history.
 
 ## 7. Sample README
 
-Sections, in this order, omitting only those that do not apply:
+Sections, in this order, omitting only those that do not apply. A copy-ready
+skeleton that follows this list is in
+[`sample-readme-template.md`](sample-readme-template.md); start from it.
 
-1. **Title and summary**: the pattern in one paragraph, and what the sample
-   is NOT.
+1. **Title and summary**: the title names the pattern and says "agentic"
+   (`Tenant usage metering for agentic applications`; `control-plane`,
+   `tenant-identity` and `tenant-memory-isolation` predate this rule); then the
+   pattern in one paragraph, and what the sample is NOT.
 2. **Architecture**: the embedded components diagram (§3.1) with its
    one-sentence data path, then the embedded architecture diagram (§3.2) with
    its one-sentence data path, and a short component list.
@@ -611,6 +615,16 @@ Sections, in this order, omitting only those that do not apply:
    the pattern in production, each item tied to a threat-model mitigation.
 10. **Design trail**: links to `design/<name>.spec.md`, `adr/`, and
     `architecture.md`.
+
+Three more parts sit between the numbered sections. **Observability and
+costs** is required: it comes after the API section (after End-to-end demo
+when the sample has no API), summarises the per-tenant observability and
+holds the cost attribution that §4.4 asks the README to document. **Known
+limitations**, before the production hardening checklist, is required when
+the sample has any. A cost and sample-code notice follows the summary; a
+**Contents** list after it is optional. A section only this sample needs may
+sit between Architecture and Deploy. Samples that predate this rule may name
+or place these parts differently, or omit them.
 
 ## 8. Root README
 
@@ -677,7 +691,9 @@ A sample is ready to merge when every line is true:
       one paragraph that links it.
 - [ ] Security review run on the synthesised tree; results summarised in the
       pull request.
-- [ ] Sample README has every applicable §7 section in order.
+- [ ] Sample README has every applicable §7 section in order, with
+      Observability and costs and, if there are any, Known limitations
+      (start from [`sample-readme-template.md`](sample-readme-template.md)).
 - [ ] Root README table row, section, and Contents entry added;
       `ARCHITECTURE.md` concept map and parameter namespace updated.
 
