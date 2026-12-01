@@ -16,32 +16,28 @@ completely, using only the README and the files it links.
    `samples/<name>/README.md`.
 2. Replace every `<placeholder>`. Delete each section or subsection marked
    `(optional)` that does not apply, and any §7 section that does not apply
-   (the API section when the sample has no API, for example).
+   (the API section when the sample has no API, for example). Remove the
+   deleted sections from the Contents list, and drop "(optional)" from the
+   headings you keep.
 3. Keep the section order. Keep the section names: other samples, the root
-   README and review comments link to them.
+   README and review comments link to them. A section only this sample
+   needs (for example "Who may report usage" in tenant-usage-metering) goes
+   between Architecture and Deploy.
 4. Check the result against [§9 of the Sample Standard](sample-standard.md#9-definition-of-done),
    which decides whether the sample is done, and the
    [README checks](#readme-checks) below, which are advice beyond it.
 
 ## Where the habits come from
 
-A read of the README headings and file trees of the 20 most-starred
+The habits come from a read of the README headings of the 20 most-starred
 non-archived repositories in `aws-samples` (snapshot 2026-12-01; counts are
-floors, because a topic covered in a paragraph without a heading is not
-counted):
-
-| Habit | Repos that do it (of 20) |
-|---|---|
-| A cleanup or teardown section | 3 |
-| A cost warning or estimate of its own | 2 |
-| Prerequisites with minimum tool versions | 3 |
-| Time to deploy stated | 1 |
-| The output to expect after a step | rare (not counted) |
-| A model README every example follows | 1 ([serverless-patterns](https://github.com/aws-samples/serverless-patterns)) |
-
-In `serverless-patterns`, the one repo with a model README, 19 of 20 sampled
-patterns have deploy and cleanup headings and 17 mention cost. Repos without
-a model are inconsistent. This template is that model for this repository.
+floors). Few of them cover the steps that matter most to a stranger: a
+cleanup section (3 of 20), a cost warning of its own (2), prerequisites with
+tool versions (3), and the time to deploy (1). The exception is
+[serverless-patterns](https://github.com/aws-samples/serverless-patterns),
+where every example follows one model README: 19 of 20 sampled examples have
+deploy and cleanup headings. This template is that model for this
+repository.
 
 ## What changes from the general advice
 
@@ -50,7 +46,7 @@ a model are inconsistent. This template is that model for this repository.
 | Status banner for maintenance mode | Left out | A known gap goes under Known limitations. |
 | One architecture diagram as a PNG in `docs/images/` | Two draw.io diagrams in `diagrams/`, components first, then the AWS-icon diagram, each with its exported SVG and a one-sentence data path | Sample Standard §3 |
 | Separate Test section | Two sections: Deployment integration test (one paragraph, details in `integration-test.md`) and End-to-end demo (`scripts/demo.sh`) | Sample Standard §5.2, §5.3, §7 |
-| Separate Prerequisites, Clean up and Troubleshooting sections | Subsections of Deploy | Sample Standard §7 item 4 puts prerequisites and teardown in Deploy |
+| Separate Prerequisites, Clean up and Troubleshooting sections | Subsections of Deploy (Troubleshooting is an optional addition) | Sample Standard §7 item 4 puts prerequisites and teardown in Deploy |
 | Cost section | "Observability and costs", after the API section, with per-tenant cost attribution | Sample Standard §4.4 and the paragraph after §7 item 10 |
 | Known limitations section | Top level, before the production hardening checklist | Sample Standard, paragraph after §7 item 10 |
 | Security section that points to `CONTRIBUTING.md` | Security notes: identity model, trust boundaries, link to `threat-model.md` | Sample Standard §6, §7. Reporting a vulnerability is in the root `CONTRIBUTING.md`. |
@@ -174,10 +170,11 @@ export AWS_PROFILE=<profile> AWS_REGION=<region>
 npx cdk destroy <StackName> --context <name>=<value> --force
 ```
 
-<What the delete removes and what it waits for. Then the check that nothing
-is left behind: the command, and the output that means clean. A leftover
-the stack cannot remove (a log group written after the delete, a key in its
-deletion window) goes under Known limitations with how to remove it.>
+<What the delete removes and what it waits for. The delete leaves nothing
+behind; then show the check: the command, and the output that means clean.
+If a leftover cannot be removed by the stack (a key in its deletion window,
+a log group written after the delete), say so under Known limitations, with
+how to remove it.>
 
 ### Use the construct in your own app
 
@@ -195,11 +192,13 @@ wires onward.>
 
 ### Published interface
 
-The demo stack, not the construct, writes these parameters:
+The demo stack, not the construct, writes one JSON parameter under the
+sample's namespace in [ARCHITECTURE.md §5.1](../../ARCHITECTURE.md#51-parameter-namespace),
+not one parameter per value:
 
-| Parameter | Value |
+| Parameter | Fields |
 |---|---|
-| `<parameter name from ARCHITECTURE.md §5>` | <value shape and meaning> |
+| `<parameter name from ARCHITECTURE.md §5.1>` | <each field's name, shape and meaning> |
 
 ### Troubleshooting (optional)
 
@@ -307,8 +306,8 @@ that.
   that must be refused.
 - Teardown has a check that nothing is left behind. Anything it cannot
   remove is listed under Known limitations.
-- The README names no AWS account number, access key, internal URL, internal
-  tool name or real organisation. Test data is synthetic, and email examples
+- The README names no AWS account number, access key, non-public URL,
+  non-public tool name or real organisation. Test data is synthetic, and email examples
   use `example.com`.
 - Links resolve, images load, and code blocks carry a language tag.
 - Someone who did not write the sample deployed it from the README alone,

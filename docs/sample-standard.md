@@ -427,11 +427,10 @@ metadata validators = [{
   metrics from the component that knows the tenant, and documents the
   attribution formula (metric times the service's unit price) in
   `architecture.md` and the README's Observability and costs section (§7).
-  Where a cost cannot be
-  attributed (a fixed component, a service that reports no per-call usage),
-  say so and name the apportioning rule the vendor would use (equal split,
-  by requests). Metering reads only usage figures from the token or
-  response, never content.
+  Where a cost cannot be attributed (a fixed component, a service that
+  reports no per-call usage), say so and name the apportioning rule the
+  vendor would use (equal split, by requests). Metering reads only usage
+  figures from the token or response, never content.
 - **Model cost in a pool: attribute by IAM principal.** When a pooled Amazon
   Bedrock call is made on behalf of a tenant, sign it with credentials
   carrying a `TenantId` session tag so CUR 2.0 and Cost Explorer attribute
@@ -617,12 +616,13 @@ skeleton that follows this list is in
 10. **Design trail**: links to `design/<name>.spec.md`, `adr/`, and
     `architecture.md`.
 
-Three more parts appear in the existing sample READMEs and may be added
-without changing the order above. A **Contents** list after the summary is
-optional. **Observability and costs**, after the API section, summarises the
+Three more parts sit between the numbered sections. **Observability and
+costs** is required: it comes after the API section, summarises the
 per-tenant observability and holds the cost attribution that §4.4 asks the
-README to document. **Known limitations** goes before the production
-hardening checklist.
+README to document. **Known limitations**, before the production hardening
+checklist, is required when the sample has any; older samples may name it
+differently or place it elsewhere. A **Contents** list after the summary is
+optional.
 
 ## 8. Root README
 
