@@ -247,7 +247,8 @@ New samples follow [the Sample Standard](./docs/sample-standard.md): the
 directory layout, the design trail (specification, ADRs, threat model,
 architecture), the diagram conventions, the code and test requirements, the
 security review, and the README structure. Start the sample's README from
-[the README template](./docs/sample-readme-template.md). Section 9 of the standard is the
+[the README template](./docs/sample-readme-template.md).
+Section 9 of the standard is the
 definition of done a pull request is reviewed against. General contribution
 guidelines are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 

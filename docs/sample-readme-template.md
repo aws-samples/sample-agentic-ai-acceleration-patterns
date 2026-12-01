@@ -14,13 +14,14 @@ completely, using only the README and the files it links.
 
 1. Copy the block under [The template](#the-template) into
    `samples/<name>/README.md`.
-2. Replace every `<placeholder>`. Delete the lines marked `(optional)` that
-   do not apply, and any §7 section that does not apply (the API section
-   when the sample has no API, for example).
+2. Replace every `<placeholder>`. Delete each section or subsection marked
+   `(optional)` that does not apply, and any §7 section that does not apply
+   (the API section when the sample has no API, for example).
 3. Keep the section order. Keep the section names: other samples, the root
    README and review comments link to them.
-4. Check the result against [§9 of the Sample Standard](sample-standard.md#9-definition-of-done)
-   and the [README checks](#readme-checks) below.
+4. Check the result against [§9 of the Sample Standard](sample-standard.md#9-definition-of-done),
+   which decides whether the sample is done, and the
+   [README checks](#readme-checks) below, which are advice beyond it.
 
 ## Where the habits come from
 
@@ -35,7 +36,7 @@ counted):
 | A cost warning or estimate of its own | 2 |
 | Prerequisites with minimum tool versions | 3 |
 | Time to deploy stated | 1 |
-| The output to expect after a step | few |
+| The output to expect after a step | rare (not counted) |
 | A model README every example follows | 1 ([serverless-patterns](https://github.com/aws-samples/serverless-patterns)) |
 
 In `serverless-patterns`, the one repo with a model README, 19 of 20 sampled
@@ -49,7 +50,9 @@ a model are inconsistent. This template is that model for this repository.
 | Status banner for maintenance mode | Left out | A known gap goes under Known limitations. |
 | One architecture diagram as a PNG in `docs/images/` | Two draw.io diagrams in `diagrams/`, components first, then the AWS-icon diagram, each with its exported SVG and a one-sentence data path | Sample Standard §3 |
 | Separate Test section | Two sections: Deployment integration test (one paragraph, details in `integration-test.md`) and End-to-end demo (`scripts/demo.sh`) | Sample Standard §5.2, §5.3, §7 |
-| Separate Cost, Clean up, Prerequisites and Troubleshooting sections | Subsections of Deploy | Sample Standard §7 lists Deploy as one section that holds prerequisites and teardown |
+| Separate Prerequisites, Clean up and Troubleshooting sections | Subsections of Deploy | Sample Standard §7 item 4 puts prerequisites and teardown in Deploy |
+| Cost section | "Observability and costs", after the API section, with per-tenant cost attribution | Sample Standard §4.4 and the paragraph after §7 item 10 |
+| Known limitations section | Top level, before the production hardening checklist | Sample Standard, paragraph after §7 item 10 |
 | Security section that points to `CONTRIBUTING.md` | Security notes: identity model, trust boundaries, link to `threat-model.md` | Sample Standard §6, §7. Reporting a vulnerability is in the root `CONTRIBUTING.md`. |
 | Contributing and License sections in each README | Left out. The header comment names the license, and the sample has a `LICENSE` file. | Sample Standard §1, §4.1. The root README covers contributing. |
 | Examples index for a collection | Left out | The root README is the index (Sample Standard §8) |
@@ -86,7 +89,9 @@ Copy the list from section 1 of the specification.>
 - [Deployment integration test](#deployment-integration-test)
 - [End-to-end demo](#end-to-end-demo)
 - [API](#api)
+- [Observability and costs](#observability-and-costs)
 - [Security notes](#security-notes)
+- [Known limitations](#known-limitations)
 - [Production hardening checklist](#production-hardening-checklist)
 - [Design trail](#design-trail)
 
@@ -117,14 +122,14 @@ The components, roles, network and data model are described in
    a caller payload).>
 
 The workflows (<for example onboarding, steady state, offboarding,
-teardown>) are in [architecture.md, Workflows](architecture.md#workflows).
+teardown>) are in the Workflows section of [architecture.md](architecture.md).
 
 ## Deploy
 
 ### Prerequisites
 
 - An AWS account for testing that is not production, CDK-bootstrapped in the
-  Region you use. The sample runs in one Region at a time.
+  Region you use.
 - <Node.js version>, <Docker running if an image is built at synth>, and the
   [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/install-cliv2.html)
   <version> or later. `aws sts get-caller-identity` must work.
@@ -161,6 +166,18 @@ Measured times in a non-production test account (<date>, <Region>):
 | Deploy | <N> minutes |
 | Destroy | <N> minutes |
 
+### Teardown
+
+```bash
+export AWS_PROFILE=<profile> AWS_REGION=<region>
+npx cdk destroy <StackName> --context <name>=<value> --force
+```
+
+<What the delete removes and what it waits for. Then the check that nothing
+is left behind: the command, and the output that means clean. A leftover
+the stack cannot remove (a log group written after the delete, a key in its
+deletion window) goes under Known limitations with how to remove it.>
+
 ### Use the construct in your own app
 
 ```ts
@@ -182,35 +199,6 @@ The demo stack, not the construct, writes these parameters:
 | Parameter | Value |
 |---|---|
 | `<parameter name from ARCHITECTURE.md §5>` | <value shape and meaning> |
-
-### Costs
-
-| Resource | Billed by | Cost in the integration run |
-|---|---|---|
-| <service> | <unit> | <amount, or "not measured"> |
-
-Always-on resources (<for example a NAT gateway, a collection, a key>) keep
-charging until the teardown below. Estimate your own load with the
-[AWS Pricing Calculator](https://calculator.aws/).
-
-Per-tenant cost: <which resources carry a `TenantId` cost allocation tag,
-which usage is metered per tenant and by which component, the formula
-(metric times the service's unit price), and the part that cannot be
-attributed with the rule a vendor would use to split it.> The longer account
-is in [architecture.md](architecture.md#per-tenant-cost-attribution).
-
-### Teardown
-
-```bash
-export AWS_PROFILE=<profile> AWS_REGION=<region>
-npx cdk destroy <StackName> --context <name>=<value> --force
-```
-
-<What the delete removes, what it waits for, and the check that nothing is
-left behind: the command, and the output that means clean. Name the
-leftovers a delete can still leave (log groups written after the delete,
-keys in a deletion window, resources a script created outside the stack) and
-how to remove each.>
 
 ### Troubleshooting (optional)
 
@@ -245,6 +233,27 @@ AWS_REGION=<region> scripts/demo.sh
 <Only when the sample has an API. The operations and the status machine,
 derived from the Smithy model. Link `model/`.>
 
+## Observability and costs
+
+Observability: <where the verified `tenantId` appears (structured logs,
+access logs, per-tenant metrics for requests, errors, latency and cost
+drivers), and where a component cannot carry it and what to join on
+instead.>
+
+| Resource | Billed by | Cost in the integration run |
+|---|---|---|
+| <service> | <unit> | <amount, or "not measured"> |
+
+Always-on resources (<for example a NAT gateway, a collection, a key>) keep
+charging until the teardown. Estimate your own load with the
+[AWS Pricing Calculator](https://calculator.aws/).
+
+Per-tenant cost: <which resources carry a `TenantId` cost allocation tag,
+which usage is metered per tenant and by which component, the formula
+(metric times the service's unit price), and the part that cannot be
+attributed with the rule a vendor would use to split it.> The longer account
+is in [architecture.md](architecture.md).
+
 ## Security notes
 
 - Identity: <who the callers are, how each is authenticated, and where the
@@ -256,17 +265,17 @@ derived from the Smithy model. Link `model/`.>
   only.>
 - Threats and mitigations: [threat-model.md](threat-model.md).
 
+## Known limitations
+
+- <A shortcut, an untested Region or option, or a leftover a delete can
+  leave. Say when to replace it.>
+
 ## Production hardening checklist
 
 What to add before you use the pattern in production. Each item names the
 mitigation it supports.
 
 - [ ] <Item> (<threat-model mitigation M-n>)
-
-### Known limitations
-
-- <A shortcut, an untested Region or option, or a leftover a delete can
-  leave. Say when to replace it.>
 
 ## Design trail
 
@@ -287,12 +296,12 @@ Use these with the README lines of [§9](sample-standard.md#9-definition-of-done
 - Every `--context` input is in the table, with its default.
 - Each command block holds only commands, with no `#` comments, and says
   which directory it runs from.
-- The cost notice sits above the table of contents or the first heading.
+- The cost notice sits right after the summary, before the table of contents.
 - Deploy and destroy times are measured, with the date and Region.
 - The demo table gives the expected result of each call, including the calls
   that must be refused.
-- Teardown has a check that nothing is left behind, and names what a delete
-  can still leave.
+- Teardown has a check that nothing is left behind. Anything it cannot
+  remove is listed under Known limitations.
 - The README names no AWS account number, access key, internal URL, internal
   tool name or real organisation. Test data is synthetic, and email examples
   use `example.com`.

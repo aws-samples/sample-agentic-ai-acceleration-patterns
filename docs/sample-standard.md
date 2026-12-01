@@ -586,9 +586,9 @@ skeleton that follows this list is in
 [`sample-readme-template.md`](sample-readme-template.md); start from it.
 
 1. **Title and summary**: the title names the pattern and says "agentic"
-   (`Tenant usage metering for agentic applications`; `control-plane` and
-   `tenant-identity` predate this); then the pattern in one paragraph, and
-   what the sample is NOT.
+   (`Tenant usage metering for agentic applications`; `control-plane`,
+   `tenant-identity` and `tenant-memory-isolation` predate this); then the
+   pattern in one paragraph, and what the sample is NOT.
 2. **Architecture**: the embedded components diagram (§3.1) with its
    one-sentence data path, then the embedded architecture diagram (§3.2) with
    its one-sentence data path, and a short component list.
@@ -615,6 +615,13 @@ skeleton that follows this list is in
    the pattern in production, each item tied to a threat-model mitigation.
 10. **Design trail**: links to `design/<name>.spec.md`, `adr/`, and
     `architecture.md`.
+
+Three more parts appear in the existing sample READMEs and may be added
+without changing the order above. A **Contents** list after the summary is
+optional. **Observability and costs**, after the API section, holds the
+per-tenant observability and cost attribution that §4.4 asks the README to
+document. **Known limitations** sits before the production hardening
+checklist.
 
 ## 8. Root README
 
@@ -681,9 +688,8 @@ A sample is ready to merge when every line is true:
       one paragraph that links it.
 - [ ] Security review run on the synthesised tree; results summarised in the
       pull request.
-- [ ] Sample README has every applicable §7 section in order, started from
-      [`sample-readme-template.md`](sample-readme-template.md) and meeting its
-      README checks.
+- [ ] Sample README has every applicable §7 section in order (start from
+      [`sample-readme-template.md`](sample-readme-template.md)).
 - [ ] Root README table row, section, and Contents entry added;
       `ARCHITECTURE.md` concept map and parameter namespace updated.
 

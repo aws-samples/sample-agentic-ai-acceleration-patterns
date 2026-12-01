@@ -45,8 +45,8 @@ GitHub provides additional document on [forking a repository](https://help.githu
 Samples are held to [the Sample Standard](docs/sample-standard.md). Before opening a pull request that adds or
 changes a sample, work through its definition of done (section 9): layout, design trail (specification, ADRs,
 threat model, architecture), diagram, code and tests, security review, sample README, and root README changes.
-Please open an issue describing the pattern before you start, so the scope can be agreed and duplicate work avoided.
 Start the sample's README from [the README template](docs/sample-readme-template.md).
+Please open an issue describing the pattern before you start, so the scope can be agreed and duplicate work avoided.
 
 Code shared by the platform stress test lives in the root `stress/` folder, not in a sample. Its rules are in
 [section 1.2 of the Sample Standard](docs/sample-standard.md#12-shared-stress-assets-stress).
