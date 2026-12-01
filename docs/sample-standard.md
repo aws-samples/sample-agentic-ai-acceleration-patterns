@@ -587,7 +587,7 @@ skeleton that follows this list is in
 
 1. **Title and summary**: the title names the pattern and says "agentic"
    (`Tenant usage metering for agentic applications`; `control-plane`,
-   `tenant-identity` and `tenant-memory-isolation` predate this); then the
+   `tenant-identity` and `tenant-memory-isolation` predate this rule); then the
    pattern in one paragraph, and what the sample is NOT.
 2. **Architecture**: the embedded components diagram (§3.1) with its
    one-sentence data path, then the embedded architecture diagram (§3.2) with
@@ -620,9 +620,10 @@ Three more parts sit between the numbered sections. **Observability and
 costs** is required: it comes after the API section, summarises the
 per-tenant observability and holds the cost attribution that §4.4 asks the
 README to document. **Known limitations**, before the production hardening
-checklist, is required when the sample has any; older samples may name it
-differently or place it elsewhere. A **Contents** list after the summary is
-optional.
+checklist, is required when the sample has any. A **Contents** list after
+the summary is optional. A section only this sample needs may sit between
+Architecture and Deploy. Samples that predate this rule may name or place
+these parts differently, or omit them.
 
 ## 8. Root README
 

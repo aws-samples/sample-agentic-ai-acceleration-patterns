@@ -15,10 +15,10 @@ completely, using only the README and the files it links.
 1. Copy the block under [The template](#the-template) into
    `samples/<name>/README.md`.
 2. Replace every `<placeholder>`. Delete each section or subsection marked
-   `(optional)` that does not apply, and any §7 section that does not apply
-   (the API section when the sample has no API, for example). Remove the
-   deleted sections from the Contents list, and drop "(optional)" from the
-   headings you keep.
+   `(optional)` that does not apply, and the API section when the sample has
+   no API. Keep Observability and costs, and keep Known limitations unless
+   the sample has none. Remove the deleted sections from the Contents list,
+   and drop "(optional)" from the headings you keep.
 3. Keep the section order. Keep the section names: other samples, the root
    README and review comments link to them. A section only this sample
    needs (for example "Who may report usage" in tenant-usage-metering) goes
@@ -39,9 +39,9 @@ where every example follows one model README: 19 of 20 sampled examples have
 deploy and cleanup headings. This template is that model for this
 repository.
 
-## What changes from the general advice
+## Where this template differs from other aws-samples READMEs
 
-| General advice | What this template does instead | Why |
+| Habit in other repositories | What this template does instead | Why |
 |---|---|---|
 | Status banner for maintenance mode | Left out | A known gap goes under Known limitations. |
 | One architecture diagram as a PNG in `docs/images/` | Two draw.io diagrams in `diagrams/`, components first, then the AWS-icon diagram, each with its exported SVG and a one-sentence data path | Sample Standard §3 |
@@ -78,7 +78,7 @@ Copy the list from section 1 of the specification.>
 > data, and review and harden it before you reuse any of it. No warranty is
 > implied.
 
-## Contents (optional, for a README longer than a few screens)
+## Contents (optional)
 
 - [Architecture](#architecture)
 - [How it works](#how-it-works)
@@ -153,8 +153,7 @@ export AWS_PROFILE=<profile> AWS_REGION=<region>
 npx cdk deploy <StackName> --context <name>=<value>
 ```
 
-Run the commands from `samples/<name>`. Put no `#` comments inside a command
-block, so a reader can paste it into a shell as it is.
+Run the commands from `samples/<name>`.
 
 Measured times in a non-production test account (<date>, <Region>):
 
@@ -192,9 +191,10 @@ wires onward.>
 
 ### Published interface
 
-The demo stack, not the construct, writes one JSON parameter under the
-sample's namespace in [ARCHITECTURE.md §5.1](../../ARCHITECTURE.md#51-parameter-namespace),
-not one parameter per value:
+The demo stack, not the construct, writes its parameters under the sample's
+namespace in
+[ARCHITECTURE.md §5.1](../../ARCHITECTURE.md#51-parameter-namespace):
+normally one JSON parameter, not one per value.
 
 | Parameter | Fields |
 |---|---|
@@ -208,8 +208,8 @@ not one parameter per value:
 
 ## Deployment integration test
 
-<One paragraph. The command, `AWS_REGION=<region> npx projen integ`; what the
-run covers in one sentence; its runtime and cost in one sentence. Then: "What
+<One paragraph. The command, `AWS_REGION=<region> npx projen integ`; its
+runtime and cost in one sentence. Then: "What
 it stands up, its steps, its knobs and its test-only shortcuts are in
 [integration-test.md](integration-test.md).">
 
@@ -231,7 +231,7 @@ AWS_REGION=<region> scripts/demo.sh
 ## API
 
 <Only when the sample has an API. The operations and the status machine,
-derived from the Smithy model. Link `model/`.>
+derived from the Smithy model in [model/](model/).>
 
 ## Observability and costs
 
@@ -240,9 +240,9 @@ access logs, per-tenant metrics for requests, errors, latency and cost
 drivers), and where a component cannot carry it and what to join on
 instead.>
 
-| Resource | Billed by | Cost in the integration run |
+| Resource | Billed by | Always on |
 |---|---|---|
-| <service> | <unit> | <amount, or "not measured"> |
+| <service> | <unit> | <yes or no> |
 
 Always-on resources (<for example a NAT gateway, a collection, a key>) keep
 charging until the teardown. Estimate your own load with the
@@ -307,8 +307,8 @@ that.
 - Teardown has a check that nothing is left behind. Anything it cannot
   remove is listed under Known limitations.
 - The README names no AWS account number, access key, non-public URL,
-  non-public tool name or real organisation. Test data is synthetic, and email examples
-  use `example.com`.
+  non-public tool name or real organisation. Test data is synthetic, and
+  email examples use `example.com`.
 - Links resolve, images load, and code blocks carry a language tag.
 - Someone who did not write the sample deployed it from the README alone,
   ran the demo, and removed it.
