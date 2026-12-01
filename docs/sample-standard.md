@@ -426,7 +426,8 @@ metadata validators = [{
   model input and output tokens, bytes, read and write units) as per-tenant
   metrics from the component that knows the tenant, and documents the
   attribution formula (metric times the service's unit price) in
-  `architecture.md` and the README's Costs section. Where a cost cannot be
+  `architecture.md` and the README's Observability and costs section (§7).
+  Where a cost cannot be
   attributed (a fixed component, a service that reports no per-call usage),
   say so and name the apportioning rule the vendor would use (equal split,
   by requests). Metering reads only usage figures from the token or
@@ -618,10 +619,10 @@ skeleton that follows this list is in
 
 Three more parts appear in the existing sample READMEs and may be added
 without changing the order above. A **Contents** list after the summary is
-optional. **Observability and costs**, after the API section, holds the
-per-tenant observability and cost attribution that §4.4 asks the README to
-document. **Known limitations** sits before the production hardening
-checklist.
+optional. **Observability and costs**, after the API section, summarises the
+per-tenant observability and holds the cost attribution that §4.4 asks the
+README to document. **Known limitations** goes before the production
+hardening checklist.
 
 ## 8. Root README
 

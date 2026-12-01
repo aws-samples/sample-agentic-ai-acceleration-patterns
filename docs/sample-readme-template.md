@@ -76,7 +76,8 @@ What this sample is NOT: <the explicit limits of the scope, one clause each.
 Copy the list from section 1 of the specification.>
 
 > [!IMPORTANT]
-> This sample deploys AWS resources that cost money. See [Costs](#costs).
+> This sample deploys AWS resources that cost money. See
+> [Observability and costs](#observability-and-costs).
 > It is sample code: deploy it in a non-production account with synthetic
 > data, and review and harden it before you reuse any of it. No warranty is
 > implied.
@@ -108,7 +109,7 @@ left to the downstream target on the right.>
 
 | Component | What it does |
 |---|---|
-| <`<ComponentName>` (<service>)> | <One line: its job and the pattern it carries (ADR-NNNN).> |
+| <Component name, with its service> | <One line: its job and the pattern it carries (ADR-NNNN).> |
 
 The components, roles, network and data model are described in
 [architecture.md](architecture.md).
@@ -251,8 +252,10 @@ charging until the teardown. Estimate your own load with the
 Per-tenant cost: <which resources carry a `TenantId` cost allocation tag,
 which usage is metered per tenant and by which component, the formula
 (metric times the service's unit price), and the part that cannot be
-attributed with the rule a vendor would use to split it.> The longer account
-is in [architecture.md](architecture.md).
+attributed with the rule a vendor would use to split it. For a pooled Amazon
+Bedrock call: say that the model cost is attributed from the bill by
+`iamPrincipal/TenantId` (Sample Standard §4.4).> The longer account is in
+[architecture.md](architecture.md).
 
 ## Security notes
 
@@ -289,6 +292,8 @@ mitigation it supports.
 ## README checks
 
 Use these with the README lines of [§9](sample-standard.md#9-definition-of-done).
+They are advice for a better README, not a merge gate; §9 and §10 decide
+that.
 
 - The title says what the pattern is and includes "agentic".
 - Prerequisites name tool versions, the IAM actions the deployer needs, the
