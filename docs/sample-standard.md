@@ -192,7 +192,7 @@ One file per decision, `adr/<verb-phrase>.md`: the title as a present-tense
 verb phrase, lowercase with dashes (`use-one-shared-codebuild-project.md`).
 Records carry no sequence number: two branches that both take "the next
 number" conflict on merge, two names do not. `adr/README.md` is the index, a
-table of title (linked), status, date, and an Amends / Amended by column when
+table of title (linked to `<name>.md`), status, date, and an Amends / Amended by column when
 any record has one, sorted by date with the newest first (same date: by
 title), updated in the same commit as the record it lists. An index that
 already has a Number column keeps it and its order; new rows go at the end
