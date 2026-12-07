@@ -106,7 +106,7 @@ left to the downstream target on the right.>
 
 | Component | What it does |
 |---|---|
-| <Component name, with its service> | <One line: its job and the pattern it carries (ADR-NNNN).> |
+| <Component name, with its service> | <One line: its job and the pattern it carries ([<adr-file>](adr/<adr-file>.md)).> |
 
 The components, roles, network and data model are described in
 [architecture.md](architecture.md).

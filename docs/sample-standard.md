@@ -52,8 +52,8 @@ samples/<name>/
 ├── README.md                 # sections in §7 order
 ├── architecture.md           # the implemented state (§2.3)
 ├── adr/
-│   ├── README.md             # index: number, title, status, date
-│   └── NNNN-short-title.md   # one file per decision (§2.2)
+│   ├── README.md             # index: title, status, date
+│   └── <verb-phrase>.md      # one file per decision, unnumbered (§2.2)
 ├── threat-model.md           # threats and mitigations (§2.4)
 ├── integration-test.md       # how to run the integration test and what it proves (§5.3)
 ├── design/
@@ -188,24 +188,30 @@ follows the ADR citations.
 
 ### 2.2 Architecture decision records (`adr/`)
 
-One file per decision, `adr/NNNN-short-kebab-title.md`, numbered with four
-digits from `0001`, never reused; the next number is the current maximum plus
-one. `adr/README.md` is the index, a table of number, title, status, and date,
-updated in the same commit as the record it lists.
+One file per decision, `adr/<verb-phrase>.md`: the title as a present-tense
+verb phrase, lowercase with dashes (`use-one-shared-codebuild-project.md`).
+Records carry no sequence number: two branches that both take "the next
+number" conflict on merge, two names do not. `adr/README.md` is the index, a
+table of title (linked), status, and date, newest first, updated in the same
+commit as the record it lists.
 
 Each record uses this template:
 
 ```markdown
-# ADR-NNNN: <Title in imperative form, e.g. "Use one shared CodeBuild project">
+# <Title in imperative form, e.g. "Use one shared CodeBuild project">
 
-- Status: Proposed | Accepted | Deprecated | Superseded by ADR-NNNN
+- Status: Proposed | Accepted | Rejected | Deprecated | Superseded by [<file>](<file>.md)
 - Date: YYYY-MM-DD
-- Amends: ADR-NNNN, ...
-- Amended by: ADR-NNNN, ...
 - Deciders: FirstName LastName (Role), ...
+- Supersedes: [<file>](<file>.md)
+- Amends: [<file>](<file>.md)
+- Amended by: [<file>](<file>.md)
+- Links: issue, PR, spec section, proof run
 
 ## Context
-The situation and the constraints that force a decision.
+The situation and the constraints that force a decision. End with the
+decision drivers: a short list of the forces or criteria the options were
+judged on.
 
 ## Options considered
 ### Option 1: <name>
@@ -214,31 +220,52 @@ Pros / cons.
 Pros / cons.
 
 ## Decision
-Which option and the reasons that decided it. One paragraph.
+Which option and the reasons that decided it. One paragraph. Name the proof
+that picked it when there was one. Date every cost, quota, price or version
+figure the decision rests on.
 
 ## Consequences
-What becomes easier, what becomes harder, follow-up work, and what would
-trigger revisiting this decision.
+What becomes easier, what becomes harder, the follow-on decisions this one
+creates (name their records), and what would trigger revisiting it. The test
+or check that holds the decision in place, when one exists: a template
+assertion, a cdk-nag rule, an integration-test step.
 ```
 
-Records are immutable once accepted. To change a decision, write a new record
-that supersedes it and set the old one's status to `Superseded by ADR-NNNN`;
-do not edit the old decision text. The `Amends` and `Amended by` lines are
-optional: an amendment adds to or narrows a decision without replacing it, so
-both records keep `Status: Accepted`; the amending record lists `Amends`, and
-the amended record gets an `Amended by` line and a dated trailing note saying
-what changed. Write a record for choices a newcomer would
-ask "why?" about: services, data model, identity, the asynchronous model, what
-was deliberately left out, and every cdk-nag suppression that is not
-self-evident. Decisions made during implementation get their own records, in
-the same commit as the code that implements them. Cite records inline as
-`(ADR-0013)` in the specification, `architecture.md`, the threat model, code
-comments, and commit messages.
+`Supersedes`, `Amends`, `Amended by` and `Links` appear only when they apply.
+Small decisions take the short form: Status, Date, Context and Decision, one
+short paragraph each, no Options section.
 
-`samples/control-plane` predates this rule: its records were written in a
-single file and later split, so its files use the original field layout
-(bold `Status/Context/Decision/Consequences`) and are cited as `ADR-012`
-rather than `ADR-0012`. New samples use the template above.
+Records are immutable once accepted or rejected. To replace a decision, write
+a new record with a `Supersedes` line and set the old one's status to
+`Superseded by [<file>](<file>.md)`; do not edit the old decision text. An
+amendment adds to or narrows a decision without replacing it, so both records
+keep `Status: Accepted`; the amending record lists `Amends`, and the amended
+record gets an `Amended by` line and a dated trailing note saying what
+changed. A proposal that is turned down keeps its record as `Rejected`, with
+the reason in the Decision section, so it is not re-argued.
+
+Write a record for choices a newcomer would ask "why?" about: services, data
+model, identity, the asynchronous model, interfaces and published contracts,
+what was deliberately left out, and every cdk-nag suppression that is not
+self-evident. Do not write one for what this standard or the repo's steering
+already decides, nor for a spike or a temporary workaround: the spike's
+question and result go in the specification, and the decision it settles
+gets the record. Decisions made during implementation get their own records,
+in the same commit as the code that implements them. A change to the file,
+construct or contract a record decides updates, amends or supersedes that
+record in the same pull request.
+
+Cite a record by a link to its file in the specification, `architecture.md`
+and the threat model (`[use-one-shared-codebuild-project](adr/use-one-shared-codebuild-project.md)`);
+by its path in code comments (`// see adr/use-one-shared-codebuild-project.md`)
+and commit messages (`Implements adr/use-one-shared-codebuild-project`).
+
+Records written before this rule carry a four-digit number in their file
+name and title (`0013-...`, `ADR-0013`). They keep both, and existing
+`(ADR-0013)` citations stay valid; a directory may hold numbered and
+unnumbered records side by side. `samples/control-plane` also keeps its
+original field layout (bold `Status/Context/Decision/Consequences`) and the
+`ADR-012` citation form.
 
 ### 2.3 Architecture (`architecture.md`)
 
@@ -246,8 +273,8 @@ Describes the implemented state, not the plan. It opens with a status block:
 implemented and verified or not, the date and Region of the last successful
 integration test run, and what that run covered. Sections follow the
 specification's shape (purpose, actors and identity, components, data model,
-API, workflows) and cite records inline (`(ADR-0013)`) wherever a choice is
-explained.
+API, workflows) and cite records inline, as links to their files (§2.2),
+wherever a choice is explained.
 
 ### 2.4 Threat model (`threat-model.md`)
 
@@ -651,8 +678,9 @@ A sample is ready to merge when every line is true:
       and README, and its parameters sit in its `ARCHITECTURE.md` namespace.
 - [ ] Specification written before the code, with numbered principles and an
       explicit scope boundary; divergences recorded as ADRs.
-- [ ] One file per ADR in `adr/` with the index current; options considered named,
-      implementation-time decisions included.
+- [ ] One file per ADR in `adr/`, new ones unnumbered, with the index current;
+      options considered named, implementation-time decisions included, dated
+      figures, follow-on records and holding tests named.
 - [ ] `architecture.md` describes the implemented state and carries a dated
       verification status.
 - [ ] `threat-model.md` present; every mitigation points at code, an ADR, or a
