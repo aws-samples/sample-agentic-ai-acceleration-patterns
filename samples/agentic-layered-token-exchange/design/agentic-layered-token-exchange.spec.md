@@ -301,23 +301,27 @@ Each row is checked by a step of the integration test
 
 | Behaviour | Used by |
 |---|---|
-| An exchange from the user's token chooses the audience; an exchange of an exchanged token cannot change it | P-2 |
+| An exchange from the user's token chooses the audience; an exchange of an exchanged token keeps the audience when `Audiences` repeats the same value, and cannot change it | P-2, hop 2 |
 | An exchange of an exchanged token can narrow scopes inside its audience | hop 2 |
-| Asking for a scope the subject does not hold fails the whole call; omitting `Scopes` copies the subject's scopes and fails when they span several resource servers | always pass `Scopes` |
+| Asking for a scope the subject does not hold fails the whole call; omitting `Scopes` copies the subject's scopes, and the call fails when `Audiences` is also set and those scopes belong to other resource servers | always pass `Scopes` |
 | `act` is set again on every exchange from the actor passed; it does not nest; `tenant_id` carries through | audit, P-4 |
 | A delegation-only client refuses an exchange with no actor token | P-4 |
 | Cognito does not bind an exchanged token to the actor named in `act`; another delegation client holding the token can exchange it with another actor | the agent match |
 | The pre token generation trigger runs on exchange with `triggerSource` `TokenGeneration_TokenExchange`, sees the user's attributes and not the subject token, and its added scopes are ignored | P-3 |
+| The `tenant-identity` trigger (event version 2) runs on exchange without branching on the source. On topology `shared-pool` the exchanged token carries the user's one `tenant_id` and no `tenants` claim. Topology `shared-pool-multi-tenant` is out of scope | S-1, P-3 |
+| A scope that the tenant is entitled to and the user is granted (the `custom:scopes` attribute that `/platform/*` writes) is held by the user's token in an exchange; an entitled scope the user is not granted is refused with "Requested scopes are not permitted for this subject token". A newly registered scope reaches sign-in tokens after the trigger's catalogue cache (60 s) refreshes | S-1, demo setup waits for it |
+| A user pool can be given an exchange by adding a resource server, an impersonation-only or delegation-only exchanging client (OAuth code flow, secret), an agent client (client credentials) and a managed login domain version 2; removing them leaves the pool as found (a describe of the pool, its clients and its resource servers is identical before and after). An impersonation exchange works without a domain; the agent's actor token and the token endpoint need the domain, ready about 90 s after creation. A host name is not looked up before the domain exists, because a resolver caches the miss | S-2, deploy ordering |
+| The `tenant-identity` fixture as deployed has no domain, no resource server and the exchange flags off, so the sample cannot consume it unchanged; the demo needs the additions of the row above on a pool of its own or on a fixture the owner has opted in | S-2, ADR `consume-a-pool-and-add-the-exchange-resources-to-it` |
 | Every token carries its own `jti` | P-7 |
 | `GetDerivedToken` throttles at about 10 to 14 requests per second | P-8 |
 | The exchange needs a managed login domain version 2; after a domain update the endpoint can refuse for about a minute | deploy ordering |
-| The token endpoint accepts a client secret in the header or the body | R-4, R-5 |
+| The token endpoint accepts the client secret in the `Authorization` header (HTTP Basic); the body form is not relied on | R-4, R-5 |
 
 How a consumed `tenant-identity` pool grants the scopes (an open point, §7 and
 `design/open-questions.md`): the demo registers each tool scope in the
 `tenant-identity` scope catalogue and grants it to the demo users through its
 `/platform/*` API. Whether a scope granted this way counts as "held" by the
-subject token in an exchange is checked by spike S-1 before any other unit starts.
+subject token in an exchange is answered by spike S-1 (yes). The spike scripts are in `scripts/spikes/`; they run on a throwaway pool that uses the fixture's trigger code unchanged and leave the fixture untouched.
 
 ### 6.4 Composition (standard §1.1)
 
