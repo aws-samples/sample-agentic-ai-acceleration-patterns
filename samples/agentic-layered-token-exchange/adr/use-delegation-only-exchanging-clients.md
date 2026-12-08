@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 A Cognito app client opts into token exchange with `ALLOW_TOKEN_EXCHANGE_DELEGATION`, `ALLOW_TOKEN_EXCHANGE_IMPERSONATION`, or both. With an actor token the exchange is delegation and the issued token carries `act`; without one it is impersonation and the token carries no `act`. A delegation-only client refuses an exchange with no actor token. The client also needs an OAuth flow and allowed scopes, or every exchange fails.

@@ -6,13 +6,13 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 Parameter Store allows three writes per second per account, and test stacks that publish many parameters have failed on delete. The samples map in `ARCHITECTURE.md` records one JSON document per sample.
 
 ## Decision
-The demo stack publishes one parameter, `/application-plane/shared/token-exchange/layered`, holding the document in specification §6.4. The construct writes nothing. The integration test's stack publishes nothing and the test reads stack outputs through its driver.
+The demo stack publishes one parameter, `/application-plane/shared/token-exchange/layered`, holding the document in specification §6.4. The construct writes nothing. The integration test's stack publishes nothing; the integ app reads the construct's read-only properties for the values the test needs.
 
 ## Consequences
 A consumer parses one document and checks its `version`. A new field is added under the same `version` only when optional.

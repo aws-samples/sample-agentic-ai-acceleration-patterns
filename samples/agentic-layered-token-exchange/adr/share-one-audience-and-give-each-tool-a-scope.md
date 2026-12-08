@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 An exchanged token holds scopes for one audience, a registered resource server. In a chain of exchanges, only the first, from the user's token, can choose the audience. An exchange of an exchanged token can keep or reduce scopes inside its audience and cannot change the audience: asking for another audience fails with "Requested scopes are not permitted for this subject token", and omitting `Scopes` fails with "Scope is not valid for the resource". The agent ingress exchanges first and the tool ingress exchanges second, so the tool ingress cannot give each tool its own audience.
@@ -27,4 +27,4 @@ Pros: same separation as Option 2 with exchange late. Cons: the user's token mus
 Option 1. It is the only option that keeps the user's token at the agent ingress and narrows again at the tool ingress. The specification states the limit as a Known limitation and offers Option 2 as the variant for tools that are separate MCP servers. The `audience` prop lets a consumer run that variant.
 
 ## Consequences
-Every tool checks `aud` is `tools` and that the token's scope covers the operation. Scope names are unique across the deployment (validated at synth), because the scope is the only thing that tells tools apart. The Cognito behaviour is checked in each integration run, so a change by Cognito shows as a failed step. Revisit if Cognito lets a later exchange change the audience.
+Every tool checks `aud` is `tools` and that the token's scope claim is exactly the one scope the operation needs, with the client and `act` checks of P-6. Scope names are unique across the deployment (validated at synth), because the scope is the only thing that tells tools apart. The Cognito behaviour is checked in each integration run, so a change by Cognito shows as a failed step. Revisit if Cognito lets a later exchange change the audience.

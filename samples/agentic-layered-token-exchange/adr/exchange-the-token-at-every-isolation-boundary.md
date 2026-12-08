@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 An agent that calls tools for a tenant user needs a credential the tools accept. The user's own access token carries every scope the user holds, is accepted by any service that trusts the pool, and does not tell a tool whether the user or an agent acted. The Model Context Protocol authorization specification adds that a server must not accept tokens not issued for it. Amazon Cognito offers OAuth 2.0 token exchange (RFC 8693) on the Essentials and Plus feature plans, with `GetDerivedToken` and the token endpoint's token-exchange grant.
@@ -30,4 +30,4 @@ Pros: free choice of claims and audiences, no Cognito rate limit. Cons: a signin
 Option 3. It is the only option with Cognito as the issuer in which no component holds more than it needs. Option 4 stays the answer for deployments whose grants live in an entitlement store, and the specification says so under "What this sample is NOT".
 
 ## Consequences
-Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate (ADR `cache-exchanged-tokens-per-user-agent-and-scope`); two client secrets to protect; the feature plan and the managed login domain become requirements of the consumed pool. Revisit if Cognito lets an exchange change the audience (ADR `share-one-audience-and-give-each-tool-a-scope`) or raises the exchange limit.
+Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate (ADR [cache-exchanged-tokens-per-user-agent-and-scope](./cache-exchanged-tokens-per-user-agent-and-scope.md)); client secrets to protect (the two exchanging clients and the agents); the feature plan and the managed login domain become requirements of the consumed pool. Revisit if Cognito lets an exchange change the audience (ADR [share-one-audience-and-give-each-tool-a-scope](./share-one-audience-and-give-each-tool-a-scope.md)) or raises the exchange limit.

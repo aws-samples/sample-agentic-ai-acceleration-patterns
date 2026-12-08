@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 The pattern is about the tokens the agent holds, not about what it decides. A model call adds cost, latency, throttling and non-determinism to a test that must assert exact refusals.

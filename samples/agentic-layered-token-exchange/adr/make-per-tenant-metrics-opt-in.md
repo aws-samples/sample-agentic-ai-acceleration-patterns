@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 A per-tenant CloudWatch custom metric multiplies by tenants. Three metrics (exchanges, refusals, latency) at two hops come to six per tenant, so ten thousand tenants make tens of thousands of custom metrics. The standard asks for per-tenant observability where practical.

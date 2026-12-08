@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-08
-- Deciders: Dave Roberts (Partner Solutions Architect)
+- Deciders: Dave Roberts (SA)
 
 ## Context
 An auditor needs, for every tool call, the agent, the user and the tenant. In a chain of exchanges each token keeps `sub` and `tenant_id` but carries only the actor of its own hop in `act`; `act` does not nest, so no token holds the whole chain. Every token carries its own `jti`. AWS CloudTrail does not show the contents of JWT claims, so it cannot name the agent.
