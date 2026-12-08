@@ -1,0 +1,18 @@
+<!--
+Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+SPDX-License-Identifier: MIT-0
+-->
+# Publish one JSON parameter
+
+- Status: Proposed
+- Date: 2026-12-08
+- Deciders: Dave Roberts (Partner Solutions Architect)
+
+## Context
+Parameter Store allows three writes per second per account, and test stacks that publish many parameters have failed on delete. The samples map in `ARCHITECTURE.md` records one JSON document per sample.
+
+## Decision
+The demo stack publishes one parameter, `/application-plane/shared/token-exchange/layered`, holding the document in specification §6.4. The construct writes nothing. The integration test's stack publishes nothing and the test reads stack outputs through its driver.
+
+## Consequences
+A consumer parses one document and checks its `version`. A new field is added under the same `version` only when optional.
