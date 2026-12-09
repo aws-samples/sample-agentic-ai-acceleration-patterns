@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 import * as path from 'node:path';
-import { ArnFormat, Names, Stack, StackProps } from 'aws-cdk-lib';
+import { ArnFormat, Duration, Names, Stack, StackProps } from 'aws-cdk-lib';
 import { CfnRuntime } from 'aws-cdk-lib/aws-bedrockagentcore';
 import { DockerImageAsset, Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
@@ -21,10 +21,19 @@ import { attachRuntimeResourcePolicies, defaultEndpointArn } from './runtime-res
  * it in sub-step 3.
  *
  * shortcut: the output shape (`http.transformedGatewayRequest`, its version
- * field) follows spec R-14 and is untested; the smoke deploy checks it.
+ * field) follows spec R-14 and was accepted by the gateway in the U-2 sub-step 2
+ * smoke (2026-12-09); the smoke app is test/smoke/shell.app.ts.
  */
 const PLACEHOLDER_INTERCEPTOR = `
+function shape(value, depth) {
+  if (value === null || typeof value !== 'object' || depth === 0) return typeof value;
+  const out = {};
+  for (const key of Object.keys(value)) out[key] = shape(value[key], depth - 1);
+  return out;
+}
 exports.handler = async (event) => {
+  // Property names only, never a value: the smoke records the input shape.
+  process.stdout.write(JSON.stringify({ event: 'shape', shape: shape(event, 4) }) + '\\n');
   const incoming = event.http.gatewayRequest.headers || {};
   const headers = {};
   for (const name of Object.keys(incoming)) {
@@ -49,6 +58,25 @@ export interface AgentGatewayShellProps extends StackProps {
   readonly agentName?: string;
   /** The session operator role (spec R-15, statement C). @default undefined */
   readonly sessionOperatorRole?: IRole;
+  /**
+   * Test-only: replaces the placeholder interceptor's code and timeout, so the
+   * smoke can build a gateway whose interceptor throws or sleeps past its
+   * timeout from this same stack code. Every other part is unchanged.
+   * @default the placeholder interceptor, with the Lambda default timeout
+   */
+  readonly testInterceptor?: { readonly code: string; readonly timeout: Duration };
+  /**
+   * Test-only: leave the Runtime resource policies out, so a smoke can put a
+   * candidate policy by hand and read the service's answer.
+   * @default false
+   */
+  readonly testSkipRuntimePolicies?: boolean;
+  /**
+   * Test-only: the Runtime's description. A change of it is an update of the
+   * Runtime, which the smoke runs under statement B.
+   * @default undefined
+   */
+  readonly runtimeDescription?: string;
 }
 
 /**
@@ -56,8 +84,8 @@ export interface AgentGatewayShellProps extends StackProps {
  * parts, for the timed smoke deploy of sub-step 2. A gateway role, an agent
  * gateway with its JWT authorizer, a placeholder interceptor, one Runtime with
  * the header-echo placeholder image, the Runtime resource policy and one target.
- * It is not part of the construct `LayeredTokenExchange` and has no app of its
- * own yet.
+ * It is not part of the construct `LayeredTokenExchange`; its app is
+ * test/smoke/shell.app.ts.
  */
 export class AgentGatewayShellStack extends Stack {
   public readonly gateway: AgentGateway;
@@ -70,7 +98,8 @@ export class AgentGatewayShellStack extends Stack {
     const interceptor = new LambdaFunction(this, 'Interceptor', {
       runtime: Runtime.NODEJS_24_X,
       handler: 'index.handler',
-      code: Code.fromInline(PLACEHOLDER_INTERCEPTOR),
+      code: Code.fromInline(props.testInterceptor?.code ?? PLACEHOLDER_INTERCEPTOR),
+      timeout: props.testInterceptor?.timeout,
     });
 
     // linux/arm64, COPY-only: it builds on an amd64 host.
@@ -96,6 +125,7 @@ export class AgentGatewayShellStack extends Stack {
       name: Names.uniqueResourceName(this, { maxLength: 48, separator: '_', allowedSpecialCharacters: '_' }),
       containerUri: image.imageUri,
       roleArn: runtimeRole.roleArn,
+      description: props.runtimeDescription,
     }));
     this.runtime.node.addDependency(runtimeRole);
 
@@ -108,6 +138,7 @@ export class AgentGatewayShellStack extends Stack {
       sessionOperatorRole: props.sessionOperatorRole,
     });
 
+    if (props.testSkipRuntimePolicies === true) return;
     const policies = attachRuntimeResourcePolicies(this, 'RuntimePolicy', {
       runtimeArn: this.runtime.attrAgentRuntimeArn,
       endpointArn: defaultEndpointArn(this.runtime.attrAgentRuntimeArn),

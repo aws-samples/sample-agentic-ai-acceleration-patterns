@@ -78,9 +78,10 @@ export class AgentGateway extends Construct {
     }
 
     // Open-questions Q-11 (a): the role must exist before the gateway, and the
-    // gateway's ARN is not known until it does. First pass: the trust names the
-    // account and a fixed gateway-name pattern. U-2 sub-step 2 tries to tighten
-    // it to the exact ARN.
+    // gateway's ARN is not known until it does. The trust names the account and
+    // a fixed gateway-name pattern, in one template; the U-2 sub-step 2 smoke
+    // showed the gateway assumes the role (open-questions Q-11). An exact-ARN
+    // second pass is not built.
     this.role = props.role ?? new Role(this, 'Role', {
       assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
         conditions: {
@@ -110,12 +111,6 @@ export class AgentGateway extends Construct {
       actions: ['lambda:InvokeFunction'],
       resources: [props.interceptor.functionArn],
     }));
-    // Q-11 (b): the form of the interceptor's resource permission is untested.
-    // This one names the gateway role, which exists before the gateway, so the
-    // template has no cycle. U-2 sub-step 2 first tries the AgentCore service
-    // principal with the gateway as source.
-    props.interceptor.addPermission('AgentGatewayInvoke', { principal: this.role, action: 'lambda:InvokeFunction' });
-
     this.gateway = new CfnGateway(this, 'Gateway', {
       name,
       roleArn: this.role.roleArn,
@@ -134,7 +129,22 @@ export class AgentGateway extends Construct {
       // No protocolType: the gateway is not an MCP gateway (spec R-7).
     });
     this.gateway.node.addDependency(this.role);
-    this.gateway.node.addDependency(props.interceptor);
+
+    // Q-11 (b): the interceptor's resource permission names the AgentCore
+    // service principal with the gateway as source (first form tried). It is
+    // created after the gateway and nothing in the gateway depends on it, so
+    // the template has no cycle. The gateway depends on the function through
+    // its ARN only: a dependency on the whole function construct would include
+    // this permission.
+    // shortcut: the fallback form is the gateway role as principal (one line:
+    // `principal: this.role`, no `sourceArn`), taken only if a smoke shows the
+    // service-principal form is refused.
+    props.interceptor.addPermission('AgentGatewayInvoke', {
+      principal: new ServicePrincipal('bedrock-agentcore.amazonaws.com'),
+      action: 'lambda:InvokeFunction',
+      sourceArn: this.gateway.attrGatewayArn,
+      sourceAccount: stack.account,
+    });
 
     this.targets = props.targets.map((target) => {
       const resource = new CfnGatewayTarget(this, `Target-${target.name}`, {

@@ -115,8 +115,16 @@ Gates. Open-questions Q-1 is answered before U-2 starts, Q-4 and Q-15 before
 U-3, Q-8 and Q-16 before U-5, Q-5 before U-6. Q-11, Q-12 and Q-14 are decided
 by the U-2 smoke deploy (sub-step 2); the owner is asked only if that smoke needs a
 second pass, a fallback, or finds that the gateway forwards a request when its
-interceptor fails. Q-6, Q-7, Q-9, Q-10 and Q-13 are taken as recommended unless
+interceptor fails. Sub-step 2 ran on 2026-12-09 (us-west-2): Q-10, Q-11, Q-12 and
+Q-14 are closed, Q-1, Q-4, Q-8, Q-15 and Q-16 carry the owner's answers of that
+date (open-questions). Q-6, Q-7, Q-9 and Q-13 are taken as recommended unless
 the owner says otherwise before the unit named in open-questions.
+
+The U-3 smoke deploy and the checkpoint S-4 run after the U-2 and U-3 merge, on
+one deploy with U-3b: S-4 (30 calls, exchanges counted at both gateways) needs
+the agent interceptor, the tool interceptor and a demo caller together, and the
+fixed names per pool allow one deploy of the exchange resources. U-3's "done
+when" stays unit tests only for the U-3 worker.
 
 ### 2.1 What the committed U-1 code must change (U-1b)
 
