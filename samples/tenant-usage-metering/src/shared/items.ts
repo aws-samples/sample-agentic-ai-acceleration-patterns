@@ -107,14 +107,14 @@ export interface SinkItem extends Audit {
   readonly version?: number;
 }
 
-export type HourStatus = 'OPEN' | 'COUNTING' | 'COUNTED' | 'DIRTY' | 'COUNT_FAILED' | 'CLOSED';
+export type PeriodStatus = 'OPEN' | 'COUNTING' | 'COUNTED' | 'DIRTY' | 'COUNT_FAILED' | 'CLOSED';
 
 /** `HOUR#<hour>` / `META` (spec §4.5). */
 export interface HourItem {
   readonly PK: string;
   readonly SK: 'META';
   readonly hour: string;
-  readonly status: HourStatus;
+  readonly status: PeriodStatus;
   readonly countedGeneration?: number;
   readonly countedAt?: string;
   readonly lease?: string;

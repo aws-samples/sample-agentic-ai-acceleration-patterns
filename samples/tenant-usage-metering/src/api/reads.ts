@@ -15,7 +15,7 @@ import { getItem } from '../shared/db';
 import type { HourItem, UsageRecordItem } from '../shared/items';
 import { keys, PENDING, PENDING_HOURS_INDEX } from '../shared/keys';
 import { DEFAULT_PERIOD_MINUTES } from '../shared/usage-event';
-import type { HourSummary, UsageRecord } from '../smithy/metering/typescript-ssdk-codegen/src';
+import type { PeriodSummary, UsageRecord } from '../smithy/metering/typescript-ssdk-codegen/src';
 
 export function recordOut(item: UsageRecordItem): UsageRecord {
   return {
@@ -38,9 +38,9 @@ export function recordOut(item: UsageRecordItem): UsageRecord {
   };
 }
 
-export function hourOut(item: HourItem, generation: number): HourSummary {
+export function periodOut(item: HourItem, generation: number): PeriodSummary {
   return {
-    hour: item.hour,
+    period: item.hour,
     status: item.status,
     generation,
     countedGeneration: item.countedGeneration,
@@ -97,22 +97,22 @@ async function generations(deps: AdminDeps, hours: string[]): Promise<Map<string
   return out;
 }
 
-export async function getHour(deps: AdminDeps, hour: string): Promise<HourSummary> {
+export async function getPeriod(deps: AdminDeps, hour: string): Promise<PeriodSummary> {
   const item = await getItem<HourItem>(deps.db, deps.config.tableName, keys.hour(hour), true);
   if (item === undefined) {
-    throw apiError.notFound('no such hour');
+    throw apiError.notFound('no such period');
   }
   const gen = await getItem<{ generation?: number }>(deps.db, deps.config.tableName, keys.hourGeneration(hour), true);
-  return hourOut(item, Number(gen?.generation ?? 0));
+  return periodOut(item, Number(gen?.generation ?? 0));
 }
 
-/** Hours that are not `CLOSED`, oldest first. */
-export async function listHours(
+/** Periods (hour keys) that are not `CLOSED`, oldest first. */
+export async function listPeriods(
   deps: AdminDeps,
   nextToken: string | undefined,
   maxResults: number | undefined,
-): Promise<{ hours: HourSummary[]; nextToken?: string }> {
-  const query = 'ListHours';
+): Promise<{ periods: PeriodSummary[]; nextToken?: string }> {
+  const query = 'ListPeriods';
   const page = await deps.db.send(
     new QueryCommand({
       TableName: deps.config.tableName,
@@ -129,7 +129,7 @@ export async function listHours(
     items.map((item) => item.hour),
   );
   return {
-    hours: items.map((item) => hourOut(item, gens.get(item.hour) ?? 0)),
+    periods: items.map((item) => periodOut(item, gens.get(item.hour) ?? 0)),
     nextToken: encodeToken(query, page.LastEvaluatedKey as Record<string, string | number> | undefined),
   };
 }

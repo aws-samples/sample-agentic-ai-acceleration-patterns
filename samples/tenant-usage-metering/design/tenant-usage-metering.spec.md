@@ -419,7 +419,8 @@ latest `effectiveFrom` at or before it.
 next whole hour like any other (P-6), and one hour never holds two
 period lengths for one meter. A period is a clock-aligned slice of an
 hour, UTC: with `15`, the periods start at minute 0, 15, 30 and 45. The
-hour stays the unit of storage, recount, close and API status (§4.5);
+hour stays the unit of storage, recount, close and of the status
+resource `/periods/{period}`, whose key is an hour key (§4.5);
 only the grouping of §4.9 and the usage record key (§4.7) use the period.
 
 `UNIQUE_COUNT` is per period. Unique counts over a longer span are not
@@ -767,7 +768,7 @@ Smithy, `aws.protocols#restJson1`, every operation IAM-authorised.
 | Emitter | `PutEmitter`, `GetEmitter`, `DeleteEmitter`, `ListEmitters` |
 | Tenant binding | `PutTenantBinding`, `GetTenantBinding`, `DeleteTenantBinding`, `ListTenantBindings` |
 | Usage | `GetUsage` (one tenant, application and meter, an hour range), `ListUsage` (one tenant, all meters) |
-| Hour | `GetHour`, `ListHours` |
+| Period | `GetPeriod` (`GET /periods/{period}`), `ListPeriods` (`GET /periods`) |
 | Jobs | `StartRecount`, `StartReadmission`, `StartIngestRedrive`, `StartSinkRedrive`, `StartResendBlocked`, `GetJob`, `ListJobs` |
 
 `PutUsageEvents` returns 200 with one result per event, in request order (match on position; `eventId` is echoed when it was a string):

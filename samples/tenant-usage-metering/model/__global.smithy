@@ -147,7 +147,7 @@ enum SinkAuth {
     AWS_IAM
 }
 
-enum HourStatus {
+enum PeriodStatus {
     OPEN
     COUNTING
     COUNTED

@@ -35,9 +35,14 @@ Option 2, with `periodMinutes` one of 1, 5, 10, 15, 20, 30, 60, default 60.
 It is part of the meter version, so a change starts at the next whole hour
 (P-6). A 60-minute period keeps the key `YYYY-MM-DDTHH`, so existing
 records, `recordId`s and sink idempotency keys do not change. Shorter
-periods use `YYYY-MM-DDTHH:MM`. The API keeps the name `hour` for the unit
-of status and ranges; `UsageRecorded` gains `period` and `periodMinutes`;
-`kind` keeps the value `HOURLY`.
+periods use `YYYY-MM-DDTHH:MM`. The status resource is renamed from
+`/hours` to `/periods` (`GetPeriod`, `ListPeriods`, `PeriodSummary`,
+`PeriodStatus`, member `period`), a breaking change made while the sample
+has no users (decided 2026-12-09). Its key is still an hour key, the unit
+the recount counts: a shorter period is counted inside its hour, so
+`/periods/{period}` takes only a 60-minute key. Job and usage ranges and
+`effectiveFrom` keep the `Hour` type. `UsageRecorded` gains `period` and
+`periodMinutes`; `kind` keeps the value `HOURLY`.
 
 ## Consequences
 Easier: mixed billing cadences in one deployment; no migration. Harder: a

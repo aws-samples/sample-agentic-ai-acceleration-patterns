@@ -298,8 +298,8 @@ async function main(): Promise<void> {
     tenantB.body.records?.[0]?.total === '11' && tenantB.body.records[0].billingAccount === undefined,
     tenantB,
   );
-  const hourSummary = await call(operator, 'GET', `/hours/${H}`);
-  check('the hour is COUNTED', hourSummary.body.hourSummary?.status === 'COUNTED', hourSummary);
+  const periodSummary = await call(operator, 'GET', `/periods/${H}`);
+  check('the period is COUNTED', periodSummary.body.periodSummary?.status === 'COUNTED', periodSummary);
 
   const s3 = new S3Client({ region: REGION });
   const exported = await waitFor('S3_EXPORT delivery', 5 * 60_000, async () => {

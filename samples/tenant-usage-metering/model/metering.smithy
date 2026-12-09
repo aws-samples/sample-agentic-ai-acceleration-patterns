@@ -31,7 +31,7 @@ service TenantUsageMeteringService {
         Sink
         Emitter
         TenantBinding
-        MeteringHour
+        MeteringPeriod
         Job
     ]
     errors: [
@@ -949,23 +949,26 @@ operation ListUsage {
 }
 
 // ---------------------------------------------------------------------------
-// Hours (spec §4.5)
+// Periods (spec §4.5)
 // ---------------------------------------------------------------------------
 
-resource MeteringHour {
+/// The unit the recount counts, tracks and closes. Its key is an hour key
+/// (`YYYY-MM-DDTHH`), the 60-minute period; a shorter period of a meter is
+/// counted inside its hour (spec §4.1, ADR-0009).
+resource MeteringPeriod {
     identifiers: {
-        hour: Hour
+        period: Hour
     }
-    read: GetHour
-    list: ListHours
+    read: GetPeriod
+    list: ListPeriods
 }
 
-structure HourSummary {
+structure PeriodSummary {
     @required
-    hour: Hour
+    period: Hour
 
     @required
-    status: HourStatus
+    status: PeriodStatus
 
     /// Below 2^53 (JavaScript safe integers).
     @required
@@ -979,32 +982,32 @@ structure HourSummary {
     attempts: Integer
 }
 
-list HourSummaryList {
-    member: HourSummary
+list PeriodSummaryList {
+    member: PeriodSummary
 }
 
 @readonly
-@http(method: "GET", uri: "/hours/{hour}")
-operation GetHour {
+@http(method: "GET", uri: "/periods/{period}")
+operation GetPeriod {
     input := {
         @required
         @httpLabel
-        hour: Hour
+        period: Hour
     }
     output := {
         @required
-        hourSummary: HourSummary
+        periodSummary: PeriodSummary
     }
     errors: [
         ResourceNotFoundException
     ]
 }
 
-/// The hours that are not `CLOSED`.
+/// The periods that are not `CLOSED`.
 @readonly
-@paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "hours")
-@http(method: "GET", uri: "/hours")
-operation ListHours {
+@paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "periods")
+@http(method: "GET", uri: "/periods")
+operation ListPeriods {
     input := {
         @httpQuery("nextToken")
         nextToken: PaginationToken
@@ -1014,7 +1017,7 @@ operation ListHours {
     }
     output := {
         @required
-        hours: HourSummaryList
+        periods: PeriodSummaryList
 
         nextToken: PaginationToken
     }

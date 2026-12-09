@@ -214,7 +214,7 @@ created on exit.
 | 2 | `PUT /emitters/{emitterId}/tenants/demo-tenant` (registrar) | 200, `ACTIVE` |
 | 3 | `POST /meters` (operator) | 201 |
 | 4 | `POST /usage-events` (emitter) | 200, `ACCEPTED`, then `TENANT_NOT_BOUND` |
-| 5 | `GET /hours/{hour}` (operator) | 200, `OPEN` |
+| 5 | `GET /periods/{period}` (operator) | 200, `OPEN` |
 | 6 | cleanup: `DELETE` binding and emitter, `DELETE /meters/{id}` | 200 |
 
 ## API
@@ -229,7 +229,7 @@ Smithy, `aws.protocols#restJson1`, model in [`model/`](model/).
 | Emitter | `PutEmitter`, `GetEmitter`, `DeleteEmitter`, `ListEmitters` |
 | Tenant binding | `PutTenantBinding`, `GetTenantBinding`, `DeleteTenantBinding`, `ListTenantBindings` |
 | Usage | `GetUsage`, `ListUsage` |
-| Hour | `GetHour`, `ListHours` |
+| Period | `GetPeriod`, `ListPeriods` |
 | Jobs | `StartRecount`, `StartReadmission`, `StartIngestRedrive`, `StartSinkRedrive`, `StartResendBlocked`, `GetJob`, `ListJobs` |
 
 ### HTTP sinks
