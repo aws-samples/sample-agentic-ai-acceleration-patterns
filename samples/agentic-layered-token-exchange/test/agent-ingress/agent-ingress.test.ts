@@ -30,7 +30,7 @@ describe('the agent side as a whole', () => {
       expect(r.Properties.PlatformVersion).toBe('V2');
       expect(r.Properties.AuthorizerConfiguration).toBeUndefined();
       expect(r.Properties.RequestHeaderConfiguration).toEqual({ RequestHeaderAllowlist: [...RUNTIME_HEADER_ALLOWLIST] });
-      expect(Object.keys(r.Properties.EnvironmentVariables).sort()).toEqual(['TOOLS', 'TOOL_GATEWAY_URL']);
+      expect(Object.keys(r.Properties.EnvironmentVariables).sort()).toEqual(['TOOLS', 'TOOL_GATEWAY_URL', 'TOOL_NAMES']);
       expect(r.Properties.AgentRuntimeName).toMatch(/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/);
     }
     const names = runtimes.map((r) => r.Properties.AgentRuntimeName);

@@ -102,7 +102,8 @@ async function callTool(options, call, userToken, agentToken) {
         'content-type': 'application/json',
         'accept': 'application/json',
       },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: call.tool, arguments: call.arguments || {} } }),
+      // The gateway lists a tool as `<target>___<name>` and refuses the bare declared name.
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: (options.listedNames || {})[call.tool] || call.tool, arguments: call.arguments || {} } }),
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) return { tool: call.tool, status: 'refused', reason: `tool gateway status ${response.status}` };
@@ -111,7 +112,9 @@ async function callTool(options, call, userToken, agentToken) {
       return { tool: call.tool, status: 'refused', reason: String(payload.error.message || 'refused').slice(0, 200) };
     }
     return { tool: call.tool, status: 'ok', output: payload ? payload.result : undefined };
-  } catch {
+  } catch (error) {
+    // The error class and code only, never its message (a message could hold a value).
+    process.stdout.write(`${JSON.stringify({ event: 'tool-call-failed', name: error && error.name, code: error && error.cause && error.cause.code })}\n`);
     return { tool: call.tool, status: 'refused', reason: 'tool gateway unreachable' };
   }
 }
@@ -167,6 +170,7 @@ if (require.main === module) {
   const handle = createHandler({
     tools: JSON.parse(process.env.TOOLS || '[]'),
     toolGatewayUrl: process.env.TOOL_GATEWAY_URL || '',
+    listedNames: JSON.parse(process.env.TOOL_NAMES || '{}'),
     fetch: globalThis.fetch,
   });
   http.createServer(handle).listen(8080, '0.0.0.0');

@@ -9,6 +9,7 @@ import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { runtimeProps } from './runtime-props';
 import { ResolvedConfig } from '../props';
+import { toolNaming } from '../tool-gateway/tool-naming';
 
 export interface DemoAgentsProps {
   readonly config: ResolvedConfig;
@@ -62,6 +63,7 @@ export class DemoAgents extends Construct {
         environment: {
           TOOL_GATEWAY_URL: props.toolGatewayUrl,
           TOOLS: stack.toJsonString(agent.tools),
+          TOOL_NAMES: stack.toJsonString(Object.fromEntries(agent.tools.map((name) => [name, toolNaming(name).listedNames.at(-1)]))),
         },
       }));
       runtime.node.addDependency(role);

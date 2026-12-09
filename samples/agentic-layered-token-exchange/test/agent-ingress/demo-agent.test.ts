@@ -69,6 +69,20 @@ describe('the demo agent', () => {
     expect(JSON.parse(init.body)).toMatchObject({ method: 'tools/call', params: { name: 'reports_read', arguments: { q: 1 } } });
   });
 
+  test('sends the name the gateway lists, not the declared name, when it is given one', async () => {
+    const fetchImpl = ok({ result: {} });
+    const handler = createHandler({
+      tools: ['reports_read'],
+      toolGatewayUrl: 'https://gw.example/mcp',
+      fetch: fetchImpl,
+      listedNames: { reports_read: 'reports-read___reports_read' },
+    });
+    const { res } = await call(handler, 'POST', '/invocations', headers, '{"calls":[{"tool":"reports_read"}]}');
+    expect(res.status).toBe(200);
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).params.name).toBe('reports-read___reports_read');
+    expect(JSON.parse(res.body).results[0].tool).toBe('reports_read');
+  });
+
   test('no calls gives an empty result list and makes no request', async () => {
     const { handler, fetch } = make();
     const { res } = await call(handler, 'POST', '/invocations', headers, '{"calls":[]}');
