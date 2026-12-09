@@ -22,16 +22,45 @@ function build(extra: Record<string, unknown> = {}): Template {
 describe('the smoke shell', () => {
   test('the interceptor permission names the service principal with the gateway as source (Q-11 b)', () => {
     const template = build();
+    template.resourceCountIs('AWS::Lambda::Permission', 1);
     const [permission] = Object.values(template.findResources('AWS::Lambda::Permission'));
     const props = permission.Properties as Record<string, any>;
+    expect(props.Action).toBe('lambda:InvokeFunction');
     expect(props.Principal).toBe('bedrock-agentcore.amazonaws.com');
     expect(props.SourceArn).toEqual({ 'Fn::GetAtt': [expect.stringMatching(/^AgentGateway/), 'GatewayArn'] });
+    expect(props.SourceAccount).toBeDefined();
   });
 
-  test('the template has no circular reference: it synthesises and the gateway does not depend on the permission', () => {
+  test('the template has no cycle through the interceptor permission (the gateway refers to the function ARN only)', () => {
     const template = build();
-    const [gateway] = Object.values(template.findResources('AWS::BedrockAgentCore::Gateway'));
-    expect(JSON.stringify((gateway as any).DependsOn ?? [])).not.toContain('AgentGatewayInvoke');
+    const resources = template.toJSON().Resources as Record<string, any>;
+    const references = (value: unknown, found = new Set<string>()): Set<string> => {
+      if (Array.isArray(value)) value.forEach((v) => references(v, found));
+      else if (value !== null && typeof value === 'object') {
+        for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+          if (key === 'Ref' && typeof inner === 'string') found.add(inner);
+          else if (key === 'Fn::GetAtt' && Array.isArray(inner)) found.add(String(inner[0]));
+          else references(inner, found);
+        }
+      }
+      return found;
+    };
+    const edges = (id: string): string[] => {
+      const r = resources[id];
+      const deps = typeof r.DependsOn === 'string' ? [r.DependsOn] : (r.DependsOn ?? []);
+      return [...references(r.Properties), ...deps].filter((d) => d in resources);
+    };
+    const visiting = new Set<string>();
+    const done = new Set<string>();
+    const visit = (id: string): void => {
+      if (done.has(id)) return;
+      if (visiting.has(id)) throw new Error(`cycle through ${id}`);
+      visiting.add(id);
+      edges(id).forEach(visit);
+      visiting.delete(id);
+      done.add(id);
+    };
+    expect(() => Object.keys(resources).forEach(visit)).not.toThrow();
   });
 
   test('each resource policy names only its own resource, and the two differ in Resource only', () => {

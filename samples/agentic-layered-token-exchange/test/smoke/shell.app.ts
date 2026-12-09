@@ -2,11 +2,14 @@
 // SPDX-License-Identifier: MIT-0
 
 // CDK app of the U-2 sub-step 2 smoke. Not part of the sample's deployment
-// (src/main.ts is). Three stacks, all from AgentGatewayShellStack:
+// (src/main.ts is). Three gateway stacks, all from AgentGatewayShellStack, and
+// an opt-in probe role:
 //
 // - LteSmokeShell: the sample's own agent gateway shell (placeholder interceptor).
 // - LteSmokeThrow: a test-only agent gateway whose interceptor throws.
 // - LteSmokeSleep: a test-only agent gateway whose interceptor sleeps past its timeout.
+// - LteSmokeProbe (only with `stacks=...,probe`): a throwaway role with a broad
+//   `bedrock-agentcore` identity policy, assumable by any principal of the account.
 //
 // The test-only gateways differ from the shell in the interceptor code and
 // timeout only; their Runtimes come from the same props helper.
@@ -21,17 +24,44 @@ import { App, CfnOutput, Duration, Stack } from 'aws-cdk-lib';
 import { AccountRootPrincipal, PolicyStatement, Role } from 'aws-cdk-lib/aws-iam';
 import { AgentGatewayShellStack } from '../../src/agent-ingress/agent-gateway-shell';
 
-const THROW_INTERCEPTOR = `
-exports.handler = async () => {
+// A call that carries the header `x-smoke-control` gets a working interceptor
+// (the same forward as the shell's placeholder), so the smoke can show, on the
+// very gateway under test, that the Runtime's log records a call that does
+// reach it. Every other call hits the failure.
+const CONTROL_FORWARD = `
+function isControl(event) {
+  const headers = event.http.gatewayRequest.headers || {};
+  return Object.keys(headers).some((name) => name.toLowerCase() === 'x-smoke-control');
+}
+function forward(event) {
+  const incoming = event.http.gatewayRequest.headers || {};
+  const headers = {};
+  for (const name of Object.keys(incoming)) {
+    const lower = name.toLowerCase();
+    if (lower === 'content-type' || lower === 'accept') headers[lower] = incoming[name];
+  }
+  headers['X-Amzn-Bedrock-AgentCore-Runtime-Session-Id'] = 'smoke-control-session-000000000000000000';
+  headers['X-Amzn-Bedrock-AgentCore-Runtime-User-Id'] = 'smoke-control-user';
+  return {
+    interceptorOutputVersion: '1.0',
+    http: { transformedGatewayRequest: { headers, body: event.http.gatewayRequest.body } },
+  };
+}
+`;
+
+const THROW_INTERCEPTOR = `${CONTROL_FORWARD}
+exports.handler = async (event) => {
+  if (isControl(event)) return forward(event);
   throw new Error('smoke: the interceptor throws');
 };
 `;
 
 /** Sleeps well past the function timeout of 3 seconds. */
-const SLEEP_INTERCEPTOR = `
-exports.handler = async () => {
+const SLEEP_INTERCEPTOR = `${CONTROL_FORWARD}
+exports.handler = async (event) => {
+  if (isControl(event)) return forward(event);
   await new Promise((resolve) => setTimeout(resolve, 20000));
-  return { interceptorOutputVersion: '1.0', http: { transformedGatewayRequest: { headers: {} } } };
+  return forward(event);
 };
 `;
 
@@ -49,7 +79,7 @@ const clientId = app.node.tryGetContext('signInClientId') as string | undefined;
 if (discoveryUrl === undefined || clientId === undefined) {
   throw new Error('context discoveryUrl and signInClientId are required (scripts/smoke/producer-token.sh up writes them)');
 }
-const wanted = new Set(String(app.node.tryGetContext('stacks') ?? 'shell,throw,sleep,probe').split(','));
+const wanted = new Set(String(app.node.tryGetContext('stacks') ?? 'shell,throw,sleep').split(','));
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION };
 const skip = app.node.tryGetContext('skipPolicies') === 'true';
 const description = app.node.tryGetContext('runtimeDescription') as string | undefined;

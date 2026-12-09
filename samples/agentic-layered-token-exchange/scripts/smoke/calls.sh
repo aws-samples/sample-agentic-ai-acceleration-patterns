@@ -55,6 +55,8 @@ for i in $(seq 1 "$COUNT"); do
     CONFIG+=$'\n'"header = \"X-Amzn-Bedrock-AgentCore-Runtime-Custom-Agent-Token: forged-agent-token-${i}\""
   else
     SID="(placeholder)"
+    # The test-only gateways let a call through that carries this header.
+    CONFIG+=$'\n'"header = \"x-smoke-control: 1\""
   fi
   start="$(date +%s.%N)"
   status="$(curl -s -o "$BODY_FILE" -w '%{http_code}' --max-time 120 -X POST --config - \

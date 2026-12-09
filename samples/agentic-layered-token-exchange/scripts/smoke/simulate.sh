@@ -24,8 +24,9 @@ ACTIONS=(InvokeAgentRuntime InvokeAgentRuntimeForUser InvokeAgentRuntimeCommand 
 NAMES=()
 for a in "${ACTIONS[@]}"; do NAMES+=("bedrock-agentcore:${a}"); done
 
+doc="$(mktemp)"
+trap 'rm -f "$doc"' EXIT
 for resource in "$RT" "$EP"; do
-  doc="$(mktemp)"
   aws bedrock-agentcore-control get-resource-policy --resource-arn "$resource" --query policy --output text >"$doc"
   for caller in "$PROBE" "$GW"; do
     echo "== resource ${resource##*/runtime/}  caller ${caller##*/}"
@@ -33,5 +34,4 @@ for resource in "$RT" "$EP"; do
       --caller-arn "$caller" --resource-arns "$resource" --action-names "${NAMES[@]}" \
       --query 'EvaluationResults[].[EvalActionName,EvalDecision]' --output text
   done
-  rm -f "$doc"
 done

@@ -142,6 +142,7 @@ Measured in the U-2 sub-step 2 smoke (2026-12-09, us-west-2, deployed through CD
 | Producer `TenantIdentity-shared-pool` deploy | 158 s |
 | Shell stack (role, gateway, interceptor, Runtime, target), created | 250 s (a first attempt that failed on the resource policy took 496 s with its rollback) |
 | Test-only gateway stacks, two in parallel with each other | 250 s each |
+| Shell stack created from scratch with its resource policies in the same deploy (rerun, three gateway stacks in parallel) | 255 s |
 | Two resource policies added to a deployed shell | 19 s |
 | Update of the Runtime (a description change) under statement B | 202 s |
 | Teardown of the four smoke stacks, one after the other | 733 s; the Runtime is gone 196 s after its delete starts |

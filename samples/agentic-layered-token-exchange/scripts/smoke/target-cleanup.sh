@@ -7,8 +7,11 @@
 set -uo pipefail
 : "${AWS_REGION:?Set AWS_REGION}"
 GID="$(aws cloudformation describe-stacks --stack-name LteSmokeShell --query "Stacks[0].Outputs[?OutputKey=='GatewayId'].OutputValue" --output text)"
-aws bedrock-agentcore-control list-gateway-targets --gateway-identifier "$GID" --query 'items[].[targetId,name,status]' --output text |
+[[ -n "$GID" && "$GID" != None ]] || { echo "stack LteSmokeShell not found" >&2; exit 1; }
+TARGETS="$(aws bedrock-agentcore-control list-gateway-targets --gateway-identifier "$GID" --query 'items[].[targetId,name,status]' --output text)" || exit 1
+printf '%s\n' "$TARGETS" |
   while read -r tid name status; do
+    [[ -n "$tid" ]] || continue
     if [[ "$name" == echo ]]; then
       echo "keep ${name} ${status}"
     else

@@ -31,8 +31,14 @@ probe() { # probe WHO ACTION COMMAND...
   local who="$1" action="$2"
   shift 2
   local res
-  res="$("$@" 2>&1 | sed 's/^.*is not authorized to perform: /DENIED /; s/arn:aws:bedrock-agentcore:[a-z0-9-]*:[0-9]*:/arn:...:/g' | first 260)"
-  printf '%s\t%s\t%s\n' "$who" "$action" "${res:-OK (no output)}"
+  local raw rc
+  raw="$("$@" 2>&1)"
+  rc=$?
+  res="$(printf '%s' "$raw" | sed 's/^.*is not authorized to perform: /DENIED /; s/arn:aws:bedrock-agentcore:[a-z0-9-]*:[0-9]*:/arn:...:/g' | first 260)"
+  if [[ -z "$res" ]]; then
+    [[ $rc -eq 0 ]] && res="OK (no output)" || res="FAILED with exit ${rc} and no output"
+  fi
+  printf '%s\t%s\t%s\n' "$who" "$action" "$res"
 }
 
 run_all() {

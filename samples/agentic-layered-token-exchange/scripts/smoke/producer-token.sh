@@ -80,7 +80,7 @@ issue_token() {
 case "$CMD" in
   up)
     RUN_ID="$(date +%s)"
-    printf 'Smoke-Pass-%s!' "$RUN_ID" >"$SMOKE_DIR/password"
+    printf 'Aa1!%s' "$(head -c 24 /dev/urandom | base64 | tr -d '/+=')" >"$SMOKE_DIR/password"
     expect 201 "$(platform POST platform/tenants "$(jq -nc --arg n "smoke-${RUN_ID}" \
       --arg e "success+smoke-${RUN_ID}@simulator.amazonses.com" '{name: $n, adminEmail: $e}')")" CreateTenant
     TENANT_ID="$(jq -r .tenant.tenantId "$BODY_FILE")"
