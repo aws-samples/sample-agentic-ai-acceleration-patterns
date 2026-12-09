@@ -112,4 +112,17 @@ const integSessionTags = project.addTask('integ:session-tags', {
 });
 integSessionTags.exec('bash test/integ-scripts/run-integ.sh integ.session-tags.ts');
 
+// jest 30 pins glob ^13.0.6, whose releases up to 14.0.5 carry a Dependabot advisory
+// (patched in 14.0.6). Raise it for the three jest packages that depend on it.
+project.package.addField('overrides', {
+  '@jest/reporters': { glob: '^14.0.6' },
+  'jest-config': { glob: '^14.0.6' },
+  'jest-runtime': { glob: '^14.0.6' },
+  // cross-spawn < 7.1.1 and minimatch 7.4.0 to 11.0.7 carry Dependabot advisories.
+  // minimatch 10.2.6 bundled inside aws-cdk-lib cannot be overridden and stays.
+  'cross-spawn': '^7.1.2',
+  '@typescript-eslint/typescript-estree': { minimatch: '^11.0.12' },
+  'test-exclude': { minimatch: '^11.0.12' },
+});
+
 project.synth();

@@ -77,7 +77,22 @@
     "ulid": "3.0.2"
   },
   "overrides": {
-    "cross-spawn": "^7.1.2"
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "cross-spawn": "^7.1.2",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.12"
+    },
+    "test-exclude": {
+      "minimatch": "^11.0.12"
+    }
   },
   "engines": {
     "node": ">= 24.0.0"
