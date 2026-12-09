@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Derive the Runtime session and user id in the interceptor
+# ADR-0015: Derive the Runtime session and user id in the interceptor
 
 - Status: Proposed
 - Date: 2026-12-09

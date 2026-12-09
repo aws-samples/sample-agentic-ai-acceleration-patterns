@@ -124,6 +124,16 @@ describe('failure mapping', () => {
     expect((await failure(call(api))).kind).toBe('upstream');
   });
 
+  test('a 200 with a token and no expires_in is upstream', async () => {
+    const { api } = make(() => new Response(JSON.stringify({ access_token: 'issued-token-value', token_type: 'Bearer' }), { status: 200 }));
+    expect((await failure(call(api))).kind).toBe('upstream');
+  });
+
+  test('an OAuth error code longer than 64 characters is truncated', async () => {
+    const { api } = make(() => new Response(JSON.stringify({ error: 'x'.repeat(100) }), { status: 400 }));
+    expect((await failure(call(api))).oauthError).toBe('x'.repeat(64));
+  });
+
   test('a 200 that is not JSON is upstream', async () => {
     const { api } = make(() => new Response('<html>', { status: 200 }));
     expect((await failure(call(api))).kind).toBe('upstream');

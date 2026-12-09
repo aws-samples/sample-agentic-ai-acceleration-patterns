@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Publish one JSON parameter
+# ADR-0009: Publish one JSON parameter
 
 - Status: Proposed
 - Date: 2026-12-08

@@ -10,7 +10,7 @@ import { AUDIT_KEYS, AuditLine } from './types';
  * are not top-level and Logs Insights and Contributor Insights rules cannot
  * key on them.
  *
- * The line holds identifiers only. `buildAuditLine` keeps the whitelisted keys
+ * The line holds identifiers only. `buildAuditLine` keeps only the allowed keys
  * and nothing else, truncates every value, and replaces any value that has the
  * shape of a JWT, so a token that reaches a field by mistake is not logged.
  */

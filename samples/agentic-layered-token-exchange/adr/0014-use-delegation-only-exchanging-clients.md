@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Use delegation-only exchanging clients
+# ADR-0014: Use delegation-only exchanging clients
 
 - Status: Proposed
 - Date: 2026-12-08

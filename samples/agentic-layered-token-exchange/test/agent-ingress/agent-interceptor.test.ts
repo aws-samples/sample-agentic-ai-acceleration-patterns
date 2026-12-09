@@ -264,9 +264,13 @@ describe('refusals, each with its status and no call upstream', () => {
   });
 
   test.each([
-    'malformed', 'algorithm', 'unknown kid', 'jwks unavailable', 'signature', 'issuer', 'token use', 'expired', 'not yet valid',
+    'malformed', 'algorithm', 'unknown kid', 'signature', 'issuer', 'token use', 'expired', 'not yet valid',
   ] as const)('a token the verifier refuses (%s) is an invalid token', async (why) => {
     await expectRefusal(new TokenVerificationError(why), event(), 'invalid token');
+  });
+
+  test('a key set that cannot be fetched is an upstream failure, not an invalid token', async () => {
+    await expectRefusal(new TokenVerificationError('jwks unavailable'), event(), 'upstream failure');
   });
 
   test('a verifier that fails for another reason fails closed', async () => {

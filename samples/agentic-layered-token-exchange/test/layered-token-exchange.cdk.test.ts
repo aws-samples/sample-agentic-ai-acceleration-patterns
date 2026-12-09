@@ -117,6 +117,7 @@ describe('the stub sub-constructs synthesise', () => {
   const { tx, template } = synth();
 
   test('each owns one audit log group with retention, removed on destroy', () => {
+    // Agent interceptor, tool interceptor, tool API access log, and the log drain's own (never written).
     template.resourceCountIs('AWS::Logs::LogGroup', 4);
     template.allResourcesProperties('AWS::Logs::LogGroup', { RetentionInDays: 30 });
     for (const r of Object.values(template.findResources('AWS::Logs::LogGroup'))) expect(r.DeletionPolicy).toBe('Delete');
@@ -130,7 +131,7 @@ describe('the stub sub-constructs synthesise', () => {
     expect(tx.toolGatewayUrl).toMatch(/^https:\/\//);
     expect(tx.agentIngressClientId).toBeDefined();
     expect(tx.toolIngressClientId).toBeDefined();
-    expect(tx.auditLogGroupNames).toHaveLength(4);
+    expect(tx.auditLogGroupNames).toHaveLength(3);
   });
 
   test('the construct writes no output and no parameter of its own', () => {

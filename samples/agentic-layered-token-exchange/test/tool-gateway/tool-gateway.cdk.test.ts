@@ -169,7 +169,7 @@ describe('the tool gateway', () => {
 
 describe('the tool interceptor function', () => {
   const { template } = synth();
-  const fn = all(template, 'AWS::Lambda::Function').find((f) => text(f.resource.Properties.Environment).includes('TOOL_SCOPES'))!;
+  const fn = all(template, 'AWS::Lambda::Function').find((f) => text(f.resource.Properties.Environment ?? {}).includes('TOOL_SCOPES'))!;
   const env = fn.resource.Properties.Environment.Variables as Record<string, unknown>;
 
   test('runs Node.js 24 on arm64 with JSON logs, its own log group and a timeout above the token call\'s', () => {
@@ -190,6 +190,7 @@ describe('the tool interceptor function', () => {
     expect(text(env.AGENT_CLIENT_IDS)).not.toMatch(/TargetFallback|IdentityAgentIngress|ToolIngress/);
     expect(text(env.TOOL_SCOPES)).toContain('reports-read___reports_read');
     expect(text(env.TOOL_SCOPES)).toContain('tools/billing.read');
+    expect(env.TENANT_CLAIM).toBe('tenant_id');
     expect(env.TOKEN_CACHE).toBe('true');
     expect(env.TOKEN_CACHE_CUTOFF_SECONDS).toBe('60');
     expect(text(env.TOOL_INGRESS_SECRET_ARN)).toContain('ToolIngressSecret');
@@ -198,7 +199,7 @@ describe('the tool interceptor function', () => {
 
   test('the cache props reach the function', () => {
     const { template: t } = synth({ tokenCache: false, tokenCacheCutoffSeconds: 120 });
-    const f = all(t, 'AWS::Lambda::Function').find((x) => text(x.resource.Properties.Environment).includes('TOOL_SCOPES'))!;
+    const f = all(t, 'AWS::Lambda::Function').find((x) => text(x.resource.Properties.Environment ?? {}).includes('TOOL_SCOPES'))!;
     expect(f.resource.Properties.Environment.Variables.TOKEN_CACHE).toBe('false');
     expect(f.resource.Properties.Environment.Variables.TOKEN_CACHE_CUTOFF_SECONDS).toBe('120');
   });
@@ -278,6 +279,22 @@ describe('the tools API', () => {
     expect(text(stage.AccessLogSettings.DestinationArn)).toContain('AuditLogs');
     const format = JSON.parse(stage.AccessLogSettings.Format) as Record<string, string>;
     expect(Object.values(format).join(' ')).not.toMatch(/authorization|claims|token/i);
+  });
+
+  test('orders the stage, the log drain and the access log group so the group is deleted last', () => {
+    const stage = one(template, 'AWS::ApiGatewayV2::Stage');
+    const drain = one(template, 'AWS::CloudFormation::CustomResource');
+    const group = all(template, 'AWS::Logs::LogGroup').find((g) => text(g.resource.Properties).length > 0 && g.id.includes('ToolApiAuditLogs'))!;
+    expect(group).toBeDefined();
+    expect(stage.resource.DependsOn).toContain(drain.id);
+    expect(drain.resource.DependsOn).toContain(group.id);
+    expect(drain.resource.Properties.DelaySeconds).toBe(90);
+    expect(group.resource.Properties.RetentionInDays).toBe(30);
+    expect(group.resource.DeletionPolicy).toBe('Delete');
+  });
+
+  test('the tool gateway owns no placeholder log group', () => {
+    expect(all(template, 'AWS::Logs::LogGroup').filter((g) => g.id.includes('ToolGatewayAuditLogs'))).toHaveLength(0);
   });
 });
 

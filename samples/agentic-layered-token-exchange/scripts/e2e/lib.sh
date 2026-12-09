@@ -4,16 +4,32 @@
 #
 # Shared helpers of the live end-to-end run (scripts/e2e). Sourced.
 # Never prints a token or a secret.
+#
+# Throwaway-account harness: every script in scripts/e2e deploys or destroys
+# real stacks. Run it only in a non-production test account. It prints the
+# account and Region it runs in, and stops when E2E_EXPECTED_ACCOUNT is set and
+# differs from the caller's account.
 
 E2E="${E2E:-/tmp/lte-e2e}"
 : "${AWS_REGION:?Set AWS_REGION}"
 STACK=LteE2E
+# Throwaway-account harness: it deploys and destroys real stacks and lowers a
+# Lambda's reserved concurrency. Account check: the caller's account and Region
+# are printed, and when E2E_EXPECTED_ACCOUNT is set the run stops unless the
+# caller's account equals it.
+CALLER_ACCOUNT="$(aws sts get-caller-identity --query Account --output text)" || { echo "no AWS credentials" >&2; exit 1; }
+echo "account ${CALLER_ACCOUNT}, Region ${AWS_REGION}" >&2
+if [[ -n "${E2E_EXPECTED_ACCOUNT:-}" && "$E2E_EXPECTED_ACCOUNT" != "$CALLER_ACCOUNT" ]]; then
+  echo "refusing: the caller's account is not E2E_EXPECTED_ACCOUNT" >&2
+  exit 1
+fi
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SAMPLE="$(cd "$HERE/../.." && pwd)"
 RESULTS="$E2E/results.tsv"
-mkdir -p "$E2E/a" "$E2E/b"
-chmod 700 "$E2E"
 umask 077
+mkdir -p "$E2E/a" "$E2E/b"
+[[ -O "$E2E" && ! -L "$E2E" ]] || { echo "refusing $E2E: not a directory owned by the caller" >&2; exit 1; }
+chmod 700 "$E2E"
 BODY_FILE="$E2E/body.tmp"
 REQ_FILE="$E2E/req.tmp"
 

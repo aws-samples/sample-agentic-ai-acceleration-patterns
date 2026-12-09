@@ -25,8 +25,8 @@ import { TokenVerificationError } from '../shared/verify-token';
  * 6. the tool name is in the tool map (`unknown tool`);
  * 7. only then the cache is read, and on a miss Cognito is asked.
  *
- * Steps 3 to 5 run on every call, so a warm cache never skips a check (ADR
- * match-the-agent-before-exchanging). No token is written to any line.
+ * Steps 3 to 5 run on every call, so a warm cache never skips a check
+ * (ADR-0008). No token is written to any line.
  */
 
 /** One JSON-RPC request body, as the gateway parses it for an MCP target. */
@@ -67,6 +67,8 @@ export interface ToolInterceptorConfig {
   readonly agentClientIds: readonly string[];
   /** Tool name as the gateway lists it, to the tool's full scope. */
   readonly toolScopes: Readonly<Record<string, string>>;
+  /** Name of the tenant claim, for the audit line. */
+  readonly tenantClaim: string;
   readonly cacheEnabled: boolean;
   /** Seconds before `exp` a cached token is dropped. */
   readonly cacheCutoffSeconds: number;
@@ -138,7 +140,7 @@ export function createToolInterceptor(deps: ToolInterceptorDeps): ToolIntercepto
     try {
       inbound = await verifier.verify(hop1.value);
     } catch (e) {
-      if (e instanceof TokenVerificationError) return refuse('invalid token', id, { requestId });
+      if (e instanceof TokenVerificationError && e.reason !== 'jwks unavailable') return refuse('invalid token', id, { requestId });
       return refuse('internal error', id, { requestId });
     }
     const actor = inbound.act?.client_id;
@@ -153,7 +155,7 @@ export function createToolInterceptor(deps: ToolInterceptorDeps): ToolIntercepto
     }
     const who = {
       user: str(inbound.sub),
-      tenant: str(inbound.tenant_id),
+      tenant: tenantOf(inbound[config.tenantClaim]),
       jti_in: inbound.jti,
       requestId,
     };
@@ -163,7 +165,7 @@ export function createToolInterceptor(deps: ToolInterceptorDeps): ToolIntercepto
     try {
       presented = await verifier.verify(agentToken.value);
     } catch (e) {
-      if (e instanceof TokenVerificationError) return refuse('invalid agent token', id, { ...who, agent: actor });
+      if (e instanceof TokenVerificationError && e.reason !== 'jwks unavailable') return refuse('invalid agent token', id, { ...who, agent: actor });
       return refuse('internal error', id, { ...who, agent: actor });
     }
     if (
@@ -271,6 +273,12 @@ function isObject(value: unknown): value is JsonObject {
 
 function str(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
+}
+
+/** The tenant for the audit line: one non-empty string, or a list of exactly one (as the tool reads it). */
+function tenantOf(value: unknown): string | undefined {
+  const one = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  return typeof one === 'string' && one !== '' ? one : undefined;
 }
 
 /** `aud` as Cognito writes it is a string; a list is accepted only when it holds exactly the audience. */

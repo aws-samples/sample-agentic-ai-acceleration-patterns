@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Consume a pool and add the exchange resources to it
+# ADR-0003: Consume a pool and add the exchange resources to it
 
 - Status: Proposed
 - Date: 2026-12-08

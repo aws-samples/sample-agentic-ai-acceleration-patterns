@@ -177,7 +177,7 @@ export function createInterceptor(deps: InterceptorDeps): (event: InterceptorEve
       try {
         claims = await deps.verifier.verify(bearer);
       } catch (error) {
-        throw error instanceof TokenVerificationError ? new Refusal('invalid token') : new Refusal('upstream failure');
+        throw error instanceof TokenVerificationError && error.reason !== 'jwks unavailable' ? new Refusal('invalid token') : new Refusal('upstream failure');
       }
       known.jti_in = typeof claims.jti === 'string' ? claims.jti : undefined;
       // An exchanged token carries `act` and `aud`. Checked before the client:

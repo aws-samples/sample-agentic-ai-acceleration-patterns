@@ -18,7 +18,7 @@ export interface ConsumedUserPool {
    * `<prefix>.auth.<region>.amazoncognito.com` (no scheme, no path). The
    * exchange runs at this domain's token endpoint. The construct never
    * creates the domain: a pool has one, and removing it would break the
-   * consumer (ADR consume-a-pool-and-add-the-exchange-resources-to-it).
+   * consumer (ADR-0003).
    * shortcut: the version of the domain cannot be read at synth; the
    * integration test probes the endpoint.
    */
@@ -79,7 +79,12 @@ export interface LayeredTokenExchangeProps {
    * @default 60
    */
   readonly tokenCacheCutoffSeconds?: number;
-  /** Per-tenant CloudWatch metrics (ADR make-per-tenant-metrics-opt-in). @default false */
+  /**
+   * Per-tenant CloudWatch metrics (ADR-0007). Not
+   * yet wired: the synth warning, the metrics and the test arrive in U-4, and
+   * the prop has no effect until then.
+   * @default false
+   */
   readonly perTenantMetrics?: boolean;
   /**
    * An IAM role that the Runtime resource policy denies every invoke action

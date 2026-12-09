@@ -5,6 +5,8 @@
 # Live end-to-end run, phase down: timed destroy of LteE2E, then the managed
 # login domain and the two tenants, then a snapshot diff of the pool and the
 # leftover check. Lists every leftover by name; exits 1 when there is one.
+# Throwaway-account harness: run it only in a non-production test account.
+# lib.sh prints the account and Region and honours E2E_EXPECTED_ACCOUNT.
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "$SAMPLE"

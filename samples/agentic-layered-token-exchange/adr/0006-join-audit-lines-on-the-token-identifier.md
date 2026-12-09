@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Join audit lines on the token identifier
+# ADR-0006: Join audit lines on the token identifier
 
 - Status: Proposed
 - Date: 2026-12-08

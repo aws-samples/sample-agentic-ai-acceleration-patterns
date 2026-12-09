@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Pass the exchanged token and the agent token in custom headers
+# ADR-0017: Pass the exchanged token and the agent token in custom headers
 
 - Status: Proposed
 - Date: 2026-12-09
@@ -19,7 +19,7 @@ Pros: nothing travels. Cons: every agent holds a long-lived secret in the agent 
 ### Option 2: The interceptor passes both tokens in custom headers
 Header names with the prefix `X-Amzn-Bedrock-AgentCore-Runtime-Custom-`: `...-User-Token` carries the hop-1 token and `...-Agent-Token` carries the agent's token; both are on the Runtime's request header allowlist (the allowlist takes at most 20 names, per the CloudFormation reference as read for S-6). The interceptor builds the outgoing request from an allow-list, so no client value under these names is forwarded, and sets both. Pros: the agent holds no secret; the user's token is gone; S-6 showed the agent received both with the right claims, and the client's own values under the same names were replaced. Cons: the agent token is a bearer credential in transit for up to 5 minutes (T-20); the header name `User-Token` carries the hop-1 token, so a reader must read the contract.
 ### Option 3: Only the hop-1 token travels; the tool interceptor fetches the agent token
-Cons: the tool interceptor would need every agent's secret to produce an actor token, and could not check that the caller is the agent the token was issued to (the agent match, ADR [match-the-agent-before-exchanging](./match-the-agent-before-exchanging.md)).
+Cons: the tool interceptor would need every agent's secret to produce an actor token, and could not check that the caller is the agent the token was issued to (the agent match, [ADR-0008](./0008-match-the-agent-before-exchanging.md)).
 
 ## Decision
 Option 2. Plain header names were not tried, so the documented prefix is used (open-questions Q-9). The header values are never logged.

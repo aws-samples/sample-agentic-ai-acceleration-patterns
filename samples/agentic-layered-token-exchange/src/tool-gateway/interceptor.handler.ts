@@ -23,6 +23,7 @@ interface Settings {
   readonly agentIngressClientId: string;
   readonly agentClientIds: readonly string[];
   readonly toolScopes: Readonly<Record<string, string>>;
+  readonly tenantClaim: string;
   readonly cacheEnabled: boolean;
   readonly cacheCutoffSeconds: number;
 }
@@ -42,6 +43,7 @@ function readSettings(): Settings {
     agentIngressClientId: required('AGENT_INGRESS_CLIENT_ID'),
     agentClientIds: JSON.parse(required('AGENT_CLIENT_IDS')) as string[],
     toolScopes: JSON.parse(required('TOOL_SCOPES')) as Record<string, string>,
+    tenantClaim: required('TENANT_CLAIM'),
     cacheEnabled: required('TOKEN_CACHE') === 'true',
     cacheCutoffSeconds: Number(required('TOKEN_CACHE_CUTOFF_SECONDS')),
   };

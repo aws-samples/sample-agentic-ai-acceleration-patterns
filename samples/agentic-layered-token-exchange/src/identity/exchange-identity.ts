@@ -63,8 +63,7 @@ const CALLBACK_URL = 'https://example.com/callback';
 const AGENT_TOKEN_VALIDITY = Duration.minutes(5);
 
 /**
- * The resources the sample adds to the consumed pool (ADR
- * consume-a-pool-and-add-the-exchange-resources-to-it): two resource servers,
+ * The resources the sample adds to the consumed pool (ADR-0003): two resource servers,
  * four kinds of app client and one Secrets Manager secret per client. It never
  * changes the pool's trigger, attributes, users or existing clients, and never
  * creates the managed login domain.
@@ -118,7 +117,7 @@ export class ExchangeIdentity extends Construct implements ExchangeIdentityOutpu
 
     // R-4 and R-5: delegation-only exchanging clients. Cognito has no L2 flag for the
     // exchange flows, so these are L1. The construct exposes no prop to add the
-    // impersonation flag (ADR use-delegation-only-exchanging-clients).
+    // impersonation flag (ADR-0014).
     const exchanging = (kind: 'agent-ingress' | 'tool-ingress', logicalId: string): ClientWithSecret => {
       const client = new CfnUserPoolClient(this, `${logicalId}Client`, {
         userPoolId: pool.userPoolId,
@@ -189,6 +188,10 @@ export class ExchangeIdentity extends Construct implements ExchangeIdentityOutpu
         client_secret: SecretValue.resourceAttribute(client.attrClientSecret),
       },
       removalPolicy: RemovalPolicy.DESTROY,
+    });
+    Validations.of(secret).acknowledge({
+      id: 'AwsSolutions-SMG4',
+      reason: 'The secret holds the secret of a Cognito app client, which Secrets Manager cannot rotate: a rotation Lambda would have to create a new app client and update every reader. Rotation is a redeploy of the client. What it still allows: a leaked client secret stays valid until the client is replaced; it is readable only by the one role that needs it (threat-model T-8, T-19).',
     });
     return { clientId: client.ref, secret };
   }

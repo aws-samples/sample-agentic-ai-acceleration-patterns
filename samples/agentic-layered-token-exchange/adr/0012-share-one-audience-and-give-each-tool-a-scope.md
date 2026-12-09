@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Share one audience and give each tool its own scope
+# ADR-0012: Share one audience and give each tool its own scope
 
 - Status: Proposed
 - Date: 2026-12-08

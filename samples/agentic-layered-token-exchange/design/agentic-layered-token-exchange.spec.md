@@ -43,8 +43,7 @@ Cognito, applied at each isolation boundary:
 The agent never holds the user's token. A tool never holds more than one scope.
 Cognito lets scopes narrow at every hop and does not let the audience change
 after the first exchange, so every tool shares the audience `tools` and differs
-by scope (ADR
-[share-one-audience-and-give-each-tool-a-scope](../adr/share-one-audience-and-give-each-tool-a-scope.md)).
+by scope ([ADR-0012](../adr/0012-share-one-audience-and-give-each-tool-a-scope.md)).
 
 The agent runs in its own session. The agent gateway, not the client, picks
 the session and the user the platform binds it to, so each user's conversation
@@ -137,8 +136,7 @@ receiver refuses a token with no tenant claim or more than one.
 clients are delegation-only, so Cognito refuses an exchange with no actor token
 and every issued token carries `act`. The tool interceptor additionally
 verifies both tokens and checks that the agent presenting the token is the
-agent the token was issued to, because Cognito does not (ADR
-[match-the-agent-before-exchanging](../adr/match-the-agent-before-exchanging.md)).
+agent the token was issued to, because Cognito does not ([ADR-0008](../adr/0008-match-the-agent-before-exchanging.md)).
 
 **P-5. Fail closed, at each gateway.** A missing token, a missing or
 mismatched agent, a refused exchange, an unknown agent or tool, an interceptor
@@ -169,8 +167,7 @@ figure as unverified), and whether the limit applies per pool or per account is
 not established. An exchange per tool call would cap the whole tool-call rate,
 so the tool interceptor caches its tokens per inbound token, agent and scope
 for the token's lifetime, and the agent interceptor caches each agent's
-client-credentials token until shortly before it expires (ADR
-[cache-exchanged-tokens-per-user-agent-and-scope](../adr/cache-exchanged-tokens-per-user-agent-and-scope.md)).
+client-credentials token until shortly before it expires ([ADR-0002](../adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md)).
 The agent interceptor makes a new hop-1 token for every call it forwards, so
 the tool interceptor's cache helps only repeated calls to one tool inside one
 agent call. A call costs one exchange at the agent gateway and one exchange per
@@ -183,15 +180,13 @@ rate limit of its own (§8).
 admits only tokens from the declared sign-in clients; the agent interceptor
 checks the client again and refuses any token with `act` and any token with
 `aud`. The tool gateway takes a hop-1 token, and the tool takes a hop-2 token.
-A token that is valid for another entrance is refused there (ADR
-[accept-one-token-kind-at-each-entrance](../adr/accept-one-token-kind-at-each-entrance.md)).
+A token that is valid for another entrance is refused there ([ADR-0001](../adr/0001-accept-one-token-kind-at-each-entrance.md)).
 
 **P-10. The caller never picks the session or the user the platform binds it
 to.** The agent interceptor derives the Runtime session id from verified claims
 and a conversation id that must match a fixed pattern, derives the Runtime user
 id from the verified tenant and user, and forwards no value the client sent
-under the platform's header names (ADR
-[derive-the-runtime-session-and-user-id-in-the-interceptor](../adr/derive-the-runtime-session-and-user-id-in-the-interceptor.md)).
+under the platform's header names ([ADR-0015](../adr/0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md)).
 
 **P-11. The agent's Runtime data plane is meant to be closed to every
 principal except the agent gateway.** The Runtime uses IAM inbound auth and a
@@ -204,8 +199,7 @@ policy, or update the Runtime or its endpoint, can reopen the path or swap the
 image, so that permission is as sensitive as reading the client secrets, and the
 sample does not restrict it (T-34). The policy was tested in the U-2 sub-step 2
 smoke deploy against two roles (R-15); statement C is untested until step 19
-(ADR
-[use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy](../adr/use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)).
+([ADR-0019](../adr/0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)).
 
 ### 2.2 Components
 
@@ -297,7 +291,7 @@ Known limitation in the README.
 | R-7 | **Agent gateway** | AgentCore Gateway created with no protocol type and a lowercase name. Authorizer: custom JWT on the pool, `allowedClients` = `signInClientIds` (a gateway authorizer cannot check `act` or `aud`; that is the agent interceptor's check). One REQUEST interceptor, R-14, with `passRequestHeaders` on. One target per declared agent, type Runtime (the agent's ARN, qualifier `DEFAULT`), outbound credential type `GATEWAY_IAM_ROLE` (SigV4), no `metadataConfiguration`. The gateway answers 401 or 403 with its own JSON body to a missing, malformed, expired, wrong-pool or wrong-client token; the 403 text does not tell the last three apart (S-5). Request and header logging is off. |
 | R-8 | **Demo agent** | One AgentCore Runtime per declared agent: a container image (linux/arm64) with no model call, protocol HTTP, IAM inbound auth (no `authorizerConfiguration`), platform version V2 (as reported in S-6), and a request header allowlist of exactly two names, the hop-1 and agent-token headers of R-14 (the allowlist takes at most 20 entries, per the CloudFormation reference; the session id header was not on the list in S-6 and arrived). It never holds a client secret and never sees the user's token. It calls the tool gateway with the hop-1 token as bearer and its own token in `x-agent-token`. It treats the two token headers as opaque data: it does not verify them, because the tool gateway is the verifier, and a real agent must not trust them as proof of identity or return them to the caller (T-20, outline step 6). Role: the platform's own execution permissions for a Runtime, which in U-2 are image pull from the image's repository and log delivery under `/aws/bedrock-agentcore/runtimes/*` (enough for the deployed check of 2026-12-09; no workload identity permission is granted), and nothing else; the tool gateway takes a bearer token, not an IAM permission, so the role needs none for it, and holds no Cognito, Secrets Manager or data permission, which a unit test asserts. An image whose build runs arm64 binaries needs an arm64 builder; a COPY-only image builds on an amd64 host (S-5). |
 | R-9 | **Tool gateway** | AgentCore Gateway (MCP), custom JWT authorizer (issuer, allowed client = the agent-ingress client, allowed audience `tools`), one REQUEST interceptor with `passRequestHeaders` on, one target per tool. Each target's outbound credential is the target fallback client (R-13). Each target is an OpenAPI target with one operation, `POST /<operation>` on the tools' HTTP API. Its outbound credential is one OAuth credential provider of type custom OAuth2 (client-credentials grant, the target fallback client, scope `agent/invoke`). The provider holds its own copy of the fallback client's secret, which CloudFormation resolves from the client's secret at deploy time, and is removed with the stack. The gateway role may read that copy only (`bedrock-agentcore-identity!default/oauth2/<provider name>*`) and use the provider; it holds no other secret. The gateway's URL is written out as `https://<gateway id>.gateway.bedrock-agentcore.<region>.amazonaws.com/mcp` (a template attribute is a token, and the construct test needs a string that starts with `https://`); the smoke deploy compares it with the gateway's own URL attribute. |
-| R-10 | **Tool interceptor** | Lambda. Reads the tool-ingress secret from Secrets Manager. Verifies the hop-1 token and the agent token against the pool's keys with the shared verifier and checks their claims (§2.3 step 6), so a forged event needs two validly signed tokens; the evidence for this second line is unit tests only, because the gateway authorizer refuses a bad hop-1 token before the interceptor runs in an integration run. Holds an in-memory token cache (ADR [cache-exchanged-tokens-per-user-agent-and-scope](../adr/cache-exchanged-tokens-per-user-agent-and-scope.md)). Exchanges `tools/call` only; it passes `initialize`, `tools/list` and other methods that reach no target unchanged, and refuses a `tools/call` for a name not in the tool map (`unknown tool`). The tool map is keyed by the name as the gateway lists it, `<target name>___<operation>` (three underscores; from the AgentCore documentation, no deploy has shown it), and also by the declared name. The target name is the declared name with every run of other characters turned into one hyphen; a declared name that already holds `___` is taken as the listed name. Two tools that give one target name are refused at synth. A request body that is a list (a JSON-RPC batch), has no `method` or has a `method` that is not a string is refused with `internal error`, because a batch could hide a `tools/call`. Authorization or `x-agent-token` given under two keys that differ only in case is refused (`invalid token`, `invalid agent token`). The agent token is also refused when it carries `act` or `aud`. A cache entry never outlives the hop-1 token it came from. The hop-2 token is returned as the only header (`Authorization`); whether the gateway merges those headers into the original or replaces them is *untested*. Its resource policy should allow invocation by this gateway only. The AgentCore service principal with the gateway's ARN as source worked for the agent gateway (Q-11 (b)); the tool gateway names the gateway role until the owner rules, and both forms are *untested* on the tool gateway. If the permission can only name the gateway role, it admits any caller that role's session can produce, and a principal with `lambda:InvokeFunction` in the account can invoke the function; the second line is the verifier above, which refuses an event that does not carry two validly signed tokens (T-29). Either way, a principal that holds `lambda:InvokeFunction` on the interceptor is trusted as much as a principal that can read the client secrets (T-19). |
+| R-10 | **Tool interceptor** | Lambda. Reads the tool-ingress secret from Secrets Manager. Verifies the hop-1 token and the agent token against the pool's keys with the shared verifier and checks their claims (§2.3 step 6), so a forged event needs two validly signed tokens; the evidence for this second line is unit tests only, because the gateway authorizer refuses a bad hop-1 token before the interceptor runs in an integration run. Holds an in-memory token cache ([ADR-0002](../adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md)). Exchanges `tools/call` only; it passes `initialize`, `tools/list` and other methods that reach no target unchanged, and refuses a `tools/call` for a name not in the tool map (`unknown tool`). The tool map is keyed by the name as the gateway lists it, `<target name>___<operation>` (three underscores; from the AgentCore documentation, no deploy has shown it), and also by the declared name. The target name is the declared name with every run of other characters turned into one hyphen; a declared name that already holds `___` is taken as the listed name. Two tools that give one target name are refused at synth. A request body that is a list (a JSON-RPC batch), has no `method` or has a `method` that is not a string is refused with `internal error`, because a batch could hide a `tools/call`. Authorization or `x-agent-token` given under two keys that differ only in case is refused (`invalid token`, `invalid agent token`). The agent token is also refused when it carries `act` or `aud`. A cache entry never outlives the hop-1 token it came from. The hop-2 token is returned as the only header (`Authorization`); whether the gateway merges those headers into the original or replaces them is *untested*. Its resource policy should allow invocation by this gateway only. The AgentCore service principal with the gateway's ARN as source worked for the agent gateway (Q-11 (b)); the tool gateway names the gateway role until the owner rules, and both forms are *untested* on the tool gateway. If the permission can only name the gateway role, it admits any caller that role's session can produce, and a principal with `lambda:InvokeFunction` in the account can invoke the function; the second line is the verifier above, which refuses an event that does not carry two validly signed tokens (T-29). Either way, a principal that holds `lambda:InvokeFunction` on the interceptor is trusted as much as a principal that can read the client secrets (T-19). |
 | R-11 | **Tools** | One Lambda per tool behind an API Gateway HTTP API with a JWT authorizer (issuer, audience `tools`). The tool refuses unless `client_id` is the tool-ingress client, `act` is present, the token names one tenant and the scope claim is exactly the one scope the operation needs. Synthetic per-tenant data held in the function. The sample relies on no network restriction at the tool: the token checks alone close the direct path. The tool decodes the token from the `Authorization` header and checks the claims in the order of `TOOL_REFUSALS`; signature, issuer, expiry and audience are the HTTP API authorizer's check, which the function relies on (shortcut: upgrade to the shared verifier if the function is put behind another door). A request that names a tenant (JSON body or query string `tenant`) other than the token's is `other tenant` (403); two different values, a body that is not a JSON object or a tenant that is not a string is 400. |
 | R-12 | **Audit log** | One log group per component, structured JSON, retention set. A saved Logs Insights query joins the lines on `jti`. |
 | R-13 | **Target fallback client** | One per deployment. Client-credentials flow, allowed scope `agent/invoke` only, no exchange flag. The tool gateway presents its token as each target's own credential until the tool interceptor replaces it. The token has no `aud`, no `act` and no tool scope, so a tool refuses it. The agent gateway has no such client: its targets use the gateway role. |
@@ -320,7 +314,7 @@ Known limitation in the README.
 A tool sees exactly one of three audit shapes for a call: the user directly
 (no `act`; refused by the demo tools because every demo call comes from an
 agent), an agent for the user (`act.client_id` set), or, with the gateway's
-built-in exchange, the gateway's client (ADR [run-the-tool-ingress-exchange-in-a-gateway-interceptor](../adr/run-the-tool-ingress-exchange-in-a-gateway-interceptor.md);
+built-in exchange, the gateway's client ([ADR-0011](../adr/0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md);
 the sample does not build it).
 
 Who holds which secret:
@@ -342,11 +336,11 @@ Who holds which secret:
 | `tenantClaim` | no | `tenant_id` | the claim every receiver reads |
 | `audience` | no | `tools` | the shared audience (resource server identifier) |
 | `tools` | yes | none | list of `{ name, scope, target }`: the tool name as the gateway lists it, its scope name (unique within the deployment), and the target (a Lambda function) |
-| `agents` | yes | none | list of `{ name, tools }`: the tools each agent may use, which become its hop-1 scopes. The name is also the agent gateway's target name and the first path segment; whether the gateway's target-name rules accept every valid agent name is *untested* (open-questions Q-10) |
+| `agents` | yes | none | list of `{ name, tools }`: the tools each agent may use, which become its hop-1 scopes. The name is also the agent gateway's target name and the first path segment; the gateway accepts a name of single hyphens inside letters and digits, so synth validation refuses a trailing hyphen and two hyphens in a row (tested on 2026-12-09, open-questions Q-10) |
 | `accessTokenValidity` | no | 5 minutes | validity of the agent-ingress and tool-ingress clients' access tokens; the issued token lives until the earlier of the subject's expiry and this. A call is also bounded by the agent token's remaining life, which is at most 5 minutes (§4), so a value above 5 minutes does not lengthen one agent call |
 | `tokenCache` | no | on | the tool interceptor's cache (P-8) |
 | `tokenCacheCutoffSeconds` | no | 60 | how long before `exp` a cached token is dropped, and the least life a cached agent token must have to be handed on; below both `accessTokenValidity` and the agent token's 5 minutes (validated at synth); a test sets a larger value, still below 300, to see an eviction without a long wait |
-| `perTenantMetrics` | no | off | per-tenant CloudWatch metrics (ADR [make-per-tenant-metrics-opt-in](../adr/make-per-tenant-metrics-opt-in.md)) |
+| `perTenantMetrics` | no | off | per-tenant CloudWatch metrics ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md)); declared now, and the synth warning, metric and test arrive in U-4 |
 | `sessionOperatorRole` | no | unset | an IAM role that the resource policy denies every invoke action (R-15, statement C); the runbook's stop-a-session row uses it. The operator's identity policy must grant `StopRuntimeSession` and nothing else on the Runtime; that requirement is documentation only, because the deployer supplies the role and the construct neither sees nor checks its policy (no synth warning). Synth refuses the gateway role itself. Setting the prop and deploying is the break-glass; no principal is added by hand to the invoke path |
 
 The Cognito quotas page (read 2026-12-09) lists 50 scopes per app client and 100
@@ -734,8 +728,7 @@ The new namespace `/application-plane/shared/token-exchange/*` is recorded in
 `ARCHITECTURE.md` §5.1 in the same change that adds the sample.
 
 The sample does not consume `agentic-runtime-isolation` and shares no resources
-or code with it (ADR
-[re-implement-the-gateway-wiring-instead-of-importing-it](../adr/re-implement-the-gateway-wiring-instead-of-importing-it.md)).
+or code with it ([ADR-0010](../adr/0010-re-implement-the-gateway-wiring-instead-of-importing-it.md)).
 
 ### 6.5 What the sample promises
 
@@ -776,7 +769,7 @@ is marked.
 
 **Observability.** `tenant` is a field in every audit line and every component's
 structured log, read from the verified claim. Per-tenant EMF metrics (exchanges,
-refusals, exchange latency) are off by default (ADR [make-per-tenant-metrics-opt-in](../adr/make-per-tenant-metrics-opt-in.md));
+refusals, exchange latency) are off by default ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md));
 with them off, the same figures are top-level log fields that a Contributor
 Insights rule keys on. Written with `process.stdout.write`, not `console.log`, so
 the fields are top-level under the Lambda JSON log format. No log, trace or

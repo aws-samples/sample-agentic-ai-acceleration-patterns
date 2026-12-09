@@ -4,28 +4,27 @@ SPDX-License-Identifier: MIT-0
 -->
 # Architecture decision records
 
-One file per decision, named for the decision, with no sequence number. A
-record cites another by a link to its file. Sorted by date, newest first; same
-date, by title.
+One file per decision, `NNNN-short-kebab-title.md`, numbered from 0001 and never
+reused. A record cites another as `ADR-NNNN` with a link to its file.
 
-| Title | Status | Date |
-|---|---|---|
-| [Derive the Runtime session and user id in the interceptor](./derive-the-runtime-session-and-user-id-in-the-interceptor.md) | Proposed | 2026-12-09 |
-| [Exchange at the agent ingress in an API Gateway Lambda](./exchange-at-the-agent-ingress-in-an-api-gateway-lambda.md) | Rejected | 2026-12-09 |
-| [Pass the exchanged token and the agent token in custom headers](./pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) | Proposed | 2026-12-09 |
-| [Put the agent door on an AgentCore Gateway with a request interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md) | Proposed | 2026-12-09 |
-| [Use IAM inbound auth on the Runtime with a gateway-only policy](./use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) | Proposed | 2026-12-09 |
-| [Accept one token kind at each entrance](./accept-one-token-kind-at-each-entrance.md) | Proposed | 2026-12-08 |
-| [Cache exchanged tokens per user, agent and scope](./cache-exchanged-tokens-per-user-agent-and-scope.md) | Proposed | 2026-12-08 |
-| [Consume a pool and add the exchange resources to it](./consume-a-pool-and-add-the-exchange-resources-to-it.md) | Proposed | 2026-12-08 |
-| [Drive the integration test with integ-runner](./drive-the-integration-test-with-integ-runner.md) | Proposed | 2026-12-08 |
-| [Exchange the token at every isolation boundary](./exchange-the-token-at-every-isolation-boundary.md) | Proposed | 2026-12-08 |
-| [Join audit lines on the token identifier](./join-audit-lines-on-the-token-identifier.md) | Proposed | 2026-12-08 |
-| [Make per-tenant metrics opt-in](./make-per-tenant-metrics-opt-in.md) | Proposed | 2026-12-08 |
-| [Match the agent before exchanging](./match-the-agent-before-exchanging.md) | Proposed | 2026-12-08 |
-| [Publish one JSON parameter](./publish-one-json-parameter.md) | Proposed | 2026-12-08 |
-| [Re-implement the gateway wiring instead of importing it](./re-implement-the-gateway-wiring-instead-of-importing-it.md) | Proposed | 2026-12-08 |
-| [Run the tool-ingress exchange in a gateway interceptor](./run-the-tool-ingress-exchange-in-a-gateway-interceptor.md) | Proposed | 2026-12-08 |
-| [Share one audience and give each tool its own scope](./share-one-audience-and-give-each-tool-a-scope.md) | Proposed | 2026-12-08 |
-| [Use a deterministic demo agent](./use-a-deterministic-demo-agent.md) | Proposed | 2026-12-08 |
-| [Use delegation-only exchanging clients](./use-delegation-only-exchanging-clients.md) | Proposed | 2026-12-08 |
+| Number | Title | Status | Date |
+|---|---|---|---|
+| [0001](./0001-accept-one-token-kind-at-each-entrance.md) | Accept one token kind at each entrance | Proposed | 2026-12-08 |
+| [0002](./0002-cache-exchanged-tokens-per-user-agent-and-scope.md) | Cache exchanged tokens per user, agent and scope | Proposed | 2026-12-08 |
+| [0003](./0003-consume-a-pool-and-add-the-exchange-resources-to-it.md) | Consume a pool and add the exchange resources to it | Proposed | 2026-12-08 |
+| [0004](./0004-drive-the-integration-test-with-integ-runner.md) | Drive the integration test with integ-runner | Proposed | 2026-12-08 |
+| [0005](./0005-exchange-the-token-at-every-isolation-boundary.md) | Exchange the token at every isolation boundary | Proposed | 2026-12-08 |
+| [0006](./0006-join-audit-lines-on-the-token-identifier.md) | Join audit lines on the token identifier | Proposed | 2026-12-08 |
+| [0007](./0007-make-per-tenant-metrics-opt-in.md) | Make per-tenant metrics opt-in | Proposed | 2026-12-08 |
+| [0008](./0008-match-the-agent-before-exchanging.md) | Match the agent before exchanging | Proposed | 2026-12-08 |
+| [0009](./0009-publish-one-json-parameter.md) | Publish one JSON parameter | Proposed | 2026-12-08 |
+| [0010](./0010-re-implement-the-gateway-wiring-instead-of-importing-it.md) | Re-implement the gateway wiring instead of importing it | Proposed | 2026-12-08 |
+| [0011](./0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md) | Run the tool-ingress exchange in a gateway interceptor | Proposed | 2026-12-08 |
+| [0012](./0012-share-one-audience-and-give-each-tool-a-scope.md) | Share one audience and give each tool its own scope | Proposed | 2026-12-08 |
+| [0013](./0013-use-a-deterministic-demo-agent.md) | Use a deterministic demo agent | Proposed | 2026-12-08 |
+| [0014](./0014-use-delegation-only-exchanging-clients.md) | Use delegation-only exchanging clients | Proposed | 2026-12-08 |
+| [0015](./0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md) | Derive the Runtime session and user id in the interceptor | Proposed | 2026-12-09 |
+| [0016](./0016-exchange-at-the-agent-ingress-in-an-api-gateway-lambda.md) | Exchange at the agent ingress in an API Gateway Lambda | Rejected | 2026-12-09 |
+| [0017](./0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) | Pass the exchanged token and the agent token in custom headers | Proposed | 2026-12-09 |
+| [0018](./0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md) | Put the agent door on an AgentCore Gateway with a request interceptor | Proposed | 2026-12-09 |
+| [0019](./0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) | Use IAM inbound auth on the Runtime with a gateway-only policy | Proposed | 2026-12-09 |

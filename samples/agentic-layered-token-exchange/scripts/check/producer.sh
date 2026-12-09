@@ -24,9 +24,10 @@ STACK="${STACK_PREFIX:-TenantIdentity}-shared-pool"
 PARAM_PREFIX='/application-plane/shared/identity'
 SCOPE='tools/reports-read'
 
-mkdir -p "$CHECK_DIR"
-chmod 700 "$CHECK_DIR"
 umask 077
+mkdir -p "$CHECK_DIR"
+[[ -O "$CHECK_DIR" && ! -L "$CHECK_DIR" ]] || { echo "refusing $CHECK_DIR: not a directory owned by the caller" >&2; exit 1; }
+chmod 700 "$CHECK_DIR"
 
 CREDS="$(aws configure export-credentials --format process)"
 AK="$(jq -r .AccessKeyId <<<"$CREDS")"

@@ -137,7 +137,11 @@ export class TokenVerifier {
   /** The key for `kid`: from the cache, else after one refresh (rate-limited), else fail closed. */
   private async keyFor(kid: string): Promise<KeyObject> {
     if (this.keys.size === 0) {
-      // Cold, or every earlier fetch failed: try now.
+      // Cold, or every earlier fetch failed: try now, but not more often than
+      // every minRefreshSeconds, so an outage plus forged tokens is not a stream of fetches.
+      if (this.lastAttemptAt !== undefined && this.now() - this.lastAttemptAt < this.minRefreshMs) {
+        throw fail('jwks unavailable');
+      }
       await this.load();
     }
     let key = this.keys.get(kid);

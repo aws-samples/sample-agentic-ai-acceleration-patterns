@@ -42,7 +42,7 @@ specification §3.4.
 | T-12 | The agent's header (`x-agent-token`) or a custom token header reaches the tool | M-12: the tool interceptor removes `x-agent-token`; the gateway does not forward it by default; the test asserts absence at the tool | planned |
 | T-13 | Audit lines are forged or incomplete | M-13: lines are written by the interceptors from verified claims, not from request fields; one line per hop; refusals logged | planned |
 | T-14 | A token or claim lands in a log | M-14: audit lines carry identifiers only; a unit test fails on any `eyJ` string in a captured line | planned |
-| T-15 | Another client in the pool holds the impersonation flag and strips `act` | M-15: README hardening item: keep the list of impersonation clients empty or short (README hardening checklist, plan U-6; ADR [use-delegation-only-exchanging-clients](adr/use-delegation-only-exchanging-clients.md)) | accepted, documented |
+| T-15 | Another client in the pool holds the impersonation flag and strips `act` | M-15: README hardening item: keep the list of impersonation clients empty or short (README hardening checklist, plan U-6; [ADR-0014](adr/0014-use-delegation-only-exchanging-clients.md)) | accepted, documented |
 | T-16 | The construct changes the consumed pool beyond what it added | M-16: client and secret names carry the deployment prefix; the two resource server identifiers are not prefixed, so one deployment per pool and a clear failure when they exist; delete removes only what the construct created; the construct never creates the managed login domain, the demo stack does on a pool of its own; the test checks the pool afterwards | planned |
 | T-17 | The user's token is held at the agent interceptor for the length of the call | M-17: accepted. The interceptor holds it in memory for one request and does not log it (specification P-1, §7) | accepted |
 | T-18 | An exchanged token (hop-1 or hop-2) is replayed at the agent gateway as if it were a user token, naming another declared agent in the path | M-18: the gateway authorizer admits only clients in `signInClientIds`; the agent interceptor checks the client again and refuses any token with `act`, any token with `aud` and any `token_use` other than `access`; the test replays both hops | planned |
@@ -68,22 +68,23 @@ specification §3.4.
 
 | Mitigation | Record |
 |---|---|
-| M-1 | [exchange-the-token-at-every-isolation-boundary](adr/exchange-the-token-at-every-isolation-boundary.md), [pass-the-exchanged-token-and-the-agent-token-in-custom-headers](adr/pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
-| M-2, M-4 | [share-one-audience-and-give-each-tool-a-scope](adr/share-one-audience-and-give-each-tool-a-scope.md), [run-the-tool-ingress-exchange-in-a-gateway-interceptor](adr/run-the-tool-ingress-exchange-in-a-gateway-interceptor.md), [accept-one-token-kind-at-each-entrance](adr/accept-one-token-kind-at-each-entrance.md) |
-| M-3 | [match-the-agent-before-exchanging](adr/match-the-agent-before-exchanging.md) |
-| M-12 | [run-the-tool-ingress-exchange-in-a-gateway-interceptor](adr/run-the-tool-ingress-exchange-in-a-gateway-interceptor.md), [pass-the-exchanged-token-and-the-agent-token-in-custom-headers](adr/pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
-| M-5, M-15 | [use-delegation-only-exchanging-clients](adr/use-delegation-only-exchanging-clients.md) |
-| M-9, M-19, M-20, M-29, M-30 | [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](adr/put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md), [pass-the-exchanged-token-and-the-agent-token-in-custom-headers](adr/pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
-| M-10, M-11 | [cache-exchanged-tokens-per-user-agent-and-scope](adr/cache-exchanged-tokens-per-user-agent-and-scope.md) |
-| M-13, M-14 | [join-audit-lines-on-the-token-identifier](adr/join-audit-lines-on-the-token-identifier.md) |
-| M-16, M-28 | [consume-a-pool-and-add-the-exchange-resources-to-it](adr/consume-a-pool-and-add-the-exchange-resources-to-it.md), [drive-the-integration-test-with-integ-runner](adr/drive-the-integration-test-with-integ-runner.md) |
-| M-18 | [accept-one-token-kind-at-each-entrance](adr/accept-one-token-kind-at-each-entrance.md) |
-| M-21 | [run-the-tool-ingress-exchange-in-a-gateway-interceptor](adr/run-the-tool-ingress-exchange-in-a-gateway-interceptor.md) |
-| M-23, M-24, M-27 | [use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy](adr/use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) |
-| M-25, M-26, M-32 | [derive-the-runtime-session-and-user-id-in-the-interceptor](adr/derive-the-runtime-session-and-user-id-in-the-interceptor.md) |
-| M-31 | [derive-the-runtime-session-and-user-id-in-the-interceptor](adr/derive-the-runtime-session-and-user-id-in-the-interceptor.md), [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](adr/put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md) |
+| M-1 | [ADR-0005](adr/0005-exchange-the-token-at-every-isolation-boundary.md), [ADR-0017](adr/0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
+| M-2, M-4 | [ADR-0012](adr/0012-share-one-audience-and-give-each-tool-a-scope.md), [ADR-0011](adr/0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md), [ADR-0001](adr/0001-accept-one-token-kind-at-each-entrance.md) |
+| M-3 | [ADR-0008](adr/0008-match-the-agent-before-exchanging.md) |
+| M-12 | [ADR-0011](adr/0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md), [ADR-0017](adr/0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
+| M-5, M-15 | [ADR-0014](adr/0014-use-delegation-only-exchanging-clients.md) |
+| M-9, M-19, M-20, M-29, M-30 | [ADR-0018](adr/0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md), [ADR-0017](adr/0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) |
+| M-10, M-11 | [ADR-0002](adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md) |
+| M-13, M-14 | [ADR-0006](adr/0006-join-audit-lines-on-the-token-identifier.md) |
+| M-16, M-28 | [ADR-0003](adr/0003-consume-a-pool-and-add-the-exchange-resources-to-it.md), [ADR-0004](adr/0004-drive-the-integration-test-with-integ-runner.md) |
+| M-18 | [ADR-0001](adr/0001-accept-one-token-kind-at-each-entrance.md) |
+| M-21 | [ADR-0011](adr/0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md) |
+| M-23, M-24, M-27 | [ADR-0019](adr/0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) |
+| M-25, M-26, M-32 | [ADR-0015](adr/0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md) |
+| M-31 | [ADR-0015](adr/0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md), [ADR-0018](adr/0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md) |
 | M-17, M-33 | specification P-1, §7, §8 (accepted risks, no record) |
-| M-34 | specification R-15, P-11, §6.5, §8 and [use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy](adr/use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) (Consequences); README hardening checklist (plan §3) |
+| M-35 | [ADR-0017](adr/0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md), [ADR-0015](adr/0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md) |
+| M-34 | specification R-15, P-11, §6.5, §8 and [ADR-0019](adr/0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) (Consequences); README hardening checklist (plan §3) |
 | M-6, M-7, M-8, M-22 | specification P-3, P-6, §7; code locations after the build |
 
 ## To complete after the build

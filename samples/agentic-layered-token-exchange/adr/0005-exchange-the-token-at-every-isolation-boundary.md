@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Exchange the token at every isolation boundary
+# ADR-0005: Exchange the token at every isolation boundary
 
 - Status: Proposed
 - Date: 2026-12-08
@@ -30,4 +30,4 @@ Pros: free choice of claims and audiences, no Cognito rate limit. Cons: a signin
 Option 3. It is the only option with Cognito as the issuer in which no component holds more than it needs. Option 4 stays the answer for deployments whose grants live in an entitlement store, and the specification says so under "What this sample is NOT".
 
 ## Consequences
-Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate (ADR [cache-exchanged-tokens-per-user-agent-and-scope](./cache-exchanged-tokens-per-user-agent-and-scope.md)); client secrets to protect (the two exchanging clients and the agents); the feature plan and the managed login domain become requirements of the consumed pool. Integration steps 5, 6 and 7 hold the decision in place (the claims at the tool, the user's token absent at the agent, one scope per call). Revisit if Cognito lets an exchange change the audience (ADR [share-one-audience-and-give-each-tool-a-scope](./share-one-audience-and-give-each-tool-a-scope.md)) or raises the exchange limit.
+Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate ([ADR-0002](./0002-cache-exchanged-tokens-per-user-agent-and-scope.md)); client secrets to protect (the two exchanging clients and the agents); the feature plan and the managed login domain become requirements of the consumed pool. Integration steps 5, 6 and 7 hold the decision in place (the claims at the tool, the user's token absent at the agent, one scope per call). Revisit if Cognito lets an exchange change the audience ([ADR-0012](./0012-share-one-audience-and-give-each-tool-a-scope.md)) or raises the exchange limit.

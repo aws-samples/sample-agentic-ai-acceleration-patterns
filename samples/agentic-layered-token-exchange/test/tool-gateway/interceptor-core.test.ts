@@ -7,7 +7,7 @@ import {
 } from './tokens';
 import { ExchangeClient, TokenEndpointError } from '../../src/shared/exchange-client';
 import { GATEWAY_REFUSALS, REFUSAL_CODE } from '../../src/shared/types';
-import { TokenVerifier } from '../../src/shared/verify-token';
+import { TokenVerificationError, TokenVerifier } from '../../src/shared/verify-token';
 import {
   createToolInterceptor, MAX_CACHE_ENTRIES, ToolInterceptorConfig, ToolInterceptorEvent, ToolInterceptorResult,
 } from '../../src/tool-gateway/interceptor-core';
@@ -23,6 +23,7 @@ const CONFIG: ToolInterceptorConfig = {
     'billing_read': BILLING_SCOPE,
     'billing-read___billing_read': BILLING_SCOPE,
   },
+  tenantClaim: 'tenant_id',
   cacheEnabled: true,
   cacheCutoffSeconds: 60,
 };
@@ -291,10 +292,23 @@ describe('every refusal reason', () => {
       await refused('invalid token', callEvent({ headers: { 'Authorization': `Bearer ${hop1Token()}`, 'authorization': `Bearer ${hop1Token()}`, 'x-agent-token': agentToken() } }));
     });
 
-    test('the key fetch fails: the token is refused, not accepted without a signature check', async () => {
+    test('the key fetch fails: the token is refused as an internal error, not accepted without a signature check', async () => {
       const state = { now: NOW_MS };
       const down = new TokenVerifier({ issuer: ISSUER, now: () => state.now, fetch: (async () => { throw new Error('down'); }) as unknown as typeof fetch });
-      await refused('invalid token', callEvent(), { verifier: down });
+      await refused('internal error', callEvent(), { verifier: down });
+    });
+
+    test('the key fetch fails on the agent token: an internal error too', async () => {
+      const state = { now: NOW_MS };
+      const real = makeVerifier(state);
+      const hop1 = hop1Token();
+      const verifier = {
+        verify: async (token: string) => {
+          if (token === hop1) return real.verify(token);
+          throw new TokenVerificationError('jwks unavailable');
+        },
+      };
+      await refused('internal error', callEvent({ hop1 }), { verifier: verifier as unknown as TokenVerifier });
     });
 
     test('the audit line of a refused hop-1 token carries no claim from it', async () => {
@@ -338,6 +352,18 @@ describe('every refusal reason', () => {
     test('the audit line names the verified user, tenant and the agent the hop-1 token claims', async () => {
       const { line } = await refused('invalid agent token', callEvent({ agent: agentToken('rogueagent') }));
       expect(line).toMatchObject({ user: 'user-a', tenant: 'A', agent: ANALYST_CLIENT, jti_in: expect.stringMatching(/^jti-hop1-/) });
+    });
+
+    test('the audit line reads the tenant from the configured claim', async () => {
+      const { line } = await refused('invalid agent token', callEvent({ hop1: hop1Token({ custom_tenant: 'Z' }), agent: agentToken('rogueagent') }), {}, { tenantClaim: 'custom_tenant' });
+      expect(line).toMatchObject({ tenant: 'Z' });
+    });
+
+    test('a tenant claim that is a list of one is read; a longer list is not', async () => {
+      const one = await refused('invalid agent token', callEvent({ hop1: hop1Token({ tenant_id: ['A'] }), agent: agentToken('rogueagent') }));
+      expect(one.line).toMatchObject({ tenant: 'A' });
+      const two = await refused('invalid agent token', callEvent({ hop1: hop1Token({ tenant_id: ['A', 'B'] }), agent: agentToken('rogueagent') }));
+      expect(two.line.tenant).toBeUndefined();
     });
 
     test('x-agent-token given under two keys that differ only in case', async () => {

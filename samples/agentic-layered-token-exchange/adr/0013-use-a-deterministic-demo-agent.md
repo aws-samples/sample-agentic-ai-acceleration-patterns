@@ -2,14 +2,14 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Use a deterministic demo agent
+# ADR-0013: Use a deterministic demo agent
 
 - Status: Proposed
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 
 ## Context
-The pattern is about the tokens the agent holds, not about what it decides. A model call adds cost, latency, throttling and non-determinism to a test that must assert exact refusals. The agent's door is an AgentCore Gateway with a Runtime target per agent (ADR [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)), so the demo agent is a Runtime and the session and user handling is the platform's.
+The pattern is about the tokens the agent holds, not about what it decides. A model call adds cost, latency, throttling and non-determinism to a test that must assert exact refusals. The agent's door is an AgentCore Gateway with a Runtime target per agent ([ADR-0018](./0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)), so the demo agent is a Runtime and the session and user handling is the platform's.
 
 Decision drivers: exact, repeatable assertions of refusals; no model quota or cost in a test run; the real Runtime path (IAM inbound auth, resource policy, session pinning) is what the test exercises; the agent holds nothing beyond its two tokens.
 

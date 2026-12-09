@@ -11,6 +11,7 @@ import { Construct } from 'constructs';
 import { AgentGateway } from './agent-gateway';
 import { runtimeProps } from './runtime-props';
 import { attachRuntimeResourcePolicies, defaultEndpointArn } from './runtime-resource-policy';
+import { acknowledgeRuntimeRoleFindings } from '../shared/nag';
 
 /**
  * Placeholder REQUEST interceptor of the shell. It forwards `content-type` and
@@ -116,10 +117,12 @@ export class AgentGatewayShellStack extends Stack {
       }),
     });
     image.repository.grantPull(runtimeRole);
+    const runtimeLogGroups = this.formatArn({ service: 'logs', resource: 'log-group', resourceName: '/aws/bedrock-agentcore/runtimes/*', arnFormat: ArnFormat.COLON_RESOURCE_NAME });
     runtimeRole.addToPrincipalPolicy(new PolicyStatement({
       actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
-      resources: [this.formatArn({ service: 'logs', resource: 'log-group', resourceName: '/aws/bedrock-agentcore/runtimes/*', arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
+      resources: [runtimeLogGroups],
     }));
+    acknowledgeRuntimeRoleFindings(runtimeRole, runtimeLogGroups);
 
     this.runtime = new CfnRuntime(this, 'Runtime', runtimeProps({
       name: Names.uniqueResourceName(this, { maxLength: 48, separator: '_', allowedSpecialCharacters: '_' }),

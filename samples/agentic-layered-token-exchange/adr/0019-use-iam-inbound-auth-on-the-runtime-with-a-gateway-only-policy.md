@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Use IAM inbound auth on the Runtime with a gateway-only policy
+# ADR-0019: Use IAM inbound auth on the Runtime with a gateway-only policy
 
 - Status: Proposed
 - Date: 2026-12-09
@@ -15,7 +15,7 @@ Spike S-6 (2026-12-09) ran the Runtime with IAM inbound auth (no authorizer), a 
 
 The AgentCore quotas page (read 2026-12-09) lists seven data-plane APIs: `InvokeAgentRuntime`, `InvokeAgentRuntimeCommand`, `InvokeAgentRuntimeWithWebSocketStream`, `InvokeAgentRuntimeCommandShell`, `StopRuntimeSession`, `GetAgentCard` and `GetRuntimeProtectedResourceMetadata`; `InvokeAgentRuntimeForUser` is the IAM action behind the user id header. The command and shell actions run a command inside a session's microVM, which holds a user's two tokens while a call is in flight.
 
-Decision drivers: the direct path must be closed for tokens and for IAM principals alike (P-11); the control must be testable with a positive control; actions the policy does not name, including actions the platform adds later, must not be open; a deploy and a teardown must not be locked out; an operator must be able to stop a session while the resource policy denies it every invoke action; the Runtime must receive the session and user ids (ADR [derive-the-runtime-session-and-user-id-in-the-interceptor](./derive-the-runtime-session-and-user-id-in-the-interceptor.md)).
+Decision drivers: the direct path must be closed for tokens and for IAM principals alike (P-11); the control must be testable with a positive control; actions the policy does not name, including actions the platform adds later, must not be open; a deploy and a teardown must not be locked out; an operator must be able to stop a session while the resource policy denies it every invoke action; the Runtime must receive the session and user ids ([ADR-0015](./0015-derive-the-runtime-session-and-user-id-in-the-interceptor.md)).
 
 ## Options considered
 ### Option 1: JWT authorizer on the Runtime, open to any valid token

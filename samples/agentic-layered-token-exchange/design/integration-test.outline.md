@@ -10,8 +10,7 @@ gateway spikes (S-5, S-6) were measured with the AWS SDK, not with CDK.
 
 ## Shape
 
-One test file, `test/integ.layered.ts`, run by integ-runner (ADR
-[drive-the-integration-test-with-integ-runner](../adr/drive-the-integration-test-with-integ-runner.md))
+One test file, `test/integ.layered.ts`, run by integ-runner ([ADR-0004](../adr/0004-drive-the-integration-test-with-integ-runner.md))
 through the driver wrapper `scripts/integ.sh`, one Region from `AWS_REGION`,
 `--force`, snapshot gitignored. The test is the reference for one composition:
 the construct on a `tenant-identity` `shared-pool` deployment of its own.
@@ -71,8 +70,7 @@ only this integ app does, for step 17, and its failure case is the harmless one
 (R-13). The construct, the demo stack and the sample's own interceptor, Runtimes
 and resource policies are unchanged for the test. The test reads the construct's read-only properties (`agentGatewayUrl`,
 `toolGatewayUrl`, the client ids, `auditLogGroupNames`) from the integ app, not stack outputs. The
-stack publishes nothing during the test (ADR
-[publish-one-json-parameter](../adr/publish-one-json-parameter.md)).
+stack publishes nothing during the test ([ADR-0009](../adr/0009-publish-one-json-parameter.md)).
 
 ## Steps
 
@@ -123,8 +121,7 @@ the teardown that follows; destroy the demo stack and the test-only resources); 
 domain, resource servers and clients sit on its pool; (5) the leftover check of
 step 25 and the removal of the demo tenants and users, in an exit trap that runs
 when an earlier phase fails, so a failed run leaves nothing behind that the
-sample created (ADR
-[drive-the-integration-test-with-integ-runner](../adr/drive-the-integration-test-with-integ-runner.md)).
+sample created ([ADR-0004](../adr/0004-drive-the-integration-test-with-integ-runner.md)).
 
 ## Runtime and cost (estimates)
 
@@ -158,7 +155,7 @@ against a changed image uses new conversation ids.
 | Resource | Limit | Draw | Handling |
 |---|---|---|---|
 | Token endpoint and `GetDerivedToken` | about 10 to 14 per second, per pool or per account, not published; observed in an earlier spike run of this sample (date not recorded); the token endpoint's rate is measured in checkpoint S-4 | step 24 deliberately exceeds it; the rest stays under | the limit stays exhausted for a while after a burst, so step 24 runs after steps 26 and 27 and before teardown, in an account window with no other Cognito exchange traffic from other runs or scripts |
-| Parameter Store writes | 3 `PutParameter` and 3 `DeleteParameter` transactions per second per account by default (Systems Manager quotas page, read 2026-12-09) | none during the run (stack publishes nothing) | ADR [publish-one-json-parameter](../adr/publish-one-json-parameter.md) |
+| Parameter Store writes | 3 `PutParameter` and 3 `DeleteParameter` transactions per second per account by default (Systems Manager quotas page, read 2026-12-09) | none during the run (stack publishes nothing) | [ADR-0009](../adr/0009-publish-one-json-parameter.md) |
 | API Gateway control plane | low per-account rate | one HTTP API | do not run beside another integration test that deploys API Gateway stacks in the same account and Region |
 | AgentCore Gateways | per-account count | two, plus the two test-only gateways of step 17 | check the count in the precheck |
 | AgentCore Runtimes | 1,000 agents per account, 50 control plane mutations per second per account (documented, AgentCore quotas page, read 2026-12-09); create time not measured beyond S-6 | one per declared agent plus the three test-only Runtimes | check the count in the precheck; the Runtime creates are slow (about 185 s), so deploy them in parallel only after the U-2 smoke shows the account allows it |

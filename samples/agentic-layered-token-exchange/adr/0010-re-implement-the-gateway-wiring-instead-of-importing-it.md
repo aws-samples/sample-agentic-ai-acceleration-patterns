@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Re-implement the gateway wiring instead of importing it
+# ADR-0010: Re-implement the gateway wiring instead of importing it
 
 - Status: Proposed
 - Date: 2026-12-08
@@ -27,4 +27,4 @@ A gateway with a custom JWT authorizer, one REQUEST interceptor and one target p
 Option 3. The sample declares no dependency on `agentic-runtime-isolation`, shares no code with it, and follows its log-group ownership and drain pattern by description. The README says how the two differ: that sample mints its own signed token from an entitlement store, and this one uses Cognito as the issuer with `act` per hop and grants in scopes.
 
 ## Consequences
-A fix to the drain pattern in one sample is applied to the other by hand. The decision is held in place by the sample's `.projenrc.ts` (it declares no dependency on `agentic-runtime-isolation`, checked in the U-6 review) and by integration step 25 (the leftover check finds no orphaned log group after destroy). Revisit if the repository extracts the drain into a shared package.
+A fix to the drain pattern in one sample is applied to the other by hand. The decision is held in place by the sample's `.projenrc.ts` (it declares no dependency on `agentic-runtime-isolation`, checked in the U-6 review) and by integration step 25 (the leftover check finds no orphaned log group after destroy). Revisit if the repository extracts the drain into a shared package. Known limitation: the platform creates each demo agent's Runtime log group (`/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`) outside the stack, with no retention, and destroy leaves it behind; the stack owns and drains the tool API's access log group only, and the Runtime role's log grant stays a wildcard because the Runtime id does not exist before the role.

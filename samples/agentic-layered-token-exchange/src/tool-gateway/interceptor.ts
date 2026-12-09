@@ -9,6 +9,7 @@ import { ExchangeIdentityOutputs } from '../identity/exchange-identity';
 import { ResolvedConfig } from '../props';
 import { entryPoint, LAMBDA_DEFAULTS } from './demo-tool-function';
 import { toolNaming } from './tool-naming';
+import { acknowledgeLambdaBasicExecutionRole } from '../shared/nag';
 
 export interface ToolInterceptorProps {
   readonly identity: ExchangeIdentityOutputs;
@@ -57,11 +58,13 @@ export class ToolInterceptor extends Construct {
         AGENT_INGRESS_CLIENT_ID: identity.agentIngressClient.clientId,
         AGENT_CLIENT_IDS: Stack.of(this).toJsonString(Object.values(identity.agents).map((a) => a.clientId)),
         TOOL_SCOPES: Stack.of(this).toJsonString(toolScopes),
+        TENANT_CLAIM: identity.tenantClaim,
         TOKEN_CACHE: String(config.tokenCache),
         TOKEN_CACHE_CUTOFF_SECONDS: String(config.tokenCacheCutoffSeconds),
       },
     });
     identity.toolIngressClient.secret.grantRead(fn);
+    acknowledgeLambdaBasicExecutionRole(fn);
 
     this.functionArn = fn.functionArn;
     this.auditLogGroupNames = [logGroup.logGroupName];

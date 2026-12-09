@@ -141,6 +141,11 @@
       "type": "runtime"
     },
     {
+      "name": "cdk-nag",
+      "version": "3.0.2",
+      "type": "runtime"
+    },
+    {
       "name": "constructs",
       "version": "10.8.1",
       "type": "runtime"

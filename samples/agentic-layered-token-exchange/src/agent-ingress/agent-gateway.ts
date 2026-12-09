@@ -6,6 +6,7 @@ import { CfnGateway, CfnGatewayTarget } from 'aws-cdk-lib/aws-bedrockagentcore';
 import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { Construct } from 'constructs';
+import { acknowledgeGranularFinding, nagFindingResource } from '../shared/nag';
 import { PropsValidationError } from '../validation';
 import { GATEWAY_INVOKE_ACTIONS } from './runtime-resource-policy';
 
@@ -106,6 +107,11 @@ export class AgentGateway extends Construct {
         actions: [...GATEWAY_INVOKE_ACTIONS],
         resources: [target.runtimeArn, `${target.runtimeArn}/*`],
       }));
+      acknowledgeGranularFinding(
+        this.role,
+        `AwsSolutions-IAM5[Resource::${nagFindingResource(this, `${target.runtimeArn}/*`)}]`,
+        'The /* names the Runtime\'s endpoints (the invoke actions are authorised on the endpoint ARN, which has the form <runtime ARN>/runtime-endpoint/<name>). This still allows the gateway role to invoke every endpoint of that one declared Runtime and no other Runtime; the Runtime\'s resource policy admits only this role (threat-model T-23, T-24).',
+      );
     }
     this.role.addToPrincipalPolicy(new PolicyStatement({
       actions: ['lambda:InvokeFunction'],

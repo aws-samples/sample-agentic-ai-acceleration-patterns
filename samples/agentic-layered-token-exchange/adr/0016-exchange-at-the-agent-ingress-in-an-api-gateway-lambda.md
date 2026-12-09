@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Exchange at the agent ingress in an API Gateway Lambda
+# ADR-0016: Exchange at the agent ingress in an API Gateway Lambda
 
 - Status: Rejected
 - Date: 2026-12-09
@@ -21,12 +21,12 @@ API Gateway with a Lambda authorizer in front of one Lambda. The authorizer veri
 ### Option 2: Each agent fetches its own actor token
 Each agent runtime holds its own client secret and requests its own actor token for the tool calls. The ingress still needs an actor token for the hop-1 exchange, so it asks the agent runtime for its token in an authenticated call before it exchanges; the call carries no user token. Pros: a secret per agent, held by that agent's runtime, so the ingress cannot speak as an agent whose runtime it does not call; fits a runtime with its own workload identity. Cons: an extra hop at each invocation; every agent runtime holds a long-lived secret in the agent zone; the demo agent would need Secrets Manager access, which breaks its role of invoking the gateway only.
 ### Option 3: An AgentCore Gateway with the built-in exchange
-Pros: no code. Cons: `act` names the gateway's client, not the agent (see [run-the-tool-ingress-exchange-in-a-gateway-interceptor](./run-the-tool-ingress-exchange-in-a-gateway-interceptor.md)), and the agent would still need a way to receive the token.
+Pros: no code. Cons: `act` names the gateway's client, not the agent (see [ADR-0011](./0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md)), and the agent would still need a way to receive the token.
 ### Option 4: The agent exchanges the user's token itself
 Cons: the agent would hold the user's token, which P-1 forbids.
 
 ## Decision
-Rejected on 2026-12-09: the agent's door is an AgentCore Gateway with a request interceptor, which keeps the one-component-holds-the-secrets property of Option 1 and also closes the direct path to the Runtime and binds each session to its user (see [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)). The agent gateway's interceptor takes over the secret-holding role that Option 1 gave the ingress Lambda: it reads the agent-ingress secret and the agent client secrets by name and nothing else in Secrets Manager, with an alarm on a read by any other principal.
+Rejected on 2026-12-09: the agent's door is an AgentCore Gateway with a request interceptor, which keeps the one-component-holds-the-secrets property of Option 1 and also closes the direct path to the Runtime and binds each session to its user (see [ADR-0018](./0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)). The agent gateway's interceptor takes over the secret-holding role that Option 1 gave the ingress Lambda: it reads the agent-ingress secret and the agent client secrets by name and nothing else in Secrets Manager, with an alarm on a read by any other principal.
 
 ## Consequences
 The component that makes tokens for every declared agent is security-critical whatever hosts it, and the replacing record carries that consequence. An agent that must hold its own identity (an agent runtime with its own workload identity) would need Option 2. This record is not revisited unless the agent gateway is dropped.

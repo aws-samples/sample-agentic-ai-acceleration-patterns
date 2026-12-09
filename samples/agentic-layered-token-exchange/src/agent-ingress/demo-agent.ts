@@ -9,6 +9,7 @@ import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { runtimeProps } from './runtime-props';
 import { ResolvedConfig } from '../props';
+import { acknowledgeRuntimeRoleFindings } from '../shared/nag';
 import { toolNaming } from '../tool-gateway/tool-naming';
 
 export interface DemoAgentsProps {
@@ -50,10 +51,12 @@ export class DemoAgents extends Construct {
         }),
       });
       image.repository.grantPull(role);
+      const runtimeLogGroups = stack.formatArn({ service: 'logs', resource: 'log-group', resourceName: '/aws/bedrock-agentcore/runtimes/*', arnFormat: ArnFormat.COLON_RESOURCE_NAME });
       role.addToPrincipalPolicy(new PolicyStatement({
         actions: ['logs:CreateLogGroup', 'logs:CreateLogStream', 'logs:PutLogEvents'],
-        resources: [stack.formatArn({ service: 'logs', resource: 'log-group', resourceName: '/aws/bedrock-agentcore/runtimes/*', arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
+        resources: [runtimeLogGroups],
       }));
+      acknowledgeRuntimeRoleFindings(role, runtimeLogGroups);
 
       const runtime = new CfnRuntime(holder, 'Runtime', runtimeProps({
         name: Names.uniqueResourceName(holder, { maxLength: 48, separator: '_', allowedSpecialCharacters: '_' }),

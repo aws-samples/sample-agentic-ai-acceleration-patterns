@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Drive the integration test with integ-runner
+# ADR-0004: Drive the integration test with integ-runner
 
 - Status: Proposed
 - Date: 2026-12-08
@@ -20,7 +20,7 @@ integ-runner deploys the demo stack, runs the assertions in `postDeploy` and des
 A script deploys, tests and destroys each stack itself. Pros: full control of order and of the cleanup; fits several independent stacks. Cons: more script to own for one stack; no snapshot test.
 
 ## Decision
-Option 1: integ-runner with `--force` and `--update-on-failed`, one test file `test/integ.layered.ts`, assertions in a `postDeploy` hook that run the step table of `integration-test.md`, wrapped by `scripts/integ.sh`. The wrapper runs integ-runner, then the leftover check (nothing the sample created remains, the consumed pool holds only what it held before the run), and removes the demo tenants and users from an exit trap, so a failed run cleans up too. `scripts/integ.sh cleanup` runs the same removal after an interruption. The task fails when `AWS_REGION` is unset. The test deploys the producer through its documented deploy path and reuses nothing it did not create. The run's own deployment carries a CloudFormation stack tag (the run id and `owner=layered-token-exchange`); the precheck and `cleanup` treat only tagged stacks as owned. A tagged leftover is removed by `cleanup`; an untagged producer deployment in the Region stops the task with a message, because adding a domain to a shared fixture is not allowed (ADR [consume-a-pool-and-add-the-exchange-resources-to-it](./consume-a-pool-and-add-the-exchange-resources-to-it.md)).
+Option 1: integ-runner with `--force` and `--update-on-failed`, one test file `test/integ.layered.ts`, assertions in a `postDeploy` hook that run the step table of `integration-test.md`, wrapped by `scripts/integ.sh`. The wrapper runs integ-runner, then the leftover check (nothing the sample created remains, the consumed pool holds only what it held before the run), and removes the demo tenants and users from an exit trap, so a failed run cleans up too. `scripts/integ.sh cleanup` runs the same removal after an interruption. The task fails when `AWS_REGION` is unset. The test deploys the producer through its documented deploy path and reuses nothing it did not create. The run's own deployment carries a CloudFormation stack tag (the run id and `owner=layered-token-exchange`); the precheck and `cleanup` treat only tagged stacks as owned. A tagged leftover is removed by `cleanup`; an untagged producer deployment in the Region stops the task with a message, because adding a domain to a shared fixture is not allowed ([ADR-0003](./0003-consume-a-pool-and-add-the-exchange-resources-to-it.md)).
 
 The wrapper runs in phases, because the integ app reads the pool at synth and the producer's pool holds the demo stack's domain and clients: (1) precheck; (2) deploy the producer and wait until it is ready; (3) integ-runner (deploy the demo stack and the test-only resources of steps 6, 17 and 22, run the steps in `postDeploy` in the execution order stated in the outline's driver wrapper section, destroy the demo stack and the test-only resources); (4) destroy the producer; (5) the leftover check and the removal of demo tenants and users, in an exit trap that also runs when an earlier phase fails.
 

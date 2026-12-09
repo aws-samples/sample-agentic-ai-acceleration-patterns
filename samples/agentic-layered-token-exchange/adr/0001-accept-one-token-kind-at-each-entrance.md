@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# Accept one token kind at each entrance
+# ADR-0001: Accept one token kind at each entrance
 
 - Status: Proposed
 - Date: 2026-12-08
@@ -22,7 +22,7 @@ The agent gateway takes a sign-in token: its authorizer admits only `client_id` 
 Pros: the direct path is closed in the network. Cons: not a substitute for the token checks; some services cannot restrict the caller; the check is the part that travels with the pattern.
 
 ## Decision
-Option 2. The sample relies on no network restriction at the tool. The agent's Runtime is closed to direct calls by its resource policy, not by token checks; the resource policy closes the data plane only, and is tested for one Admin role and a bearer token (spec P-11, threat T-34) (ADR [use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy](./use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)). Each check is a unit test and an integration step: a hop-1 token straight to a tool, an exchanged token at the agent gateway, a token from a client outside `signInClientIds`, and the target fallback token at a tool, each refused with no output, each after a positive control.
+Option 2. The sample relies on no network restriction at the tool. The agent's Runtime is closed to direct calls by its resource policy, not by token checks; the resource policy closes the data plane only, and is tested for one Admin role and a bearer token (spec P-11, threat T-34) ([ADR-0019](./0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)). Each check is a unit test and an integration step: a hop-1 token straight to a tool, an exchanged token at the agent gateway, a token from a client outside `signInClientIds`, and the target fallback token at a tool, each refused with no output, each after a positive control.
 
 ## Consequences
 `signInClientIds` is a required prop. The tool's checks stay in the tool (P-6). A deployment with several sign-in clients lists them all. The gateway's 403 text is the same for a wrong pool, an expired token and a client outside the list. Integration step 16 holds the decision in place, including the agent token and the fallback token at the agent gateway. Revisit if the HTTP API authorizer can require both `aud` and `client_id`, or if Cognito exposes the token's origin in a claim.

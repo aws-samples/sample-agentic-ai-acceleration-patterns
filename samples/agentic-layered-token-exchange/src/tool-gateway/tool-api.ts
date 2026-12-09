@@ -11,6 +11,7 @@ import { Construct } from 'constructs';
 import { ExchangeIdentityOutputs } from '../identity/exchange-identity';
 import { ResolvedConfig } from '../props';
 import { toolNaming } from './tool-naming';
+import { LogDrain } from '../shared/log-drain';
 
 export interface ToolApiProps {
   readonly identity: ExchangeIdentityOutputs;
@@ -30,7 +31,8 @@ export interface ToolApiProps {
  * an imported function cannot be changed from here and must carry its own.
  *
  * The API writes one access log line per request (no header, no token) to its
- * own log group.
+ * own log group. The group has retention and outlives the stage on delete: a
+ * log drain sits between the two.
  */
 export class ToolApi extends Construct {
   /** Base URL of the HTTP API, with a trailing slash. */
@@ -65,6 +67,12 @@ export class ToolApi extends Construct {
 
     const logGroup = new LogGroup(this, 'AuditLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY });
     const stage = api.defaultStage?.node.defaultChild as CfnStage;
+    // The stage writes access logs a few seconds late. On delete the order is
+    // writer (stage), drain (waits), log group, so a late line cannot recreate
+    // the group with no retention (adr/0010).
+    const drain = new LogDrain(this, 'LogDrain');
+    drain.protect(logGroup);
+    drain.writer(stage);
     stage.accessLogSettings = {
       destinationArn: logGroup.logGroupArn,
       // Identifiers only: the authorizer's claims are not logged.

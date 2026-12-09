@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: MIT-0
 #
 # Live end-to-end run: timed update deploy of LteE2E after a code change.
+# Throwaway-account harness: run it only in a non-production test account.
+# lib.sh prints the account and Region and honours E2E_EXPECTED_ACCOUNT.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "$SAMPLE"

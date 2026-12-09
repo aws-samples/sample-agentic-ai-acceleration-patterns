@@ -5,11 +5,11 @@ import { ArnFormat, Names, RemovalPolicy, Stack } from 'aws-cdk-lib';
 import { CfnGateway, CfnGatewayTarget, CfnOAuth2CredentialProvider } from 'aws-cdk-lib/aws-bedrockagentcore';
 import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { CfnPermission } from 'aws-cdk-lib/aws-lambda';
-import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { ExchangeIdentityOutputs } from '../identity/exchange-identity';
 import { ResolvedConfig } from '../props';
 import { toolNaming } from './tool-naming';
+import { acknowledgeGranularFinding, nagFindingResource } from '../shared/nag';
 
 export interface ToolGatewayProps {
   readonly identity: ExchangeIdentityOutputs;
@@ -109,18 +109,30 @@ export class ToolGateway extends Construct {
     });
     provider.applyRemovalPolicy(RemovalPolicy.DESTROY);
     // What the gateway needs to use the provider (untested names, from the AgentCore identity documentation).
+    const workloadIdentityArns = stack.formatArn({ service: 'bedrock-agentcore', resource: 'workload-identity-directory/default/workload-identity', resourceName: '*' });
+    const providerSecretArn = stack.formatArn({ service: 'secretsmanager', resource: 'secret', resourceName: `bedrock-agentcore-identity!default/oauth2/${providerName}*`, arnFormat: ArnFormat.COLON_RESOURCE_NAME });
+    acknowledgeGranularFinding(
+      role,
+      `AwsSolutions-IAM5[Resource::${nagFindingResource(this, workloadIdentityArns)}]`,
+      'The workload identity the gateway creates for itself has an id the service assigns, so it is not known at deploy time. This still allows the gateway role to get an access token for any workload identity in the default directory of this account, not only its own. Accepted: the role is assumable only by the AgentCore service for a gateway of this account whose name starts with this stack\'s prefix, and every token it fetches goes through the one credential provider named in the same policy (threat-model T-21, T-24).',
+    );
+    acknowledgeGranularFinding(
+      role,
+      `AwsSolutions-IAM5[Resource::${nagFindingResource(this, providerSecretArn)}]`,
+      'Secrets Manager appends a random six-character suffix to a secret ARN, so the ARN cannot be written without a trailing wildcard. This still allows reading any secret in the account whose name starts with bedrock-agentcore-identity!default/oauth2/ and this provider\'s unique name; the provider name carries a hash of the construct path, so in practice it matches only the provider\'s own secret, which holds the fallback client\'s secret and nothing a tool accepts (threat-model T-8, T-21).',
+    );
     role.addToPrincipalPolicy(new PolicyStatement({
       actions: ['bedrock-agentcore:GetWorkloadAccessToken', 'bedrock-agentcore:GetResourceOauth2Token'],
       resources: [
         stack.formatArn({ service: 'bedrock-agentcore', resource: 'workload-identity-directory/default' }),
-        stack.formatArn({ service: 'bedrock-agentcore', resource: 'workload-identity-directory/default/workload-identity', resourceName: '*' }),
+        workloadIdentityArns,
         stack.formatArn({ service: 'bedrock-agentcore', resource: 'token-vault/default' }),
         stack.formatArn({ service: 'bedrock-agentcore', resource: 'token-vault/default/oauth2credentialprovider', resourceName: providerName }),
       ],
     }));
     role.addToPrincipalPolicy(new PolicyStatement({
       actions: ['secretsmanager:GetSecretValue'],
-      resources: [stack.formatArn({ service: 'secretsmanager', resource: 'secret', resourceName: `bedrock-agentcore-identity!default/oauth2/${providerName}*`, arnFormat: ArnFormat.COLON_RESOURCE_NAME })],
+      resources: [providerSecretArn],
     }));
 
     const gateway = new CfnGateway(this, 'Gateway', {
@@ -172,11 +184,8 @@ export class ToolGateway extends Construct {
     this.url = `https://${gateway.attrGatewayIdentifier}.gateway.bedrock-agentcore.${stack.region}.${stack.urlSuffix}/mcp`;
     this.gatewayArn = gateway.attrGatewayArn;
 
-    // Nothing writes to this group yet: the gateway's own logs and metrics are U-4's. It keeps the
-    // component's slot in `auditLogGroupNames` (the construct test counts one per sub-construct).
-    // shortcut: replace with the gateway's log delivery in U-4.
-    const logGroup = new LogGroup(this, 'AuditLogs', { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY });
-    this.auditLogGroupNames = [logGroup.logGroupName];
+    // The gateway writes no log group of its own (no request or header logging, T-22), so it owns none.
+    this.auditLogGroupNames = [];
   }
 }
 

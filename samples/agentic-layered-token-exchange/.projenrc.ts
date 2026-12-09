@@ -48,6 +48,7 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     // Runtime clients of the components U-2 and U-3 fill in. The units that
     // follow U-1 do not add dependencies: everything they need is here. Token
     // verification is src/shared/verify-token.ts (node:crypto, no library).
+    'cdk-nag@3.0.2', // AwsSolutionsChecks at synth; constructs carry their own reasoned suppressions
     `@aws-sdk/client-secrets-manager@${sdk}`, // client secrets at run time (spec R-3 to R-5, R-13)
     // No Lambda client: the gateway invokes the agent interceptor and the
     // Runtime itself, so no component of the sample invokes a function or a

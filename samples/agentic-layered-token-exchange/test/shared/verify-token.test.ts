@@ -170,12 +170,23 @@ describe('TokenVerifier', () => {
       await expect(verifier.verify(sign(next))).resolves.toBeDefined();
     });
 
-    test('a JWKS fetch failure fails closed, and the next call retries', async () => {
+    test('a JWKS fetch failure fails closed, and a call after minRefreshSeconds retries', async () => {
       const { verifier, state } = setup(key);
       state.fail = true;
       expect(await reason(verifier.verify(sign(key)))).toBe('jwks unavailable');
       state.fail = false;
+      state.now += 11_000;
       await expect(verifier.verify(sign(key))).resolves.toBeDefined();
+    });
+
+    test('while the key endpoint is down, a cold verifier does not fetch per request', async () => {
+      const { verifier, state, fetchDouble } = setup(key);
+      state.fail = true;
+      for (let i = 0; i < 5; i++) expect(await reason(verifier.verify(sign(key)))).toBe('jwks unavailable');
+      expect(fetchDouble).toHaveBeenCalledTimes(1);
+      state.now += 11_000;
+      expect(await reason(verifier.verify(sign(key)))).toBe('jwks unavailable');
+      expect(fetchDouble).toHaveBeenCalledTimes(2);
     });
 
     test('a refresh failure keeps the keys that were loaded', async () => {

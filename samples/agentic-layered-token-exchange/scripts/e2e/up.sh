@@ -4,6 +4,8 @@
 #
 # Live end-to-end run, phase up: two tenants with one user each, the managed
 # login domain, then one timed deploy of the full construct (stack LteE2E).
+# Throwaway-account harness: run it only in a non-production test account.
+# lib.sh prints the account and Region and honours E2E_EXPECTED_ACCOUNT.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 cd "$SAMPLE"

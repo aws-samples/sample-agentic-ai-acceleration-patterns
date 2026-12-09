@@ -7,6 +7,7 @@ import { Architecture, LoggingFormat, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction, NodejsFunctionProps } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
+import { acknowledgeLambdaBasicExecutionRole } from '../shared/nag';
 
 /** The source file of a Lambda entry point next to this one: `.ts` under ts-node and ts-jest, `.js` once compiled. */
 export function entryPoint(name: string): string {
@@ -37,5 +38,6 @@ export class DemoToolFunction extends NodejsFunction {
       environment: { TOOL_NAME: props.name },
       logGroup: new LogGroup(scope, `${id}Logs`, { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
     });
+    acknowledgeLambdaBasicExecutionRole(this);
   }
 }

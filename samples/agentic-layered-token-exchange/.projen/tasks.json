@@ -311,6 +311,7 @@
             "@smithy/server-common",
             "@smithy/types",
             "aws-cdk-lib",
+            "cdk-nag",
             "constructs",
             "tslib"
           ]
