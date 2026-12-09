@@ -22,13 +22,15 @@ export interface ToolGatewayProps {
 
 /**
  * The principal of the interceptor's Lambda permission (spec R-10, open-questions
- * Q-11 (b)). One function, so the smoke deploy changes one line.
+ * Q-11 (b)).
  *
  * shortcut: the gateway role. It admits any session of that role, which only
  * the gateway assumes, and the interceptor verifies both tokens itself as the
- * second line (T-29). Q-11 (b) asks for the AgentCore service principal
- * (`bedrock-agentcore.amazonaws.com`) with the gateway's ARN as `SourceArn`;
- * try it in the U-3 smoke deploy and change only this function and its caller.
+ * second line (T-29). The AgentCore service principal
+ * (`bedrock-agentcore.amazonaws.com`) with the gateway's ARN as `SourceArn`
+ * worked for the agent gateway; moving to it here also sets `sourceArn` and
+ * `sourceAccount` on the `CfnPermission` below and drops the gateway's
+ * dependency on that permission (else a cycle), as `agent-gateway.ts` does.
  */
 export function interceptorInvokePrincipal(gatewayRole: IRole): string {
   return gatewayRole.roleArn;
