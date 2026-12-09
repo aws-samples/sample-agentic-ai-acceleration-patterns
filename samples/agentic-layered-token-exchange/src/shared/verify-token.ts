@@ -5,7 +5,7 @@ import { createPublicKey, KeyObject, verify } from 'node:crypto';
 import { Claims } from './types';
 
 /**
- * The Cognito JWT verifier that the agent-ingress authorizer (U-2) and the
+ * The Cognito JWT verifier that the agent interceptor (U-2) and the tool
  * interceptor (U-3) share, so there is one implementation of the checks.
  *
  * Rules:

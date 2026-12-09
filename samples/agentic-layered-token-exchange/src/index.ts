@@ -5,7 +5,6 @@ export { LayeredTokenExchange } from './layered-token-exchange';
 export type {
   AgentDeclaration,
   ConsumedUserPool,
-  IngressThrottle,
   LayeredTokenExchangeProps,
   ToolDeclaration,
 } from './props';

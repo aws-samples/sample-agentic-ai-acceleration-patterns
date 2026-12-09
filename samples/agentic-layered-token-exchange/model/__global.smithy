@@ -26,11 +26,13 @@ metadata validators = [
 namespace layeredtokenexchange
 
 // ---------------------------------------------------------------------------
-// Errors of the agent ingress (spec §5.1). 401 is the Lambda authorizer's
-// answer and never reaches the operation, so it is not modelled.
+// Errors of the agent gateway (spec §5.1). 401 is the gateway's own answer to
+// a missing or malformed token and never reaches the operation, so it is not
+// modelled.
 // ---------------------------------------------------------------------------
 
-/// The body is not valid, or a call names a tool the deployment does not declare.
+/// The body is not valid, a call names a tool the deployment does not declare,
+/// or the conversation id is invalid.
 @error("client")
 @httpError(400)
 structure BadRequestError {
@@ -38,9 +40,10 @@ structure BadRequestError {
     message: String
 }
 
-/// The token is not a sign-in token, names no tenant or more than one, lacks a
-/// scope the agent needs, or the agent is not declared. The message never
-/// carries token content.
+/// The interceptor refused the call: an invalid or already exchanged token,
+/// no tenant or more than one, an undeclared agent, or an exchange Cognito
+/// refused (the user lacks a scope the agent needs). The message names the
+/// reason and never carries token content.
 @error("client")
 @httpError(403)
 structure ForbiddenError {
@@ -48,7 +51,8 @@ structure ForbiddenError {
     message: String
 }
 
-/// The stage throttle, or Cognito, refused the exchange for rate.
+/// Cognito throttled the exchange or the agent-token request. The sample sets
+/// no rate limit at the agent gateway (spec §8).
 @error("client")
 @httpError(429)
 @retryable(throttling: true)

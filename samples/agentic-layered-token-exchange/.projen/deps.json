@@ -96,11 +96,6 @@
       "type": "build"
     },
     {
-      "name": "@aws-sdk/client-lambda",
-      "version": "3.1154.0",
-      "type": "runtime"
-    },
-    {
       "name": "@aws-sdk/client-secrets-manager",
       "version": "3.1154.0",
       "type": "runtime"

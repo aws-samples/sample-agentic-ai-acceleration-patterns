@@ -48,7 +48,10 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     // follow U-1 do not add dependencies: everything they need is here. Token
     // verification is src/shared/verify-token.ts (node:crypto, no library).
     `@aws-sdk/client-secrets-manager@${sdk}`, // client secrets at run time (spec R-3 to R-5, R-13)
-    `@aws-sdk/client-lambda@${sdk}`, // the agent ingress invokes the demo agent (spec R-7, R-8)
+    // No Lambda client: the gateway invokes the agent interceptor and the
+    // Runtime itself, so no component of the sample invokes a function or a
+    // Runtime from code. Whether the Runtime image build adds a dependency is
+    // decided in U-2 sub-step 3.
   ],
   devDeps: [
     '@types/node@24.19.2',

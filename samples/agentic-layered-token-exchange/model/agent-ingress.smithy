@@ -5,37 +5,17 @@ $version: "2.0"
 
 namespace layeredtokenexchange
 
-use aws.apigateway#authorizer
-use aws.apigateway#authorizers
-use aws.apigateway#integration
-use aws.apigateway#requestValidator
 use aws.protocols#restJson1
 use smithy.framework#ValidationException
 
-/// The agent ingress (spec §5.1, R-7): the one door a tenant user calls. A
-/// Lambda authorizer verifies the sign-in access token (a Cognito authorizer
-/// cannot check the client of an access token); the ingress function then
-/// exchanges it for a hop-1 token and invokes the agent.
-@title("Agentic Layered Token Exchange - Agent Ingress")
+/// The agent gateway's API (spec §5.1, R-7): the one door a tenant user calls.
+/// The gateway's own JWT authorizer checks the sign-in access token, the agent
+/// interceptor exchanges it for a hop-1 token and invokes the agent's Runtime.
+/// The gateway is an AgentCore Gateway, not an API Gateway, so the model holds
+/// no API Gateway trait; the bearer token travels in the `Authorization`
+/// header.
+@title("Agentic Layered Token Exchange - Agent Gateway")
 @restJson1
-@httpApiKeyAuth(name: "Authorization", in: "header")
-@authorizers(
-    "ingress-authorizer": {
-        scheme: "smithy.api#httpApiKeyAuth"
-        type: "token"
-        uri: "PLACEHOLDER"
-        identitySource: "method.request.header.Authorization"
-        // Only a well-formed `Bearer <jwt>` header reaches the authorizer;
-        // API Gateway answers 401 to anything else without an invocation.
-        identityValidationExpression: "^Bearer [A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
-        // Caching off: every call re-verifies the token, so a signed-out
-        // user stops at once.
-        resultTtlInSeconds: 0
-    }
-)
-@authorizer("ingress-authorizer")
-@integration(type: "aws_proxy", httpMethod: "POST", uri: "PLACEHOLDER")
-@requestValidator("full")
 service AgentIngressService {
     version: "2026-12-08"
     operations: [
@@ -53,6 +33,10 @@ service AgentIngressService {
 /// The name of a declared agent.
 @pattern("^[a-z][a-z0-9-]{0,31}$")
 string AgentName
+
+/// A conversation id (spec R-16).
+@pattern("^[A-Za-z0-9_-]{1,64}$")
+string ConversationId
 
 /// The name of a declared tool, as the tool gateway lists it.
 @pattern("^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
@@ -100,12 +84,17 @@ list ToolCallResultList {
 
 /// Runs the named agent for the caller's tenant. The tenant and the user come
 /// from the verified token, never from the request.
-@http(method: "POST", uri: "/agents/{agent}/invoke", code: 200)
+@http(method: "POST", uri: "/{agent}/invocations", code: 200)
 operation InvokeAgent {
     input := {
         @required
         @httpLabel
         agent: AgentName
+
+        /// Names one conversation of the caller with this agent. Absent means
+        /// `default`. It is part of the Runtime session id (spec R-16).
+        @httpHeader("X-Conversation-Id")
+        conversationId: ConversationId
 
         @required
         calls: ToolCallList

@@ -40,9 +40,9 @@ export interface ExchangeIdentityOutputs {
   readonly toolScopes: Readonly<Record<string, string>>;
   /** The agents' scope, `agent/invoke`. */
   readonly agentScope: string;
-  /** Client of the agent ingress (R-4): delegation-only exchange, every tool scope. */
+  /** Client of the agent interceptor (R-4): delegation-only exchange, every tool scope. */
   readonly agentIngressClient: ClientWithSecret;
-  /** Client of the interceptor (R-5): delegation-only exchange, every tool scope. Its id is the `client_id` of every tool token. */
+  /** Client of the tool interceptor (R-5): delegation-only exchange, every tool scope. Its id is the `client_id` of every tool token. */
   readonly toolIngressClient: ClientWithSecret;
   /** Client the gateway presents to each target until the interceptor replaces it (R-13). */
   readonly targetFallbackClient: ClientWithSecret;

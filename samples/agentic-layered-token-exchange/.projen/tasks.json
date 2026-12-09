@@ -302,7 +302,6 @@
             "ts-jest",
             "ts-node",
             "typescript",
-            "@aws-sdk/client-lambda",
             "@aws-sdk/client-secrets-manager",
             "@aws-sdk/core",
             "@smithy/core",

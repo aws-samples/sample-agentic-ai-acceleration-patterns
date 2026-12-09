@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 
 /**
- * Types shared by every runtime component (the agent ingress, the interceptor,
- * the tools) and by the build-time code. This file holds only types and
+ * Types shared by every runtime component (the two interceptors, the demo
+ * agent, the tools) and by the build-time code. This file holds only types and
  * constants: it imports nothing, so a Lambda bundle can take it without
  * pulling in the CDK.
  */
@@ -58,20 +58,41 @@ export const GATEWAY_REFUSALS = [
 ] as const;
 
 /**
- * Refusal reasons of the agent ingress (spec §5.1). They go in the audit line
- * and, for a call that fails inside the agent, in the 200 response.
+ * Refusal reasons of the agent interceptor (spec §5.1). They go in the audit
+ * line and in the body of the interceptor's refusal, never with token content.
  */
 export const INGRESS_REFUSALS = [
-  'not a sign-in token',
+  'invalid token',
+  'already exchanged',
+  'agent not declared',
   'tenant claim missing',
   'tenant claim ambiguous',
-  'scope not held',
-  'agent not declared',
-  'unknown tool',
-  'throttled',
+  'invalid conversation id',
   'exchange refused',
+  'throttled',
   'upstream failure',
 ] as const;
+
+/** The header that carries the hop-1 token to the Runtime (spec R-14 step 6). */
+export const USER_TOKEN_HEADER = 'X-Amzn-Bedrock-AgentCore-Runtime-Custom-User-Token';
+
+/** The header that carries the agent's own token to the Runtime (spec R-14 step 6). */
+export const AGENT_TOKEN_HEADER = 'X-Amzn-Bedrock-AgentCore-Runtime-Custom-Agent-Token';
+
+/** The Runtime session id header the interceptor sets (spec R-16). */
+export const SESSION_ID_HEADER = 'X-Amzn-Bedrock-AgentCore-Runtime-Session-Id';
+
+/** The Runtime user id header the interceptor sets (spec R-16). */
+export const USER_ID_HEADER = 'X-Amzn-Bedrock-AgentCore-Runtime-User-Id';
+
+/** The client's optional conversation header; the agent interceptor consumes it (spec R-16). */
+export const CONVERSATION_ID_HEADER = 'X-Conversation-Id';
+
+/** A valid conversation id (spec R-16). The same pattern is in the Smithy model. */
+export const CONVERSATION_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** The conversation id used when the client sends none. */
+export const DEFAULT_CONVERSATION_ID = 'default';
 
 /**
  * Refusal reasons of a tool (spec P-6): one per check, in the order the tool
@@ -113,8 +134,10 @@ export interface AuditLine {
   readonly tenant?: string;
   /** The agent's client id (`act.client_id`). */
   readonly agent?: string;
-  /** The scope, or for the agent ingress the space-separated hop-1 scopes. */
+  /** The scope, or for the agent interceptor the space-separated hop-1 scopes. */
   readonly scope?: string;
+  /** The Runtime session id the agent interceptor derived (a digest, spec R-16). */
+  readonly session?: string;
   readonly jti_in?: string;
   readonly jti_out?: string;
   readonly requestId?: string;
@@ -129,6 +152,7 @@ export const AUDIT_KEYS = [
   'tenant',
   'agent',
   'scope',
+  'session',
   'jti_in',
   'jti_out',
   'requestId',

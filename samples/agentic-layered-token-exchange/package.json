@@ -46,7 +46,6 @@
     "typescript": "5.9.3"
   },
   "dependencies": {
-    "@aws-sdk/client-lambda": "3.1154.0",
     "@aws-sdk/client-secrets-manager": "3.1154.0",
     "@aws-sdk/core": "3.977.9",
     "@smithy/core": "3.33.3",

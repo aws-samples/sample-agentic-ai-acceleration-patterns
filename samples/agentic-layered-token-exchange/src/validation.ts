@@ -2,13 +2,28 @@
 // SPDX-License-Identifier: MIT-0
 
 import { Token } from 'aws-cdk-lib';
-import { AGENT_RESOURCE_SERVER } from './shared/types';
 import { LayeredTokenExchangeProps } from './props';
+import { AGENT_RESOURCE_SERVER } from './shared/types';
 
-/** Cognito allows 100 scopes in one resource server. */
-const MAX_TOOLS = 100;
+/**
+ * Cognito allows 100 scopes in one resource server and 50 scopes per app client
+ * (quotas page, read 2026-12-09). The exchanging clients are allowed every tool
+ * scope, so the tighter limit is the one that counts.
+ */
+const MAX_TOOLS = 50;
+/** The agent token's life in seconds; a cached agent token is handed on only while `tokenCacheCutoffSeconds` is below it. */
+const AGENT_TOKEN_SECONDS = 300;
 /** The agent and tool name patterns of the Smithy model (`AgentName`, `ToolName`). */
 const AGENT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
+/**
+ * The agent name is also the agent gateway's target name. The AgentCore
+ * reference documents the target name as `([0-9a-zA-Z][-]?){1,100}`: no two
+ * hyphens in a row. It also allows a trailing hyphen, which no test has
+ * deployed, so the sample refuses one (open-questions Q-10).
+ * shortcut: the trailing-hyphen refusal is stricter than the documented
+ * pattern; relax it if the U-2 smoke deploy shows the gateway accepts one.
+ */
+const GATEWAY_TARGET_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOOL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 /** A scope name inside a resource server: no slash, so `<audience>/<scope>` is unambiguous. */
 const SCOPE_NAME = /^[A-Za-z0-9._-]{1,100}$/;
@@ -53,7 +68,7 @@ export function validateProps(props: LayeredTokenExchangeProps): void {
 
   // signInClientIds
   if (!Array.isArray(props.signInClientIds) || props.signInClientIds.length === 0) {
-    fail('signInClientIds', 'at least one sign-in client is required: the agent ingress accepts tokens from these clients only');
+    fail('signInClientIds', 'at least one sign-in client is required: the agent gateway accepts tokens from these clients only');
   }
   props.signInClientIds.forEach((id, i) => {
     if (!Token.isUnresolved(id) && !CLIENT_ID.test(id)) fail(`signInClientIds[${i}]`, 'not a Cognito app client id');
@@ -75,7 +90,7 @@ export function validateProps(props: LayeredTokenExchangeProps): void {
     fail('tools', 'at least one tool is required');
   }
   if (props.tools.length > MAX_TOOLS) {
-    fail('tools', `${props.tools.length} tools: a Cognito resource server holds at most ${MAX_TOOLS} scopes`);
+    fail('tools', `${props.tools.length} tools: the exchanging clients are allowed every tool scope and a Cognito app client holds at most ${MAX_TOOLS} scopes`);
   }
   const toolNames = new Map<string, number>();
   const scopes = new Map<string, string>();
@@ -103,6 +118,9 @@ export function validateProps(props: LayeredTokenExchangeProps): void {
     if (!AGENT_NAME.test(agent.name)) {
       fail(`agents[${i}].name`, `'${agent.name}' is not a valid agent name (lower-case letters, digits and '-', at most 32)`);
     }
+    if (!GATEWAY_TARGET_NAME.test(agent.name)) {
+      fail(`agents[${i}].name`, `'${agent.name}' is not a valid gateway target name: no trailing hyphen and no two hyphens in a row`);
+    }
     if (agentNames.has(agent.name)) fail(`agents[${i}].name`, `'${agent.name}' is declared twice`);
     agentNames.add(agent.name);
     if (agent.tools.length === 0) fail(`agents[${i}].tools`, `agent '${agent.name}' names no tool: its hop-1 token would hold no scope`);
@@ -119,7 +137,7 @@ export function validateProps(props: LayeredTokenExchangeProps): void {
     }
   }
 
-  // tokenCacheCutoffSeconds: below the validity (default 5 minutes)
+  // tokenCacheCutoffSeconds: below the validity (default 5 minutes) and below the agent token's 5 minutes
   if (props.tokenCacheCutoffSeconds !== undefined) {
     const validitySeconds = props.accessTokenValidity?.isUnresolved() ? undefined : (props.accessTokenValidity?.toSeconds() ?? 300);
     const cutoff = props.tokenCacheCutoffSeconds;
@@ -129,12 +147,8 @@ export function validateProps(props: LayeredTokenExchangeProps): void {
     if (validitySeconds !== undefined && cutoff >= validitySeconds) {
       fail('tokenCacheCutoffSeconds', `${cutoff} s is not below accessTokenValidity (${validitySeconds} s): no token would ever be cached`);
     }
-  }
-
-  // ingressThrottle
-  if (props.ingressThrottle !== undefined) {
-    const { rate, burst } = props.ingressThrottle;
-    if (!Number.isFinite(rate) || rate <= 0) fail('ingressThrottle.rate', 'must be a positive number of requests per second');
-    if (!Number.isInteger(burst) || burst < 1) fail('ingressThrottle.burst', 'must be a whole number of requests, 1 or more');
+    if (cutoff >= AGENT_TOKEN_SECONDS) {
+      fail('tokenCacheCutoffSeconds', `${cutoff} s is not below the agent token's ${AGENT_TOKEN_SECONDS} s: no cached agent token would ever be handed on, so every call would request a new one`);
+    }
   }
 }

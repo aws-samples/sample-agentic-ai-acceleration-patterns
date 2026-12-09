@@ -9,8 +9,8 @@ import { ACCESS_TOKEN_TYPE, TOKEN_EXCHANGE_GRANT } from './types';
  * client secret in the `Authorization` header (HTTP Basic; the body form is
  * not relied on):
  *
- * - a token exchange (RFC 8693), used by the agent ingress (hop 1) and the
- *   interceptor (hop 2);
+ * - a token exchange (RFC 8693), used by the agent interceptor (hop 1) and the
+ *   tool interceptor (hop 2);
  * - a client-credentials request, used to get an agent's own token (the actor
  *   token and the `x-agent-token`).
  *
@@ -137,9 +137,9 @@ export class ExchangeClient {
       response = await this.fetchImpl(this.options.tokenEndpoint, {
         method: 'POST',
         headers: {
-          Authorization: `Basic ${basic}`,
+          'Authorization': `Basic ${basic}`,
           'Content-Type': 'application/x-www-form-urlencoded',
-          Accept: 'application/json',
+          'Accept': 'application/json',
         },
         body: body.toString(),
         signal: AbortSignal.timeout(this.timeoutMs),

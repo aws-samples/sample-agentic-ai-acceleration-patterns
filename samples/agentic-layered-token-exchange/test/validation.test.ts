@@ -3,9 +3,9 @@
 
 import { Duration } from 'aws-cdk-lib';
 import { LayeredTokenExchange } from '../src';
+import { makeStack } from './helpers';
 import { LayeredTokenExchangeProps } from '../src/props';
 import { validateProps } from '../src/validation';
-import { makeStack } from './helpers';
 
 /** The prop path that the error names. */
 function propOf(props: LayeredTokenExchangeProps): string {
@@ -41,10 +41,28 @@ describe('prop validation names the prop', () => {
     ['cutoff equal to the default validity', { tokenCacheCutoffSeconds: 300 }, 'tokenCacheCutoffSeconds'],
     ['negative cutoff', { tokenCacheCutoffSeconds: -1 }, 'tokenCacheCutoffSeconds'],
     ['cutoff not below a custom validity', { accessTokenValidity: Duration.minutes(10), tokenCacheCutoffSeconds: 600 }, 'tokenCacheCutoffSeconds'],
-    ['zero rate', { ingressThrottle: { rate: 0, burst: 1 } }, 'ingressThrottle.rate'],
-    ['zero burst', { ingressThrottle: { rate: 1, burst: 0 } }, 'ingressThrottle.burst'],
+    ['cutoff of 300 with a 10 minute validity', { accessTokenValidity: Duration.minutes(10), tokenCacheCutoffSeconds: 300 }, 'tokenCacheCutoffSeconds'],
+    ['cutoff above 300 with a 10 minute validity', { accessTokenValidity: Duration.minutes(10), tokenCacheCutoffSeconds: 400 }, 'tokenCacheCutoffSeconds'],
+    ['agent name with a trailing hyphen', { agents: [{ name: 'analyst-', tools: ['reports_read'] }] }, 'agents[0].name'],
+    ['agent name with two hyphens in a row', { agents: [{ name: 'ana--lyst', tools: ['reports_read'] }] }, 'agents[0].name'],
   ])('%s', (_name, override, expected) => {
     expect(propOf({ ...base, ...override })).toBe(expected);
+  });
+
+  test('a cutoff of 299 with a 10 minute validity passes', () => {
+    expect(() => validateProps({ ...base, accessTokenValidity: Duration.minutes(10), tokenCacheCutoffSeconds: 299 })).not.toThrow();
+  });
+
+  test('50 tools pass and 51 name tools', () => {
+    const many = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ ...base.tools[0], name: `tool_${i}`, scope: `scope.${i}` }));
+    const agents = [{ name: 'analyst', tools: ['tool_0'] }];
+    expect(() => validateProps({ ...base, tools: many(50), agents })).not.toThrow();
+    expect(propOf({ ...base, tools: many(51), agents })).toBe('tools');
+  });
+
+  test('an agent name with single hyphens inside passes', () => {
+    expect(() => validateProps({ ...base, agents: [{ name: 'tax-analyst-2', tools: ['reports_read'] }] })).not.toThrow();
   });
 
   test('a scope shared by two tools names the second tool', () => {
