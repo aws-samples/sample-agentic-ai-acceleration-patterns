@@ -28,6 +28,7 @@ case "$CMD" in
       sleep 5
     done
     echo "domain $(cat "$CHECK_DIR/domain") status ${status}"
+    [[ "$status" == ACTIVE ]] || { echo "the domain is not ACTIVE after 5 minutes: run domain.sh down" >&2; exit 1; }
     ;;
   down)
     PREFIX="$(cat "$CHECK_DIR/domain-prefix")"

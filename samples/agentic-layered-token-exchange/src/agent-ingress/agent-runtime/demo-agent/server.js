@@ -142,12 +142,17 @@ function createHandler(options) {
         else chunks.push(chunk);
       });
       req.on('end', async () => {
-        if (tooBig) return send(res, 400, { error: 'the body is too large' }, tokens);
-        const parsed = parseCalls(Buffer.concat(chunks).toString('utf8'), options.tools);
-        if (parsed.error !== undefined) return send(res, 400, { error: parsed.error }, tokens);
-        const results = [];
-        for (const call of parsed.calls) results.push(await callTool(options, call, userToken, agentToken));
-        return send(res, 200, { results }, tokens);
+        try {
+          if (tooBig) return send(res, 400, { error: 'the body is too large' }, tokens);
+          const parsed = parseCalls(Buffer.concat(chunks).toString('utf8'), options.tools);
+          if (parsed.error !== undefined) return send(res, 400, { error: parsed.error }, tokens);
+          const results = [];
+          for (const call of parsed.calls) results.push(await callTool(options, call, userToken, agentToken));
+          return send(res, 200, { results }, tokens);
+        } catch {
+          // Never a rejection that stops the process, and never the error text (it could hold a value).
+          return send(res, 500, { error: 'internal error' }, tokens);
+        }
       });
       return;
     }

@@ -81,6 +81,8 @@ case "$CMD" in
       --arg e "success+check-${RUN_ID}@simulator.amazonses.com" '{name: $n, adminEmail: $e, scopes: [$s]}')")" CreateTenant
     TENANT_ID="$(jq -r .tenant.tenantId "$BODY_FILE")"
     USERNAME="$(jq -r .admin.user.username "$BODY_FILE")"
+    # Written at once, so `down` finds the tenant even if a later step fails.
+    jq -nc --arg t "$TENANT_ID" '{tenantId: $t}' >"$CHECK_DIR/context.json"
     expect 200 "$(platform PATCH "platform/tenants/${TENANT_ID}/users/${USERNAME}" \
       "$(jq -nc --arg s "$SCOPE" '{scopes: [$s]}')")" GrantScope
     POOL_ID="$(param userPoolId)"
@@ -95,9 +97,16 @@ case "$CMD" in
     issue_token
     ;;
   down)
-    TENANT_ID="$(jq -r .tenantId "$CHECK_DIR/context.json")"
-    echo "DeleteTenant -> HTTP $(platform DELETE "platform/tenants/${TENANT_ID}")"
-    echo "DeleteScope -> HTTP $(platform DELETE "platform/scopes/${SCOPE//\//%2F}")"
+    # 404 counts as gone; any other non-2xx fails the teardown.
+    gone() { [[ "$2" =~ ^2 || "$2" == 404 ]] || { echo "FAILED: $1: HTTP $2" >&2; exit 1; }; echo "$1 -> HTTP $2"; }
+    if [[ -r "$CHECK_DIR/context.json" ]]; then
+      TENANT_ID="$(jq -r .tenantId "$CHECK_DIR/context.json")"
+      gone DeleteTenant "$(platform DELETE "platform/tenants/${TENANT_ID}")"
+    else
+      echo "no ${CHECK_DIR}/context.json: no tenant was created"
+    fi
+    gone DeleteScope "$(platform DELETE "platform/scopes/${SCOPE//\//%2F}")"
+    find "$CHECK_DIR" -maxdepth 1 -type f \( -name token -o -name password -o -name context.json \) -delete
     ;;
   *)
     echo "usage: producer.sh up|token|down" >&2

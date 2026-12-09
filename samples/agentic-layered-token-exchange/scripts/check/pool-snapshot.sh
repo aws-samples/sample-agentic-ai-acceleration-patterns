@@ -30,7 +30,7 @@ for id in $(aws cognito-idp list-user-pool-clients --user-pool-id "$POOL_ID" --m
   one="$(aws cognito-idp describe-user-pool-client --user-pool-id "$POOL_ID" --client-id "$id" --output json | jq -S "$strip | del(.UserPoolClient.ClientSecret)")"
   clients="$(jq -c --argjson one "$one" '. + [$one]' <<<"$clients")"
 done
-users="$(aws cognito-idp list-users --user-pool-id "$POOL_ID" --query 'length(Users)' --output text)"
+users="$(aws cognito-idp list-users --user-pool-id "$POOL_ID" --output json | jq '.Users | length')"
 
 jq -S -n --argjson pool "$pool" --argjson domain "$domain" --argjson servers "$servers" \
   --argjson clients "$clients" --argjson users "$users" \

@@ -124,6 +124,13 @@ describe('the demo agent', () => {
     expect(res.status).toBe(400);
   });
 
+  test('an error while answering is a 500 with no detail', async () => {
+    const { handler } = make(jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ result: { big: 1n } }) })));
+    const { res } = await call(handler, 'POST', '/invocations', headers, '{"calls":[{"tool":"reports_read"}]}');
+    expect(res.status).toBe(500);
+    expect(JSON.parse(res.body)).toEqual({ error: 'internal error' });
+  });
+
   test('health check and unknown paths', async () => {
     const { handler } = make();
     expect((await call(handler, 'GET', '/ping', {})).res.status).toBe(200);
