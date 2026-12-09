@@ -64,8 +64,9 @@ fail)
   expect_eq F7-conversation-id-65-chars 400 "$STATUS" "$RESP"
 
   # Tool gateway reached directly: the two tokens must be checked there too.
+  listed() { printf '%s___%s' "${1//_/-}" "$1"; } # the name the gateway lists: <target>___<tool>
   tool_call() { # NAME TOOL CONFIG
-    call "$TOOL_URL" "$(mcp "$2")" "$3"$'\n''header = "Accept: application/json, text/event-stream"'
+    call "$TOOL_URL" "$(mcp "$(listed "$2")")" "$3"$'\n''header = "Accept: application/json, text/event-stream"'
     expect_lacks "$1-no-data" 'rpt-' "$RESP"
     record PASS "$1-observed" "status $STATUS ${RESP:0:200}"
   }
@@ -102,6 +103,9 @@ fail)
   n="$(audit_lines "$T0" '{ $.decision = "allowed" || $.decision = "exchanged" }' | wc -l | tr -d ' ')"
   expect_eq FAIL-PHASE-allowed-or-exchanged-audit-lines 0 "$n" "audit lines of an allowed call since $T0"
   audit_lines "$T0" '{ $.decision = "refused" }' | jq -r '[.hop,.reason] | @tsv' | sort | uniq -c | tee "$E2E/refusal-reasons.txt"
+  # Control, after the counts above so it is not among them: the same call with a valid token pair gets data.
+  call "$TOOL_URL" "$(mcp "$(listed reports_read)")" "$(bearer "$HOP1")"$'\n'"header = \"x-agent-token: $AGENT_T\""$'\n''header = "Accept: application/json, text/event-stream"'
+  expect_has T0-control-valid-token-pair-gets-data 'rpt-' "$RESP"
   ;;
 happy)
   T0="$(now_ms)"; RUNID="$(date +%H%M%S)"; CONVH="header = \"X-Conversation-Id: h-${RUNID}\""
