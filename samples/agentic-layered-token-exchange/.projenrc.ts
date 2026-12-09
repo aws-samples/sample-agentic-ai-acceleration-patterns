@@ -43,7 +43,8 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     '@smithy/node-http-handler@4.11.3',
     '@smithy/server-common@0.4.2',
     '@smithy/server-apigateway@0.3.3',
-    '@smithy/types@4.17.2',
+    // One copy with @aws-sdk/client-secrets-manager's own (^4.21.0), so aws-sdk-client-mock types line up.
+    '@smithy/types@4.21.0',
     // Runtime clients of the components U-2 and U-3 fill in. The units that
     // follow U-1 do not add dependencies: everything they need is here. Token
     // verification is src/shared/verify-token.ts (node:crypto, no library).
