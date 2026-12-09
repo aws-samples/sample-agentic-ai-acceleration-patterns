@@ -167,8 +167,15 @@ async function main(): Promise<void> {
   check('a meter without periodMinutes counts in 60-minute periods', meter.body.meter?.periodMinutes === 60, meter);
   const badPeriod = await call(operator, 'POST', '/meters', { meterId: 'agent.badperiod', unit: 'tokens', rule: 'SUM', periodMinutes: 7 });
   check('a periodMinutes that does not divide an hour is a 400', badPeriod.status === 400, badPeriod);
-  const quickMeter = await call(operator, 'POST', '/meters', { meterId: 'agent.quick', unit: 'tokens', rule: 'SUM', periodMinutes: 15 });
-  check('a 15-minute meter is created with its period', quickMeter.status === 201 && quickMeter.body.meter?.periodMinutes === 15, quickMeter);
+  // A 1-minute meter, backdated like agent.tokens, so events of this run fall into two of its periods (read back below).
+  const quickMeter = await call(operator, 'POST', '/meters', {
+    meterId: 'agent.quick',
+    unit: 'tokens',
+    rule: 'SUM',
+    periodMinutes: 1,
+    effectiveFrom: meterFrom,
+  });
+  check('a 1-minute meter is created with its period', quickMeter.status === 201 && quickMeter.body.meter?.periodMinutes === 1, quickMeter);
   const sink = await call(operator, 'POST', '/sinks', { sinkId: 'export', type: 'S3_EXPORT', enabled: true, endpoint: 'exports/integ' });
   check('operator creates an S3_EXPORT sink', sink.status === 201 && sink.body.sink?.endpoint === 'exports/integ/', sink);
   // An HTTP sink whose endpoint refuses (an unsigned call to this API is a 403), so
@@ -223,6 +230,11 @@ async function main(): Promise<void> {
   check('an HTTP sink with a secret outside the fleet prefix is a 400', badSink.status === 400, badSink);
 
   // Ingest -------------------------------------------------------------------------
+  // The sub-hour read-back sends an event 90 s after the first: keep both in one hour.
+  if (hourKey(Date.now()) !== hourKey(Date.now() + 150_000)) {
+    process.stdout.write('  waiting 2.5 minutes so the sub-hour events do not straddle an hour\n');
+    await sleep(150_000);
+  }
   eventTime = stamp();
   await sleep(1500);
   const H = hourKey(Date.parse(eventTime));
@@ -532,6 +544,42 @@ async function main(): Promise<void> {
     (message) => (JSON.parse(message.Body ?? '{}').detail ?? JSON.parse(message.Body ?? '{}')).meterId,
   );
   check('the reader filter keeps agent.calls off the queue', !meters.includes('agent.calls'), meters);
+
+  // A meter with a sub-hour period: one record per period, read back (ADR-0009) ---------------
+  const secondTime = new Date(Date.parse(eventTime) + 90_000).toISOString().replace('.000Z', 'Z');
+  const firstPeriod = eventTime.slice(0, 16);
+  const secondPeriod = secondTime.slice(0, 16);
+  const quickEvents = [
+    { eventId: ulid(), tenantId: 'tenant-a', meterId: 'agent.quick', value: '2', time: eventTime },
+    { eventId: ulid(), tenantId: 'tenant-a', meterId: 'agent.quick', value: '3', time: secondTime },
+    { eventId: ulid(), tenantId: 'tenant-a', meterId: 'agent.quick', value: '4', time: secondTime },
+  ];
+  const quickPut = await call(emitter, 'POST', '/usage-events', { events: quickEvents });
+  check(
+    'events of the 1-minute meter are ACCEPTED',
+    quickPut.status === 200 && (quickPut.body.results ?? []).every((r: { result: string }) => r.result === 'ACCEPTED'),
+    quickPut,
+  );
+  const quickRecords = await waitFor('agent.quick records', 15 * 60_000, async () => {
+    const out = await call(operator, 'GET', usagePath('tenant-a', 'agent.quick'));
+    return out.body.records?.length >= 2 ? out.body.records : undefined;
+  });
+  check(
+    'the 1-minute meter has one record per period, keyed by the period and holding the hour',
+    quickRecords?.length === 2 &&
+      quickRecords[0].period === firstPeriod &&
+      quickRecords[1].period === secondPeriod &&
+      quickRecords.every((r: { hour: string; periodMinutes: number; kind: string; seq: number }) =>
+        r.hour === H && r.periodMinutes === 1 && r.kind === 'HOURLY' && r.seq === 0),
+    quickRecords,
+  );
+  check(
+    'each period totals only its own events: 2, and 3 + 4 = 7',
+    quickRecords?.[0]?.total === '2' && quickRecords?.[0]?.eventCount === 1 && quickRecords?.[1]?.total === '7' && quickRecords?.[1]?.eventCount === 2,
+    quickRecords,
+  );
+  const quickIds = new Set((quickRecords ?? []).map((r: { recordId: string }) => r.recordId));
+  check('each period has its own recordId', quickIds.size === 2, quickRecords);
 
   // Readers and offboarding -----------------------------------------------------------------
   const readerUsage = await call(reader, 'GET', usagePath('tenant-a', 'agent.tokens'));
