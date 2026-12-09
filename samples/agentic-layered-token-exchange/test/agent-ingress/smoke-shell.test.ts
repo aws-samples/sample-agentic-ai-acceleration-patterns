@@ -35,8 +35,7 @@ describe('the smoke shell', () => {
     const template = build();
     const resources = template.toJSON().Resources as Record<string, any>;
     const references = (value: unknown, found = new Set<string>()): Set<string> => {
-      if (Array.isArray(value)) value.forEach((v) => references(v, found));
-      else if (value !== null && typeof value === 'object') {
+      if (Array.isArray(value)) {value.forEach((v) => references(v, found));} else if (value !== null && typeof value === 'object') {
         for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
           if (key === 'Ref' && typeof inner === 'string') found.add(inner);
           else if (key === 'Fn::GetAtt' && Array.isArray(inner)) found.add(String(inner[0]));
