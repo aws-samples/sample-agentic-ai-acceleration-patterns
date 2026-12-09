@@ -14,8 +14,8 @@ function synth(override: Record<string, unknown> = {}) {
   return { stack, tx, template: Template.fromStack(stack) };
 }
 
-const one = (template: Template, type: string) => {
-  const found = Object.entries(template.findResources(type));
+const one = (template: Template, type: string, filter?: Record<string, unknown>) => {
+  const found = Object.entries(template.findResources(type, filter));
   expect(found).toHaveLength(1);
   return { id: found[0][0], resource: found[0][1] as { Properties: Record<string, any>; DependsOn?: string[]; DeletionPolicy?: string } };
 };
@@ -26,7 +26,10 @@ const text = (value: unknown) => JSON.stringify(value);
 
 describe('the tool gateway', () => {
   const { template } = synth();
-  const gateway = one(template, 'AWS::BedrockAgentCore::Gateway');
+  // The tool gateway is the MCP one (the agent gateway has no protocol type).
+  const gateway = one(template, 'AWS::BedrockAgentCore::Gateway', { Properties: { ProtocolType: 'MCP' } });
+  // The tool gateway's own targets (the agent gateway's targets are in the same template).
+  const ownTargets = () => all(template, 'AWS::BedrockAgentCore::GatewayTarget').filter((t) => text(t.resource.Properties.GatewayIdentifier).includes(gateway.id));
 
   test('is an MCP gateway with a JWT authorizer for the agent-ingress client and the tools audience only', () => {
     const props = gateway.resource.Properties;
@@ -62,7 +65,7 @@ describe('the tool gateway', () => {
   });
 
   test('has one target per tool, each an OpenAPI target with one operation on the tools API', () => {
-    const targets = all(template, 'AWS::BedrockAgentCore::GatewayTarget');
+    const targets = ownTargets();
     expect(targets.map((t) => t.resource.Properties.Name).sort()).toEqual(['billing-read', 'reports-read']);
     for (const { resource } of targets) {
       const schema = text(resource.Properties.TargetConfiguration.Mcp.OpenApiSchema.InlinePayload);
@@ -78,7 +81,7 @@ describe('the tool gateway', () => {
   });
 
   test('each target\'s outbound credential is the fallback client\'s OAuth provider with the agent scope, not the gateway role', () => {
-    const targets = all(template, 'AWS::BedrockAgentCore::GatewayTarget');
+    const targets = ownTargets();
     for (const { resource } of targets) {
       const configs = resource.Properties.CredentialProviderConfigurations;
       expect(configs).toHaveLength(1);
@@ -115,7 +118,7 @@ describe('the tool gateway', () => {
     expect(text(gateway.resource.DependsOn)).toContain('ToolGatewayRoleDefaultPolicy');
     expect(text(gateway.resource.DependsOn)).toContain('InterceptorInvoke');
     expect(text(gateway.resource.Properties.RoleArn)).toContain('ToolGatewayRole');
-    for (const { resource } of all(template, 'AWS::BedrockAgentCore::GatewayTarget')) {
+    for (const { resource } of ownTargets()) {
       expect(text(resource.DependsOn)).toContain('ToolGatewayRoleDefaultPolicy');
       expect(text(resource.Properties.CredentialProviderConfigurations)).toContain('FallbackProvider');
       expect(text(resource.Properties.GatewayIdentifier)).toContain('ToolGateway');
@@ -202,7 +205,8 @@ describe('the tool interceptor function', () => {
 
   test('may read the tool-ingress secret and no other', () => {
     const readers = all(template, 'AWS::IAM::Policy').filter((p) => text(p.resource.Properties.PolicyDocument).includes('secretsmanager:GetSecretValue'));
-    const interceptorReaders = readers.filter((p) => !text(p.resource.Properties.Roles).includes('ToolGatewayRole'));
+    // The agent side's interceptor (under AgentIngress) reads its own secrets; it is not the tool interceptor.
+    const interceptorReaders = readers.filter((p) => !text(p.resource.Properties.Roles).includes('ToolGatewayRole') && !text(p.resource.Properties.Roles).includes('AgentIngress'));
     expect(interceptorReaders).toHaveLength(1);
     const resources = (interceptorReaders[0].resource.Properties.PolicyDocument.Statement as { Resource: unknown }[]).map((s) => text(s.Resource));
     expect(resources).toHaveLength(1);

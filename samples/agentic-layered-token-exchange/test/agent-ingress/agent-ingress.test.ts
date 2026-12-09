@@ -4,7 +4,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { App } from 'aws-cdk-lib';
-import { Template } from 'aws-cdk-lib/assertions';
+import { Match, Template } from 'aws-cdk-lib/assertions';
 import { Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { LayeredTokenExchange } from '../../src';
 import { RUNTIME_HEADER_ALLOWLIST } from '../../src/agent-ingress/runtime-props';
@@ -47,8 +47,12 @@ describe('the agent side as a whole', () => {
   });
 
   test('one gateway with one target per agent, named for the agent, and the interceptor on REQUEST', () => {
-    template.resourceCountIs('AWS::BedrockAgentCore::Gateway', 1);
-    const targets = values(template, 'AWS::BedrockAgentCore::GatewayTarget').map((t) => t.Properties.Name).sort();
+    // The agent gateway is the one with no protocol type (the tool gateway is MCP).
+    const agentGateways = Object.keys(template.findResources('AWS::BedrockAgentCore::Gateway', { Properties: { ProtocolType: Match.absent() } }));
+    expect(agentGateways).toHaveLength(1);
+    const targets = values(template, 'AWS::BedrockAgentCore::GatewayTarget')
+      .filter((t) => JSON.stringify(t.Properties.GatewayIdentifier).includes(agentGateways[0]))
+      .map((t) => t.Properties.Name).sort();
     expect(targets).toEqual(['analyst', 'reader']);
     template.hasResourceProperties('AWS::BedrockAgentCore::Gateway', {
       AuthorizerType: 'CUSTOM_JWT',

@@ -124,7 +124,9 @@ describe('the stub sub-constructs synthesise', () => {
 
   test('the construct exposes the read-only properties of spec §6.4', () => {
     expect(tx.agentGatewayUrl).toBeDefined();
-    template.resourceCountIs('AWS::BedrockAgentCore::Gateway', 1);
+    // One agent gateway (no protocol type) and one tool gateway (MCP).
+    expect(Object.keys(template.findResources('AWS::BedrockAgentCore::Gateway', { Properties: { ProtocolType: Match.absent() } }))).toHaveLength(1);
+    expect(Object.keys(template.findResources('AWS::BedrockAgentCore::Gateway', { Properties: { ProtocolType: 'MCP' } }))).toHaveLength(1);
     expect(tx.toolGatewayUrl).toMatch(/^https:\/\//);
     expect(tx.agentIngressClientId).toBeDefined();
     expect(tx.toolIngressClientId).toBeDefined();
