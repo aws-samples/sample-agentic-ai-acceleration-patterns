@@ -217,7 +217,7 @@ describe('the tool interceptor function', () => {
 
   test('owns one audit log group with retention, removed on destroy', () => {
     const groups = all(template, 'AWS::Logs::LogGroup');
-    expect(groups).toHaveLength(4);
+    expect(groups).toHaveLength(5);
     for (const g of groups) {
       expect(g.resource.Properties.RetentionInDays).toBe(30);
       expect((g.resource as unknown as { DeletionPolicy?: string }).DeletionPolicy).toBe('Delete');

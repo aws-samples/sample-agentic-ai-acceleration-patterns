@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 import { Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
@@ -30,6 +31,9 @@ export interface ToolInterceptorProps {
 export class ToolInterceptor extends Construct {
   /** ARN of the interceptor function, for the gateway's interceptor configuration and its invoke permission. */
   public readonly functionArn: string;
+  /** The function, for the alarms and the secret-read rule. */
+  public readonly function: IFunction;
+  public readonly logGroup: LogGroup;
   public readonly auditLogGroupNames: readonly string[];
 
   public constructor(scope: Construct, id: string, props: ToolInterceptorProps) {
@@ -61,12 +65,16 @@ export class ToolInterceptor extends Construct {
         TENANT_CLAIM: identity.tenantClaim,
         TOKEN_CACHE: String(config.tokenCache),
         TOKEN_CACHE_CUTOFF_SECONDS: String(config.tokenCacheCutoffSeconds),
+        // Set only when on, so the environment of a deployment that does not use it does not change.
+        ...(config.perTenantMetrics ? { PER_TENANT_METRICS: 'true' } : {}),
       },
     });
     identity.toolIngressClient.secret.grantRead(fn);
     acknowledgeLambdaBasicExecutionRole(fn);
 
     this.functionArn = fn.functionArn;
+    this.function = fn;
+    this.logGroup = logGroup;
     this.auditLogGroupNames = [logGroup.logGroupName];
   }
 }

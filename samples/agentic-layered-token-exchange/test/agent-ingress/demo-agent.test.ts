@@ -79,7 +79,7 @@ describe('the demo agent', () => {
     });
     const { res } = await call(handler, 'POST', '/invocations', headers, '{"calls":[{"tool":"reports_read"}]}');
     expect(res.status).toBe(200);
-    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).params.name).toBe('reports-read___reports_read');
+    expect(JSON.parse((fetchImpl.mock.calls[0] as unknown as [string, { body: string }])[1].body).params.name).toBe('reports-read___reports_read');
     expect(JSON.parse(res.body).results[0].tool).toBe('reports_read');
   });
 

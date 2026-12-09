@@ -21,6 +21,12 @@ const JWT_SHAPE = /[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/;
 /** Longest value an audit line keeps. A Cognito `sub` is 36 characters. */
 export const MAX_VALUE_LENGTH = 256;
 
+/**
+ * The CloudWatch namespace of the sample's own metrics. `src/shared` imports
+ * nothing from the CDK, so the observability construct imports it from here.
+ */
+export const METRIC_NAMESPACE = 'LayeredTokenExchange';
+
 /** What replaces a value that looks like a token. */
 export const REDACTED = '[redacted]';
 
@@ -47,9 +53,46 @@ export type LineWriter = (text: string) => unknown;
 
 const stdout: LineWriter = (text) => process.stdout.write(text);
 
-/** Writes one audit line, newline-terminated, and returns what it wrote. */
-export function writeAuditLine(line: AuditLine, write: LineWriter = stdout): AuditLine {
+/**
+ * The CloudWatch Embedded Metric Format record of a line (ADR-0007), or
+ * nothing. Only an `exchanged` or `refused` line with a verified tenant counts:
+ * a cache hit costs nothing and a refusal before the tenant claim is read has
+ * no tenant. The record holds the tenant and the hop and no other identifier.
+ * shortcut: exchange latency is not emitted (the call sites time nothing);
+ * add it where the exchange is awaited when a deployment needs it.
+ */
+export function buildMetricLine(line: AuditLine): Record<string, unknown> | undefined {
+  if (line.decision !== 'exchanged' && line.decision !== 'refused') return undefined;
+  if (typeof line.tenant !== 'string' || line.tenant === '') return undefined;
+  return {
+    _aws: {
+      Timestamp: Date.now(),
+      CloudWatchMetrics: [{
+        Namespace: METRIC_NAMESPACE,
+        Dimensions: [['tenant', 'hop']],
+        Metrics: [{ Name: 'Exchanges', Unit: 'Count' }, { Name: 'Refusals', Unit: 'Count' }],
+      }],
+    },
+    tenant: line.tenant.slice(0, MAX_VALUE_LENGTH),
+    hop: line.hop,
+    Exchanges: line.decision === 'exchanged' ? 1 : 0,
+    Refusals: line.decision === 'refused' ? 1 : 0,
+  };
+}
+
+/**
+ * Writes one audit line, newline-terminated, and returns what it wrote. With
+ * `perTenantMetrics` on (the `PER_TENANT_METRICS` environment variable, set on
+ * the two interceptors only) it writes the metric record after it.
+ */
+export function writeAuditLine(
+  line: AuditLine,
+  write: LineWriter = stdout,
+  perTenantMetrics: boolean = process.env.PER_TENANT_METRICS === 'true',
+): AuditLine {
   const safe = buildAuditLine(line);
   write(`${JSON.stringify(safe)}\n`);
+  const metric = perTenantMetrics ? buildMetricLine(safe) : undefined;
+  if (metric !== undefined) write(`${JSON.stringify(metric)}\n`);
   return safe;
 }
