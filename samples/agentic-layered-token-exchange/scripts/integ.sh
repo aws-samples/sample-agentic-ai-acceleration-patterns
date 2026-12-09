@@ -117,6 +117,9 @@ phase_precheck() {
     held="$(aws cognito-idp list-resource-servers --user-pool-id "$pool" --max-results 20 --query "ResourceServers[?Identifier=='tools' || Identifier=='agent'].Identifier" --output text)"
     [[ -z "$held" ]] || fail "the pool already holds the resource server(s) ${held}: another deployment of the sample is on it (stack LteE2E, LteCheckU2 or an earlier run); wait for it or remove it first"
   fi
+  { aws logs describe-log-groups --log-group-name-prefix /aws/lambda/LteInteg --query 'logGroups[].logGroupName' --output text
+    aws logs describe-log-groups --log-group-name-prefix LteInteg --query 'logGroups[].logGroupName' --output text; } | tr '\t' '\n' | grep -v '^None$' | grep . >"$INTEG_DIR/log-groups-before.txt" || true
+  [[ -s "$INTEG_DIR/log-groups-before.txt" ]] && say "log groups of an earlier run, named apart in the leftover check: $(wc -l <"$INTEG_DIR/log-groups-before.txt")"
   docker info >/dev/null 2>&1 || fail "docker is not running: the arm64 images are built on this host"
   say "gateways in the account: $(aws bedrock-agentcore-control list-gateways --query 'length(items)' --output text), Runtimes: $(aws bedrock-agentcore-control list-agent-runtimes --query 'length(agentRuntimes)' --output text)"
   mark precheck
@@ -236,8 +239,16 @@ phase_leftovers() {
   add lambda "$(aws lambda list-functions --query "Functions[?starts_with(FunctionName,'LteInteg')].FunctionName" --output text)"
   add role "$(aws iam list-roles --query "Roles[?starts_with(RoleName,'LteInteg')].RoleName" --output text)"
   add http-api "$(aws apigatewayv2 get-apis --query "Items[?contains(Name,'LteInteg')].Name" --output text)"
-  add log-group "$(aws logs describe-log-groups --log-group-name-prefix /aws/lambda/LteInteg --query 'logGroups[].logGroupName' --output text)"
-  add log-group "$(aws logs describe-log-groups --log-group-name-prefix "/lte-integ/${RUN_ID}" --query 'logGroups[].logGroupName' --output text)"
+  # Log groups that were there before this run started (an earlier run's) are named apart and do not fail this run.
+  local g
+  for g in $(aws logs describe-log-groups --log-group-name-prefix /aws/lambda/LteInteg --query 'logGroups[].logGroupName' --output text) \
+           $(aws logs describe-log-groups --log-group-name-prefix LteInteg --query 'logGroups[].logGroupName' --output text); do
+    if grep -qxF "$g" "$INTEG_DIR/log-groups-before.txt" 2>/dev/null; then
+      printf '%s\t%s\n' earlier-run-log-group "$g" | tee -a "$LEFT" >/dev/null
+    else
+      add log-group "$g"
+    fi
+  done
   add parameter "$(aws ssm describe-parameters --parameter-filters "Key=Name,Option=Equals,Values=${PARAMETER}" --query 'Parameters[].Name' --output text)"
   add tagged-resource "$(aws resourcegroupstaggingapi get-resources --tag-filters "Key=run-id,Values=${RUN_ID}" --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | sed 's/^arn:aws:[a-z0-9-]*:[a-z0-9-]*:[0-9]*:/arn:...:/')"
   if reached setup-started; then
@@ -245,23 +256,20 @@ phase_leftovers() {
     if diff "$INTEG_DIR/pool-before.json" "$INTEG_DIR/pool-after.json" >"$INTEG_DIR/pool.diff"; then say "pool snapshot: identical to before the run"; else add pool-snapshot "differs (see .integ/${RUN_ID}/pool.diff)"; fi
   fi
   # The Runtimes' own log groups are made by the platform, outside the stacks (the log group fix belongs to U-4).
-  # Until then they are the known leftover: each one is named, then removed here.
+  # Until then they are the known leftover: each one is named here and left for the operator (the driver deletes no log group itself).
   if [[ -r "$INTEG_DIR/handles.json" ]]; then
     for arn in $(jq -r '[.demo.agents[].runtimeArn, .throwing.runtimeArn, .sleeping.runtimeArn, .runtime.runtimeArn] | .[]' "$INTEG_DIR/handles.json"); do
       id="${arn##*/}"
       name="$(aws logs describe-log-groups --log-group-name-prefix "/aws/bedrock-agentcore/runtimes/${id}" --query 'logGroups[].logGroupName' --output text)"
-      if [[ -n "$name" && "$name" != None ]]; then
-        printf '%s\t%s\n' known-runtime-log-group "$name" | tee -a "$LEFT" >/dev/null
-        for g in $name; do aws logs delete-log-group --log-group-name "$g" >/dev/null 2>&1 || true; done
-      fi
+      [[ -n "$name" && "$name" != None ]] && printf '%s\t%s\n' known-runtime-log-group "$name" | tee -a "$LEFT" >/dev/null
     done
   fi
-  if grep -v '^known-runtime-log-group' "$LEFT" | grep -q .; then
+  if grep -v '^known-runtime-log-group\|^earlier-run-log-group' "$LEFT" | grep -q .; then
     say "LEFTOVERS:"
     cat "$LEFT"
     return 1
   fi
-  [[ -s "$LEFT" ]] && { say "known items, removed by this script:"; cat "$LEFT"; }
+  [[ -s "$LEFT" ]] && { say "known items (the Runtimes' platform log groups until U-4 owns them, and an earlier run's log groups):"; cat "$LEFT"; }
   say "no leftovers"
   return 0
 }

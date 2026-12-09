@@ -36,7 +36,7 @@ export interface Handles {
     readonly agents: Readonly<Record<string, AgentHandle>>;
     readonly auditLogGroupNames: readonly string[];
   };
-  readonly testOnly: { readonly toolGatewayUrl: string; readonly interceptorFunction: string };
+  readonly testOnly: { readonly toolGatewayUrl: string; readonly interceptorFunction: string; readonly canaryLogGroup: string };
   readonly throwing: { readonly gatewayUrl: string; readonly runtimeArn: string };
   readonly sleeping: { readonly gatewayUrl: string; readonly runtimeArn: string };
   readonly runtime: { readonly runtimeArn: string };

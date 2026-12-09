@@ -85,7 +85,7 @@ new CfnOutput(demo, 'Handles', {
       scopes: a.scopes,
       runtimeArn: seams.agentRuntimeArns[name],
     }])),
-    auditLogGroupNames: tx.auditLogGroupNames,
+    auditLogGroupNames: [...tx.auditLogGroupNames, ...demo.toolLogGroupNames],
   }),
 });
 
@@ -106,8 +106,12 @@ const toolGateway = new ToolGateway(testOnly, 'ToolGateway', {
   toolApi: seams.toolApi,
   interceptor: { functionArn: toolInterceptor.functionArn },
 });
+// The scratch log group of step 18 (a planted canary must be found there), owned by the stack so the destroy removes it.
+const canaryLogs = new LogGroup(testOnly, 'CanaryLogs', { retention: RetentionDays.ONE_DAY, removalPolicy: RemovalPolicy.DESTROY });
 new CfnOutput(testOnly, 'Handles', {
-  value: testOnly.toJsonString({ toolGatewayUrl: toolGateway.url, interceptorFunction: toolInterceptor.functionName }),
+  value: testOnly.toJsonString({
+    toolGatewayUrl: toolGateway.url, interceptorFunction: toolInterceptor.functionName, canaryLogGroup: canaryLogs.logGroupName,
+  }),
 });
 
 // The test-only agent gateways: the sample's own gateway code, a Runtime from the same props helper, the interceptor as the one input that differs.

@@ -72,11 +72,15 @@ export class Ctx {
 
   // -- tokens -------------------------------------------------------------
 
-  /** A sign-in token of user `n` (1 or 2) of a tenant, through the producer's test-aid route. Cached for 10 minutes. */
+  /**
+   * A sign-in token of user `n` (1 or 2) of a tenant, through the producer's test-aid route. Cached for 60 seconds:
+   * an exchanged token lives no longer than its subject, and a hop-1 token made from an old sign-in token expires
+   * within the step (the gateway then answers insufficient_scope, seen in the first full run).
+   */
   public userToken(t: Tenant, n: 1 | 2 = 1): string {
     const key = `${t}${n}`;
     const cached = this.userTokens.get(key);
-    if (cached !== undefined && Date.now() - cached.at < 600_000) return cached.token;
+    if (cached !== undefined && Date.now() - cached.at < 60_000) return cached.token;
     const user = this.users[t][n - 1];
     let result = this.platform.call('POST', `platform/tenants/${this.tenantId(t)}/users/${user.username}/token`, { password: user.password });
     if (result.status === 403 || result.status === 401) {

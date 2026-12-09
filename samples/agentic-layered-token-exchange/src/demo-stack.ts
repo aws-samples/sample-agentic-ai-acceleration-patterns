@@ -60,6 +60,8 @@ export class LayeredTokenExchangeDemoStack extends Stack {
   /** The producer's pool and its sign-in client (tokens at synth, values at deploy). */
   public readonly userPoolId: string;
   public readonly signInClientId: string;
+  /** Log groups of the demo tools, which hold the `tool` audit lines. */
+  public readonly toolLogGroupNames: readonly string[];
 
   public constructor(scope: Construct, id: string, props: LayeredTokenExchangeDemoStackProps = {}) {
     super(scope, id, props);
@@ -77,8 +79,12 @@ export class LayeredTokenExchangeDemoStack extends Stack {
     const domain = new CfnUserPoolDomain(this, 'LoginDomain', { userPoolId: poolId, domain: prefix, managedLoginVersion: 2 });
     this.loginDomainHost = `${prefix}.auth.${this.region}.amazoncognito.com`;
 
-    const tool = (name: 'reports_read' | 'billing_read'): DemoToolFunction =>
-      new DemoToolFunction(this, `Tool-${name}`, { name, tenantIds: DEMO_TENANT_IDS });
+    const tools: DemoToolFunction[] = [];
+    const tool = (name: 'reports_read' | 'billing_read'): DemoToolFunction => {
+      const fn = new DemoToolFunction(this, `Tool-${name}`, { name, tenantIds: DEMO_TENANT_IDS });
+      tools.push(fn);
+      return fn;
+    };
     this.exchange = new LayeredTokenExchange(this, 'Exchange', {
       userPool: { pool: UserPool.fromUserPoolId(this, 'Pool', poolId), managedLoginDomain: this.loginDomainHost },
       signInClientIds: [clientId],
@@ -92,6 +98,9 @@ export class LayeredTokenExchangeDemoStack extends Stack {
     });
     // The exchanging clients' token endpoint is the domain's: it must exist first.
     this.exchange.node.addDependency(domain);
+
+    // The demo tools write the `tool` audit line to their own log groups.
+    this.toolLogGroupNames = tools.map((fn) => fn.logGroup.logGroupName);
 
     const tx = this.exchange;
     new StringParameter(this, 'Published', {
