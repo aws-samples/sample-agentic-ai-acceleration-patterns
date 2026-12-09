@@ -88,4 +88,12 @@ project.gitignore.exclude('cdk.context.json');
 project.eslint?.addIgnorePattern('spikes/**/*');
 project.tsconfigDev.addExclude('spikes/**/*');
 
+// jest 30 pins glob ^13.0.6, whose releases up to 14.0.5 carry a Dependabot advisory
+// (patched in 14.0.6). Raise it for the three jest packages that depend on it.
+project.package.addField('overrides', {
+  '@jest/reporters': { glob: '^14.0.6' },
+  'jest-config': { glob: '^14.0.6' },
+  'jest-runtime': { glob: '^14.0.6' },
+});
+
 project.synth();
