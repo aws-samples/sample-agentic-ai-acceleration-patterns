@@ -139,9 +139,18 @@ describe('the shell stack', () => {
 describe('the resource policy, sessionOperatorRole unset', () => {
   const { policies, statements } = build(false);
 
-  test('one policy on the Runtime and one on its endpoint, with the same document', () => {
+  test('one policy on the Runtime and one on its endpoint, identical except Resource, each Resource naming only its own ARN', () => {
     expect(policies).toHaveLength(2);
-    expect(JSON.stringify(policies[0].Properties.Policy)).toBe(JSON.stringify(policies[1].Properties.Policy));
+    const [onRuntime, onEndpoint] = policies.map((p) => JSON.parse(flatten(p.Properties.Policy)) as { Statement: { Resource: string[] }[] });
+    const withoutResource = (d: { Statement: object[] }) => ({
+      ...d, Statement: d.Statement.map((s) => ({ ...s, Resource: undefined })),
+    });
+    expect(withoutResource(onRuntime)).toEqual(withoutResource(onEndpoint));
+    const runtimeArn = policies[0].Properties.ResourceArn;
+    const endpointArn = policies[1].Properties.ResourceArn;
+    for (const s of onRuntime.Statement) expect(s.Resource).toEqual([flatten(runtimeArn)]);
+    for (const s of onEndpoint.Statement) expect(s.Resource).toEqual([flatten(endpointArn)]);
+    expect(flatten(runtimeArn)).not.toBe(flatten(endpointArn));
   });
 
   test('statements A and B only; B is a Deny with NotAction, StringNotEquals on aws:PrincipalArn, no NotPrincipal', () => {

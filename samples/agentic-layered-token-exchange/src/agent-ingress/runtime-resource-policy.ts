@@ -52,21 +52,19 @@ export const DATA_PLANE_ACTIONS: readonly string[] = [
 export const STOP_SESSION_ACTION = `${PREFIX}:StopRuntimeSession`;
 
 /**
- * PLACEHOLDER. The control-plane actions that B and C leave to identity
- * policies. Inclusion rule (spec R-15): read, list, update and delete of the
- * Runtime and of its endpoint, and read, write and delete of the resource
- * policy, and nothing else; no action that a deploy, an update or a teardown
- * needs is left off.
+ * The control-plane actions that B and C leave to identity policies. Inclusion
+ * rule (spec R-15): every non-data-plane action whose resource type is the
+ * Runtime or its endpoint (read, version list, update, delete and, for the
+ * endpoint, create), and nothing else. The service accepts only such actions
+ * in a resource policy: it refuses `ListAgentRuntimes`, the resource policy
+ * actions and the tag actions in a `NotAction` list, and does not apply the
+ * deny to them.
  *
- * These names are written from the shape of the service's API names and have
- * not been checked. U-2 sub-step 2 reads the exact names from the Service
- * Authorization Reference, records them with the date, and replaces this
- * list. Until then a deploy under statement B may be refused an action that
- * is not on it.
+ * Read from the Service Authorization Reference on 2026-12-09 and tested in
+ * the U-2 sub-step 2 smoke: a deploy, an update and a teardown work under B.
  */
 export const CONTROL_PLANE_ACTIONS: readonly string[] = [
   `${PREFIX}:GetAgentRuntime`,
-  `${PREFIX}:ListAgentRuntimes`,
   `${PREFIX}:ListAgentRuntimeVersions`,
   `${PREFIX}:UpdateAgentRuntime`,
   `${PREFIX}:DeleteAgentRuntime`,
@@ -74,16 +72,7 @@ export const CONTROL_PLANE_ACTIONS: readonly string[] = [
   `${PREFIX}:ListAgentRuntimeEndpoints`,
   `${PREFIX}:UpdateAgentRuntimeEndpoint`,
   `${PREFIX}:DeleteAgentRuntimeEndpoint`,
-  `${PREFIX}:GetResourcePolicy`,
-  `${PREFIX}:PutResourcePolicy`,
-  `${PREFIX}:DeleteResourcePolicy`,
-  // Candidates beyond the inclusion rule above, which has no create and no
-  // tagging action although a deploy may need them on these resources
-  // (a design question for sub-step 2, which settles it by the smoke deploy).
   `${PREFIX}:CreateAgentRuntimeEndpoint`,
-  `${PREFIX}:TagResource`,
-  `${PREFIX}:UntagResource`,
-  `${PREFIX}:ListTagsForResource`,
 ];
 
 /** What the builder needs to name. The ARNs may be CDK tokens. */
@@ -117,7 +106,7 @@ export interface RuntimeResourcePolicyJson {
 
 /** The ARN of a Runtime's `DEFAULT` endpoint, the one the agent gateway calls. */
 export function defaultEndpointArn(runtimeArn: string): string {
-  // The endpoint ARN form is untested until the U-2 sub-step 2 smoke deploy.
+  // Accepted by the service as a resource policy target (U-2 sub-step 2 smoke).
   return `${runtimeArn}/runtime-endpoint/DEFAULT`;
 }
 
@@ -164,18 +153,24 @@ export function buildRuntimeResourcePolicy(input: RuntimeResourcePolicyInput): R
  * Attaches the policy to the Runtime and to its endpoint (spec R-15: "per
  * Runtime and per Runtime endpoint"). Returns the two resources, Runtime first.
  *
- * shortcut: whether the service accepts a resource policy on the endpoint ARN
- * as built by {@link defaultEndpointArn} is untested until the U-2 sub-step 2
- * smoke deploy.
+ * The service refuses a statement that names two resource ARNs, so the one
+ * document of {@link buildRuntimeResourcePolicy} is narrowed to each resource.
  */
 export function attachRuntimeResourcePolicies(
   scope: Construct,
   id: string,
   input: RuntimeResourcePolicyInput,
 ): CfnResourcePolicy[] {
-  const policy = Stack.of(scope).toJsonString(buildRuntimeResourcePolicy(input));
+  const document = buildRuntimeResourcePolicy(input);
+  // The service refuses a statement that names more than one resource ARN
+  // (smoke of 2026-12-09: "must contain exactly one resource ARN that matches
+  // the provided resource ARN"), so each policy names only its own resource.
+  const forResource = (resourceArn: string): string => Stack.of(scope).toJsonString({
+    ...document,
+    Statement: document.Statement.map((statement) => ({ ...statement, Resource: [resourceArn] })),
+  });
   return [
-    new CfnResourcePolicy(scope, `${id}Runtime`, { resourceArn: input.runtimeArn, policy }),
-    new CfnResourcePolicy(scope, `${id}Endpoint`, { resourceArn: input.endpointArn, policy }),
+    new CfnResourcePolicy(scope, `${id}Runtime`, { resourceArn: input.runtimeArn, policy: forResource(input.runtimeArn) }),
+    new CfnResourcePolicy(scope, `${id}Endpoint`, { resourceArn: input.endpointArn, policy: forResource(input.endpointArn) }),
   ];
 }

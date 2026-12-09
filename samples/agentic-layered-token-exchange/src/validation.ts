@@ -18,10 +18,12 @@ const AGENT_NAME = /^[a-z][a-z0-9-]{0,31}$/;
 /**
  * The agent name is also the agent gateway's target name. The AgentCore
  * reference documents the target name as `([0-9a-zA-Z][-]?){1,100}`: no two
- * hyphens in a row. It also allows a trailing hyphen, which no test has
- * deployed, so the sample refuses one (open-questions Q-10).
- * shortcut: the trailing-hyphen refusal is stricter than the documented
- * pattern; relax it if the U-2 smoke deploy shows the gateway accepts one.
+ * hyphens in a row. The U-2 sub-step 2 smoke (2026-12-09) showed the gateway
+ * refuses two hyphens in a row and accepts a trailing hyphen; the sample
+ * refuses both, so every name it accepts is a valid target name and the
+ * Smithy `AgentName` pattern says the same (open-questions Q-10).
+ * shortcut: the trailing-hyphen refusal is stricter than the gateway; relax it
+ * (and the Smithy pattern) only if an agent name needs one.
  */
 const GATEWAY_TARGET_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const TOOL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;

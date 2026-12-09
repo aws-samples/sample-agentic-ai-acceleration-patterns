@@ -135,6 +135,19 @@ sample created (ADR
 | Destroy | 10 to 15 minutes *estimate* | the demo stack, the test-only resources, the producer deployment, the log group drain for the gateways and the API (a late-delivery wait of about 90 seconds), and about 5 minutes until a Runtime has left the deleting state (S-5, S-6) |
 | Cost per run | under one US dollar *estimate* | Lambda, API Gateway, gateway requests, Runtime sessions, Cognito requests in the hundreds, log ingestion |
 
+Measured in the U-2 sub-step 2 smoke (2026-12-09, us-west-2, deployed through CDK):
+
+| Item | Measured |
+|---|---|
+| Producer `TenantIdentity-shared-pool` deploy | 158 s |
+| Shell stack (role, gateway, interceptor, Runtime, target), created | 250 s (a first attempt that failed on the resource policy took 496 s with its rollback) |
+| Test-only gateway stacks, two in parallel with each other | 250 s each |
+| Shell stack created from scratch with its resource policies in the same deploy (rerun, three gateway stacks in parallel) | 255 s |
+| Two resource policies added to a deployed shell | 19 s |
+| Update of the Runtime (a description change) under statement B | 202 s |
+| Teardown of the four smoke stacks, one after the other | 733 s; the Runtime is gone 196 s after its delete starts |
+| Image build for linux/arm64 on the amd64 host | under 1 s (COPY-only, base image cached) |
+
 The session operator role of step 19 is passed in the one deploy, so it adds no deploy time beyond one throwaway role and its policy. The first full run records the measured deploy and destroy times here and in
 `architecture.md`; so do the U-2 and U-3 smoke deploys. A Runtime image update
 takes about 185 s, and a running session keeps the old container, so a rerun
