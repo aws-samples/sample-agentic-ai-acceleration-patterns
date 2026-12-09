@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT-0
 - Deciders: Dave Roberts (SA)
 
 ## Context
-Parameter Store allows three writes per second per account, and test stacks that publish many parameters have failed on delete. The samples map in `ARCHITECTURE.md` records one JSON document per sample.
+Parameter Store allows three `PutParameter` transactions per second per account by default (Systems Manager quotas page, read 2026-12-09), and test stacks that publish many parameters have failed on delete. The samples map in `ARCHITECTURE.md` records one JSON document per sample.
 
 ## Decision
 The demo stack publishes one parameter, `/application-plane/shared/token-exchange/layered`, holding the document in specification §6.4. The construct writes nothing. The integration test's stack publishes nothing; the integ app reads the construct's read-only properties for the values the test needs.

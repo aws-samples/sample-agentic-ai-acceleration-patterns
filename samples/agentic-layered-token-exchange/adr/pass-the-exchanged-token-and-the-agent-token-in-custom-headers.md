@@ -15,7 +15,7 @@ Decision drivers: the agent holds no client secret; the user's token never reach
 
 ## Options considered
 ### Option 1: The agent fetches its own token with its own client secret
-Pros: nothing travels. Cons: every agent holds a long-lived secret in the agent zone; the demo agent would need a Secrets Manager permission. S-6 did this for hop 2 as a spike shortcut with a tool-client secret; it is not the design.
+Pros: nothing travels. Cons: every agent holds a long-lived secret in the agent zone; the demo agent would need a Secrets Manager permission. S-6 ran hop 2 this way, with a tool-client secret in the agent.
 ### Option 2: The interceptor passes both tokens in custom headers
 Header names with the prefix `X-Amzn-Bedrock-AgentCore-Runtime-Custom-`: `...-User-Token` carries the hop-1 token and `...-Agent-Token` carries the agent's token; both are on the Runtime's request header allowlist (the allowlist takes at most 20 names, per the CloudFormation reference as read for S-6). The interceptor builds the outgoing request from an allow-list, so no client value under these names is forwarded, and sets both. Pros: the agent holds no secret; the user's token is gone; S-6 showed the agent received both with the right claims, and the client's own values under the same names were replaced. Cons: the agent token is a bearer credential in transit for up to 5 minutes (T-20); the header name `User-Token` carries the hop-1 token, so a reader must read the contract.
 ### Option 3: Only the hop-1 token travels; the tool interceptor fetches the agent token
