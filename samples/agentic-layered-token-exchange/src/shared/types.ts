@@ -49,6 +49,7 @@ export type Decision = 'exchanged' | 'cached' | 'allowed' | 'refused';
  */
 export const GATEWAY_REFUSALS = [
   'missing token',
+  'invalid token',
   'invalid agent token',
   'agent mismatch',
   'exchange refused',
