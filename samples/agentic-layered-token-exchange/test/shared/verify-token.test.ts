@@ -189,6 +189,34 @@ describe('TokenVerifier', () => {
       expect(fetchDouble).toHaveBeenCalledTimes(2);
     });
 
+    test('two concurrent calls on a cold verifier share one fetch and both succeed', async () => {
+      const { verifier, fetchDouble } = setup(key);
+      const results = await Promise.all([verifier.verify(sign(key)), verifier.verify(sign(key))]);
+      expect(results).toHaveLength(2);
+      expect(fetchDouble).toHaveBeenCalledTimes(1);
+    });
+
+    test('two concurrent calls on a cold verifier both fail closed when the shared fetch fails', async () => {
+      const { verifier, state, fetchDouble } = setup(key);
+      state.fail = true;
+      const reasons = await Promise.all([reason(verifier.verify(sign(key))), reason(verifier.verify(sign(key)))]);
+      expect(reasons).toEqual(['jwks unavailable', 'jwks unavailable']);
+      expect(fetchDouble).toHaveBeenCalledTimes(1);
+    });
+
+    // Spec 5.1: a key fetch that fails is an upstream failure (the interceptors
+    // map 'jwks unavailable' to `upstream failure`, 502), not an invalid token.
+    // This holds for an unknown kid too: while the key set cannot be refreshed,
+    // the verifier cannot tell a forged kid from a rotated one, so it does not
+    // call the token invalid.
+    test('an unknown kid whose refresh fails is jwks unavailable, not unknown kid', async () => {
+      const { verifier, state } = setup(key);
+      await verifier.verify(sign(key));
+      state.fail = true;
+      state.now += 11_000;
+      expect(await reason(verifier.verify(sign(makeKey('kid-rotated'))))).toBe('jwks unavailable');
+    });
+
     test('a refresh failure keeps the keys that were loaded', async () => {
       const { verifier, state } = setup(key);
       await verifier.verify(sign(key));

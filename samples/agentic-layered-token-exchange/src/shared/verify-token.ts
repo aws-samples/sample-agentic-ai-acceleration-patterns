@@ -139,7 +139,9 @@ export class TokenVerifier {
     if (this.keys.size === 0) {
       // Cold, or every earlier fetch failed: try now, but not more often than
       // every minRefreshSeconds, so an outage plus forged tokens is not a stream of fetches.
-      if (this.lastAttemptAt !== undefined && this.now() - this.lastAttemptAt < this.minRefreshMs) {
+      // A caller that arrives while the first fetch is in flight shares it
+      // instead of being refused by the rate limit that fetch just started.
+      if (this.inflight === undefined && this.lastAttemptAt !== undefined && this.now() - this.lastAttemptAt < this.minRefreshMs) {
         throw fail('jwks unavailable');
       }
       await this.load();

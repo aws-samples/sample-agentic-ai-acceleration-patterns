@@ -130,6 +130,19 @@ export function acknowledgeLambdaBasicExecutionRole(scope: IConstruct): void {
 }
 
 /**
+ * Acknowledges `AwsSolutions-IAM4` for the placeholder function of the U-1
+ * app (`src/main.ts`), which has no log group of its own, so the shared
+ * reason of {@link acknowledgeLambdaBasicExecutionRole} would be false for it.
+ */
+export function acknowledgePlaceholderFunctionRole(scope: IConstruct): void {
+  acknowledgeGranularFinding(
+    scope,
+    'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',
+    'AWSLambdaBasicExecutionRole allows logs:CreateLogGroup, logs:CreateLogStream and logs:PutLogEvents on every log group in the account. This placeholder owns no log group (Lambda would create one with no retention on the first call, outside the stack), but its handler returns an empty object, writes no line and receives no token, and the stack is only synthesised, never deployed (threat-model T-14, T-22). Accepted until U-5 replaces this file.',
+  );
+}
+
+/**
  * Acknowledges the IAM5 findings on a Runtime execution role: the Runtime log
  * group wildcard and the ECR token action (`ecr:GetAuthorizationToken`, which
  * the ECR API accepts only on `*`).
@@ -138,11 +151,11 @@ export function acknowledgeRuntimeRoleFindings(role: IConstruct, runtimeLogGroup
   acknowledgeGranularFinding(
     role,
     `AwsSolutions-IAM5[Resource::${nagFindingResource(role, runtimeLogGroupsArn)}]`,
-    'The Runtime id does not exist before its role (the Runtime needs the role ARN), so the log grant cannot name the Runtime\'s own group. This still allows any Runtime role of this account to create and write any AgentCore Runtime log group, so one agent can write lines into another agent\'s group. Accepted: the roles carry no other data permission, and the lines an agent writes hold no token it was not given (threat-model T-1, T-23).',
+    'The Runtime id does not exist before its role (the Runtime needs the role ARN), so the log grant cannot name the Runtime\'s own group. This still allows any Runtime role of this account to create and write any AgentCore Runtime log group, so one agent can write lines into another agent\'s group. Accepted: the roles carry no other data permission, the lines an agent writes hold no token it was not given (threat-model T-1, T-14), and the audit lines come from the interceptors\' own groups, not from a Runtime group (threat-model T-13).',
   );
   acknowledgeGranularFinding(
     role,
     'AwsSolutions-IAM5[Resource::*]',
-    'ecr:GetAuthorizationToken takes no resource ARN, so it can only be granted on \'*\'. It returns a registry login for the account; the same policy grants image pull on the one repository only (threat-model T-23).',
+    'ecr:GetAuthorizationToken takes no resource ARN, so it can only be granted on \'*\'. It returns a registry login for the account; the same policy grants image pull on the one repository only, so the login reaches that repository and nothing else (threat-model T-1). Changing which image the Runtime runs is a control-plane permission, not this grant (threat-model T-34).',
   );
 }

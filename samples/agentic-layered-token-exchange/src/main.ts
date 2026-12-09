@@ -6,7 +6,7 @@ import { UserPool } from 'aws-cdk-lib/aws-cognito';
 import { Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda';
 import { AwsSolutionsChecks } from 'cdk-nag';
 import { LayeredTokenExchange } from './index';
-import { acknowledgeLambdaBasicExecutionRole } from './shared/nag';
+import { acknowledgePlaceholderFunctionRole } from './shared/nag';
 
 /**
  * PLACEHOLDER (U-1). The demo stack (the managed login domain on the
@@ -35,7 +35,7 @@ const echo = (id: string) =>
     code: Code.fromInline('exports.handler = async () => ({});'),
   });
 const placeholder = echo('ReportsPlaceholder');
-acknowledgeLambdaBasicExecutionRole(placeholder);
+acknowledgePlaceholderFunctionRole(placeholder);
 new LayeredTokenExchange(stack, 'Exchange', {
   userPool: {
     pool: UserPool.fromUserPoolId(stack, 'Pool', 'placeholder_pool'),

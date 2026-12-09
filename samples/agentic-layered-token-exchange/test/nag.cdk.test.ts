@@ -7,6 +7,8 @@
  * carries a reason that cites a threat-model entry or an ADR.
  */
 
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { App, Stack, Validations } from 'aws-cdk-lib';
 import { UserPool } from 'aws-cdk-lib/aws-cognito';
 import { AwsSolutionsChecks } from 'cdk-nag';
@@ -55,5 +57,14 @@ describe('cdk-nag', () => {
     const wildcard = reasons.filter((r) => /still allows/.test(r));
     expect(wildcard.length).toBeGreaterThanOrEqual(4);
     for (const reason of wildcard) expect(reason).toMatch(/threat-model T-\d+|adr\/\d+/);
+
+    // Every T- or M- id a reason cites must exist in threat-model.md.
+    const model = readFileSync(join(__dirname, '..', 'threat-model.md'), 'utf8');
+    const cited = new Set(reasons.flatMap((r) => r.match(/\b[TM]-\d+\b/g) ?? []));
+    expect(cited.size).toBeGreaterThan(0);
+    for (const id of cited) {
+      const row = id.startsWith('T-') ? new RegExp(`^\\| ${id} \\|`, 'm') : new RegExp(`\\b${id}:`);
+      expect({ id, found: row.test(model) }).toEqual({ id, found: true });
+    }
   });
 });

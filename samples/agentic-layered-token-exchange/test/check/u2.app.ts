@@ -10,7 +10,11 @@
 //     -c userPoolId=... -c signInClientId=... -c loginDomain=<host> LteCheckU2
 //
 // The login domain is created by scripts/check/domain.sh before the deploy and
-// removed after the destroy, so the stack never owns it (ADR-0003).
+// removed after the destroy, so this check stack does not own it. That differs
+// from the sample's demo stack, which creates the domain on its own pool: this
+// check runs on the producer's pool, which has no domain, and the script
+// handles the domain outside the stack so the check's destroy leaves the pool
+// as it found it.
 
 import { App, CfnOutput, Stack } from 'aws-cdk-lib';
 import { UserPool } from 'aws-cdk-lib/aws-cognito';

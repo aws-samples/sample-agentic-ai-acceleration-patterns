@@ -69,7 +69,7 @@ export class ToolApi extends Construct {
     const stage = api.defaultStage?.node.defaultChild as CfnStage;
     // The stage writes access logs a few seconds late. On delete the order is
     // writer (stage), drain (waits), log group, so a late line cannot recreate
-    // the group with no retention (adr/0010).
+    // the group with no retention (tenant-identity ADR-0024).
     const drain = new LogDrain(this, 'LogDrain');
     drain.protect(logGroup);
     drain.writer(stage);
