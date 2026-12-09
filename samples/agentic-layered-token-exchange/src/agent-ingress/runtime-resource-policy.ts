@@ -77,6 +77,13 @@ export const CONTROL_PLANE_ACTIONS: readonly string[] = [
   `${PREFIX}:GetResourcePolicy`,
   `${PREFIX}:PutResourcePolicy`,
   `${PREFIX}:DeleteResourcePolicy`,
+  // Candidates beyond the inclusion rule above, which has no create and no
+  // tagging action although a deploy may need them on these resources
+  // (a design question for sub-step 2, which settles it by the smoke deploy).
+  `${PREFIX}:CreateAgentRuntimeEndpoint`,
+  `${PREFIX}:TagResource`,
+  `${PREFIX}:UntagResource`,
+  `${PREFIX}:ListTagsForResource`,
 ];
 
 /** What the builder needs to name. The ARNs may be CDK tokens. */

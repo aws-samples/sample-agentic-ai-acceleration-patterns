@@ -11,13 +11,18 @@ import { CONTROL_PLANE_ACTIONS, DATA_PLANE_ACTIONS } from '../../src/agent-ingre
 
 const DISCOVERY = cognitoDiscoveryUrl('eu-central-1', 'pool-id');
 
-/** Turns a CloudFormation value into text: a join becomes its parts, any other intrinsic a marker. */
+/**
+ * Turns a CloudFormation value into text: a join becomes its parts, any other
+ * intrinsic a marker that holds the intrinsic itself, for example
+ * `<Fn::GetAtt=['AgentGatewayRole',...]>`, so two markers are equal only when
+ * they name the same thing.
+ */
 function flatten(value: unknown): string {
   if (typeof value === 'string') return value;
   const join = (value as { 'Fn::Join'?: [string, unknown[]] })['Fn::Join'];
   if (join !== undefined) return join[1].map(flatten).join(join[0]);
   const [key] = Object.keys(value as object);
-  return `<${key}>`;
+  return `<${key}=${JSON.stringify((value as Record<string, unknown>)[key]).replace(/"/g, "'")}>`;
 }
 
 type Statement = { Sid: string; Effect: string; NotAction?: string[]; Condition?: Record<string, Record<string, string[]>>; Principal: unknown };
@@ -92,27 +97,42 @@ describe('the shell stack', () => {
     expect(images[0].source.platform).toBe('linux/arm64');
   });
 
-  test('the gateway role is trusted by the AgentCore service for this account and this gateway name', () => {
-    const roles = Object.values(template.findResources('AWS::IAM::Role'))
-      .map((r) => JSON.stringify(r.Properties.AssumeRolePolicyDocument));
-    const trust = roles.find((r) => r.includes('aws:SourceArn'));
-    expect(trust).toBeDefined();
-    expect(trust).toContain('bedrock-agentcore.amazonaws.com');
-    expect(trust).toContain('aws:SourceAccount');
+  /** The statements of the identity policy attached to the role whose logical id starts with `prefix`. */
+  const identityStatements = (prefix: string): { Action: string | string[]; Resource: unknown; Effect: string }[] => {
+    const found = Object.values(template.findResources('AWS::IAM::Policy'))
+      .filter((p) => (p.Properties.Roles as { Ref: string }[]).some((r) => r.Ref.startsWith(prefix)));
+    expect(found).toHaveLength(1);
+    return found[0].Properties.PolicyDocument.Statement;
+  };
+
+  test('the gateway role is trusted by the AgentCore service for this account and for this gateway name only', () => {
+    const [gateway] = Object.values(template.findResources('AWS::BedrockAgentCore::Gateway'));
+    const name = gateway.Properties.Name as string;
+    const roles = Object.entries(template.findResources('AWS::IAM::Role')).filter(([id]) => id.startsWith('AgentGatewayRole'));
+    expect(roles).toHaveLength(1);
+    const [statement] = roles[0][1].Properties.AssumeRolePolicyDocument.Statement;
+    expect(statement.Principal).toEqual({ Service: 'bedrock-agentcore.amazonaws.com' });
+    expect(statement.Condition.StringEquals['aws:SourceAccount']).toBeDefined();
+    expect(flatten(statement.Condition.ArnLike['aws:SourceArn'])).toMatch(new RegExp(`:gateway/${name}-\\*$`));
   });
 
-  test('the gateway role holds the two invoke actions on the Runtime and its endpoint, and invoke on the interceptor', () => {
-    const policies = Object.values(template.findResources('AWS::IAM::Policy'));
-    const text = JSON.stringify(policies);
-    expect(text).toContain('bedrock-agentcore:InvokeAgentRuntime');
-    expect(text).toContain('bedrock-agentcore:InvokeAgentRuntimeForUser');
-    expect(text).toContain('lambda:InvokeFunction');
+  test('the gateway role holds the two invoke actions on the Runtime and its endpoint, and invoke on the interceptor only', () => {
+    const statements = identityStatements('AgentGatewayRole');
+    expect(statements).toHaveLength(2);
+    const invoke = statements.find((s) => Array.isArray(s.Action) && s.Action.includes('bedrock-agentcore:InvokeAgentRuntime'))!;
+    expect(invoke.Action).toEqual(['bedrock-agentcore:InvokeAgentRuntime', 'bedrock-agentcore:InvokeAgentRuntimeForUser']);
+    const resources = (invoke.Resource as unknown[]).map(flatten);
+    expect(resources).toHaveLength(2);
+    expect(resources[0]).toContain('AgentRuntimeArn');
+    expect(resources[1]).toMatch(/^<Fn::GetAtt=.*AgentRuntimeArn.*>\/\*$/);
+    const lambda = statements.find((s) => s.Action === 'lambda:InvokeFunction')!;
+    expect(flatten(lambda.Resource)).toContain('Interceptor');
   });
 
-  test('the Runtime role holds no Cognito, Secrets Manager or data permission', () => {
-    const text = JSON.stringify(Object.values(template.findResources('AWS::IAM::Policy')));
-    expect(text).not.toContain('cognito-idp:');
-    expect(text).not.toContain('secretsmanager:');
+  test('the Runtime role holds only image pull and log permissions: no Cognito, Secrets Manager or data permission', () => {
+    const actions = identityStatements('RuntimeRole').flatMap((s) => (Array.isArray(s.Action) ? s.Action : [s.Action]));
+    expect(actions.length).toBeGreaterThan(0);
+    for (const action of actions) expect(action).toMatch(/^(ecr|logs):/);
   });
 });
 
@@ -137,8 +157,11 @@ describe('the resource policy, sessionOperatorRole unset', () => {
     for (const action of DATA_PLANE_ACTIONS) expect(b.NotAction).not.toContain(action);
   });
 
-  test('the operator role is not in the document', () => {
-    expect(flatten(policies[0].Properties.Policy)).not.toContain('Operator');
+  test('the operator role is not in the document: no reference to another stack, and the gateway role is the only role named', () => {
+    const text = flatten(policies[0].Properties.Policy);
+    expect(text).not.toContain('Fn::ImportValue');
+    expect(text.match(/AgentGatewayRole/g)!.length).toBeGreaterThan(0);
+    expect(new Set(text.match(/<Fn::GetAtt=\['[A-Za-z0-9]*Role[A-Za-z0-9]*','Arn'\]>/g)).size).toBe(1);
   });
 });
 
@@ -155,8 +178,13 @@ describe('the resource policy, sessionOperatorRole set', () => {
     expect(JSON.stringify(policies[0].Properties.Policy)).not.toContain('NotPrincipal');
   });
 
-  test('the operator role is the same value in B and in C', () => {
+  test('the operator role is the same role in B and in C, and is not the gateway role', () => {
     const s = statements(policies[0]);
-    expect(s[1].Condition!.StringNotEquals['aws:PrincipalArn'][1]).toBe(s[2].Condition!.StringEquals['aws:PrincipalArn'][0]);
+    const [gateway, operator] = s[1].Condition!.StringNotEquals['aws:PrincipalArn'];
+    expect(gateway).toContain('AgentGatewayRole');
+    expect(operator).toContain('Fn::ImportValue');
+    expect(operator).not.toBe(gateway);
+    expect(s[2].Condition!.StringEquals['aws:PrincipalArn']).toEqual([operator]);
+    expect(s[0].Principal).toEqual({ AWS: gateway });
   });
 });

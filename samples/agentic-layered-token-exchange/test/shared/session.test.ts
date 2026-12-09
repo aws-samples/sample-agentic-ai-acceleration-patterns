@@ -85,6 +85,7 @@ describe('readConversationId (R-16)', () => {
     ['a slash', 'a/b'],
     ['empty', ''],
     ['a newline', 'a\nb'],
+    ['a trailing newline', 'ab\n'],
     ['a non-ASCII letter', 'é'],
     ['repeated', ['one', 'two']],
     ['repeated with the same value', ['one', 'one']],
