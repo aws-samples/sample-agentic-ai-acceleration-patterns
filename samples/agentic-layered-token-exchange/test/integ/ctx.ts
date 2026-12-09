@@ -16,9 +16,9 @@ export type Tenant = 'A' | 'B';
 export interface UserRecord { readonly username: string; readonly password: string }
 export type UsersFile = Record<Tenant, UserRecord[]>;
 
-/** The scope the user holds, by user number: A1 both, A2 billing only, B1 and B2 both (see `setup`). */
+/** The scope the user holds, by user number: A1 both, A2 reports only, B1 and B2 both (see `setup`). */
 export const USER_SCOPES: Record<Tenant, string[][]> = {
-  A: [['tools/reports-read', 'tools/billing-read'], ['tools/billing-read']],
+  A: [['tools/reports-read', 'tools/billing-read'], ['tools/reports-read']],
   B: [['tools/reports-read', 'tools/billing-read'], ['tools/reports-read', 'tools/billing-read']],
 };
 
@@ -228,6 +228,40 @@ export class Ctx {
   public evidence(r: CallResult): string {
     return `HTTP ${r.status} ${brief(r.text, 120)}`;
   }
+}
+
+export interface StreamResult {
+  readonly status: number;
+  readonly firstByteMs: number;
+  readonly totalMs: number;
+  readonly events: Array<{ event: number; atMs: number }>;
+  readonly rest: string;
+}
+
+/** Reads a streamed answer of the demo agent: one JSON object per line. */
+export async function readStream(url: string, headers: Record<string, string>, body: string, timeoutMs: number): Promise<StreamResult> {
+  const started = Date.now();
+  const response = await fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(timeoutMs) });
+  const reader = response.body?.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let firstByteMs = -1;
+  for (;;) {
+    const chunk = await reader?.read();
+    if (chunk === undefined || chunk.done) break;
+    if (firstByteMs < 0) firstByteMs = Date.now() - started;
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  const events: Array<{ event: number; atMs: number }> = [];
+  const rest: string[] = [];
+  for (const line of text.split('\n')) {
+    if (line === '') continue;
+    try {
+      const parsed = JSON.parse(line) as { event?: number; atMs?: number };
+      if (typeof parsed.event === 'number') events.push(parsed as { event: number; atMs: number }); else rest.push(line);
+    } catch { rest.push(line); }
+  }
+  return { status: response.status, firstByteMs, totalMs: Date.now() - started, events, rest: rest.join(' ').slice(0, 200) };
 }
 
 export const CALL_REPORTS = JSON.stringify({ calls: [{ tool: 'reports_read', arguments: {} }] });

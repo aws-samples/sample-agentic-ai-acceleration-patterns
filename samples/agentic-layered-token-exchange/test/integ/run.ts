@@ -26,8 +26,8 @@ import {
 } from './steps-core';
 import { removeStep19Policies, step19DirectCall } from './steps-direct';
 import {
-  step14Audit, step15Cache, step17InterceptorFailure, step18Secrets, step20Spoofed, step22CrossUserReuse, step24Throttle, step26Paths,
-  step27Conversation,
+  step14Audit, step15Cache, step17InterceptorFailure, step18Secrets, step20Spoofed, step21SameSession, step22CrossUserReuse, step23Stream,
+  step24Throttle, step26Paths, step27Conversation,
 } from './steps-more';
 import { DEMO_TENANT_IDS, DEMO_TOOL_SCOPES } from '../../src/demo-stack';
 
@@ -98,8 +98,12 @@ async function scenario(): Promise<number> {
     ['2', () => step2Deploy(c)], ['3', () => step3SignIn(c)], ['4', () => step4Happy(c)], ['5', () => step5TokenShape(c)],
     ['6', () => step6UserTokenStaysOut(c)], ['7', () => step7ScopeNarrowing(c)], ['8', () => step8AudienceFixed(c)], ['9', () => step9ReplayForgery(c)],
     ['10', () => step10Missing(c)], ['11', () => step11DelegationOnly(c)], ['12', () => step12TenantAndScope(c)], ['16', () => step16TokenKinds(c)],
+    ['13', async () => {
+      c.rec.step('13');
+      c.rec.skip('x-agent-token is absent at the tool (header strip)', 'not built: the demo tool and the demo agent report no header list; the strip is the tool interceptor\'s unit test (U-3) and step 18 finds no x-agent-token in any log');
+    }],
     ['17', () => step17InterceptorFailure(c)], ['19', () => step19DirectCall(c)], ['20', () => step20Spoofed(c, started)],
-    ['22', () => step22CrossUserReuse(c)], ['15', () => step15Cache(c)], ['26', () => step26Paths(c, started)], ['27', () => step27Conversation(c)],
+    ['21', () => step21SameSession(c)], ['22', () => step22CrossUserReuse(c)], ['23', () => step23Stream(c)], ['15', () => step15Cache(c)], ['26', () => step26Paths(c, started)], ['27', () => step27Conversation(c)],
     ['14', () => step14Audit(c, started)], ['18', () => step18Secrets(c, started)],
     // Last: step 24 exhausts the exchange rate and the pool stays throttled for a while.
     ['24', () => step24Throttle(c)],

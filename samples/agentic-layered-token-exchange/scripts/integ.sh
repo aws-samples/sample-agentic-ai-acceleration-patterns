@@ -110,6 +110,13 @@ phase_precheck() {
     say "producer ${PRODUCER_STACK}: not deployed, the run deploys a tagged one"
     echo deploy >"$INTEG_DIR/producer-mode"
   fi
+  if [[ "$(cat "$INTEG_DIR/producer-mode")" != deploy ]]; then
+    # The resource server identifiers `tools` and `agent` are fixed per pool: another deployment on this pool would collide with the demo stack.
+    local pool held
+    pool="$(aws ssm get-parameter --name /application-plane/shared/identity/userPoolId --query Parameter.Value --output text)"
+    held="$(aws cognito-idp list-resource-servers --user-pool-id "$pool" --max-results 20 --query "ResourceServers[?Identifier=='tools' || Identifier=='agent'].Identifier" --output text)"
+    [[ -z "$held" ]] || fail "the pool already holds the resource server(s) ${held}: another deployment of the sample is on it (stack LteE2E, LteCheckU2 or an earlier run); wait for it or remove it first"
+  fi
   docker info >/dev/null 2>&1 || fail "docker is not running: the arm64 images are built on this host"
   say "gateways in the account: $(aws bedrock-agentcore-control list-gateways --query 'length(items)' --output text), Runtimes: $(aws bedrock-agentcore-control list-agent-runtimes --query 'length(agentRuntimes)' --output text)"
   mark precheck

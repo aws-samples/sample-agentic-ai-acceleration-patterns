@@ -54,7 +54,7 @@ export async function step3SignIn(c: Ctx): Promise<void> {
   for (const t of ['A', 'B'] as Tenant[]) {
     for (const n of [1, 2] as const) {
       const claims = decodeJwt(c.userToken(t, n));
-      const wanted = n === 1 || t === 'B' ? [REPORTS, BILLING] : [BILLING];
+      const wanted = n === 1 || t === 'B' ? [REPORTS, BILLING] : [REPORTS];
       const held = scopesOf(claims).filter((s) => s.startsWith('tools/'));
       c.rec.expect(`user ${t}${n} holds exactly its tool scopes`, wanted.every((s) => held.includes(s)) && held.length === wanted.length, `scopes ${held.join(',')}`);
       c.rec.expect(`user ${t}${n} has one tenant_id`, claims.tenant_id === c.tenantId(t), `tenant_id ${typeof claims.tenant_id}`);
@@ -203,8 +203,8 @@ export async function step12TenantAndScope(c: Ctx): Promise<void> {
   c.rec.control('tenant A reads its own report', own.status === 200 && hasData(own.text, 'A'), c.evidence(own));
   const other = await c.agentCall('/analyst/invocations', a, { body: JSON.stringify({ calls: [{ tool: 'reports_read', arguments: { tenant: c.tenantId('B') } }] }) });
   c.rec.deny('tenant A\'s token asking for tenant B\'s report gets none of B\'s data', !hasData(other.text, 'B'), c.evidence(other));
-  const noScope = await c.honest(c.userToken('A', 2), 'analyst', ['reports_read']);
-  c.rec.deny('a user without the reports scope is refused at the agent gateway: exchange refused', noScope.status >= 400 && noScope.text.includes('exchange refused'), c.evidence(noScope));
+  const noScope = await c.honest(c.userToken('A', 2), 'auditor', ['billing_read']);
+  c.rec.deny('a user without the billing scope is refused at the agent gateway: exchange refused', noScope.status >= 400 && noScope.text.includes('exchange refused'), c.evidence(noScope));
   const undeclared = await c.agentCall('/other/invocations', a);
   c.rec.deny('an undeclared agent in the path is refused: agent not declared', undeclared.status >= 400 && undeclared.text.includes('agent not declared'), c.evidence(undeclared));
 }

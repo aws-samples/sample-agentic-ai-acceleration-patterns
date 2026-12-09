@@ -9,7 +9,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { assumeRole, awsAs, awsJson, awsTry, logLines, sleep, tokenRequest } from './aws';
-import { CALL_REPORTS, Ctx, hasData } from './ctx';
+import { CALL_REPORTS, Ctx, hasData, readStream } from './ctx';
 import { gatewayId, runtimeLogGroup } from './handles';
 import { brief, decodeJwt, scanText } from './lib';
 import { deriveSessionId } from '../../src/shared/session';
@@ -272,6 +272,47 @@ export async function step20Spoofed(c: Ctx, sinceMs: number): Promise<void> {
   c.rec.deny('the agent never sees a client X-Amz-* header', ![...names].some((n) => n.startsWith('x-amz-') && !n.startsWith('x-amzn-bedrock-agentcore-runtime-')), 'checked the list');
   const tokens = lines.map((l) => [l.userToken, l.agentToken] as Array<{ count: number; jwtShape: boolean }>);
   c.rec.expect('each token header arrived once and JWT-shaped', tokens.length > 0 && tokens.every(([u, a]) => u.count === 1 && u.jwtShape && a.count === 1 && a.jwtShape), `${tokens.length} lines`);
+}
+
+// -- step 21 ---------------------------------------------------------------
+
+export async function step21SameSession(c: Ctx): Promise<void> {
+  c.rec.step('21');
+  const report = JSON.stringify({ calls: [], report: 'session' });
+  const sessionOf = async (token: string, conversation: string): Promise<{ id: string; calls: number } | undefined> => {
+    const r = await c.agentCall('/analyst/invocations', token, { body: report, headers: { 'X-Conversation-Id': conversation } });
+    try { return (JSON.parse(r.text) as { session?: { id: string; calls: number } }).session; } catch { return undefined; }
+  };
+  const conv = `c21-${c.h.runId}`;
+  const a1 = c.userToken('A', 1);
+  const first = [await sessionOf(a1, conv), await sessionOf(a1, conv), await sessionOf(a1, conv)];
+  c.rec.control('three calls of one user and conversation answer', first.every((s) => s !== undefined), `${first.filter((s) => s !== undefined).length} of 3 answered with a session report`);
+  c.rec.expect('the per-session id is the same and the counter is 1, 2, 3', first.every((s) => s?.id === first[0]?.id) && first.map((s) => s?.calls).join() === '1,2,3', `counters ${first.map((s) => s?.calls).join(',')}`);
+  const others: Array<[string, { id: string; calls: number } | undefined]> = [
+    ['a second user of the same tenant with the same conversation id', await sessionOf(c.userToken('A', 2), conv)],
+    ['a user of tenant B with the same conversation id', await sessionOf(c.userToken('B', 1), conv)],
+    ['the same user with another conversation id', await sessionOf(a1, `${conv}-other`)],
+  ];
+  for (const [name, s] of others) {
+    c.rec.deny(`${name} gets a new session id and counter 1`, s !== undefined && s.calls === 1 && s.id !== first[0]?.id, `counter ${s?.calls}`);
+  }
+}
+
+// -- step 23 ---------------------------------------------------------------
+
+export async function step23Stream(c: Ctx): Promise<void> {
+  c.rec.step('23');
+  const user = c.userToken('A');
+  const headers = { 'Authorization': `Bearer ${user}`, 'Content-Type': 'application/json', 'X-Conversation-Id': `c23-${c.h.runId}` };
+  const url = `${c.h.demo.agentGatewayUrl}/analyst/invocations`;
+  const short = await readStream(url, headers, JSON.stringify({ stream: { events: 2, intervalMs: 200 } }), 60_000);
+  c.rec.control('a short call through the same path works', short.status === 200 && short.events.length === 2, `HTTP ${short.status}, ${short.events.length} events ${short.rest}`);
+  const long = await readStream(url, { ...headers, 'X-Conversation-Id': `c23-${c.h.runId}-long` }, JSON.stringify({ stream: { events: 30, intervalMs: 5000 } }), 240_000);
+  const gaps = long.events.slice(1).map((e, i) => e.atMs - long.events[i].atMs);
+  c.rec.expect('the 150 s stream answers 200', long.status === 200, `HTTP ${long.status} ${long.rest}`);
+  c.rec.expect('the first byte arrives within a few seconds', long.firstByteMs >= 0 && long.firstByteMs < 15_000, `first byte after ${long.firstByteMs} ms`);
+  c.rec.expect('30 events arrive on schedule', long.events.length === 30 && gaps.every((g) => g > 3_000 && g < 8_000), `${long.events.length} events, gaps ${Math.min(...gaps)} to ${Math.max(...gaps)} ms`);
+  c.rec.expect('the stream ends cleanly near 147 s', long.totalMs > 140_000 && long.totalMs < 160_000, `ended after ${Math.round(long.totalMs / 1000)} s`);
 }
 
 // -- step 22 ---------------------------------------------------------------
