@@ -198,7 +198,7 @@ Each record uses this template:
 ```markdown
 # ADR-NNNN: <Title in imperative form, e.g. "Use one shared CodeBuild project">
 
-- Status: Proposed | Accepted | Deprecated | Superseded by ADR-NNNN
+- Status: Proposed | Accepted | Rejected | Deprecated | Superseded by ADR-NNNN
 - Date: YYYY-MM-DD
 - Amends: ADR-NNNN, ...
 - Amended by: ADR-NNNN, ...
