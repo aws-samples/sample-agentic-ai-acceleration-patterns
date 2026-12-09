@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT-0
 - Deciders: Dave Roberts (SA)
 
 ## Context
-An exchanged token holds scopes for one audience, a registered resource server. In a chain of exchanges, only the first, from the user's token, can choose the audience. An exchange of an exchanged token can keep or reduce scopes inside its audience and cannot change the audience: asking for another audience fails with "Requested scopes are not permitted for this subject token", and omitting `Scopes` fails with "Scope is not valid for the resource". The agent ingress exchanges first and the tool ingress exchanges second, so the tool ingress cannot give each tool its own audience.
+An exchanged token holds scopes for one audience, a registered resource server. In a chain of exchanges, only the first, from the user's token, can choose the audience. An exchange of an exchanged token can keep or reduce scopes inside its audience and cannot change the audience: asking for another audience fails with "Requested scopes are not permitted for this subject token". The omitted-`Scopes` behaviour is stated once, in the specification §6.3. The agent ingress exchanges first and the tool ingress exchanges second, so the tool ingress cannot give each tool its own audience.
 
 Decision drivers: the tool ingress must narrow without going back to the user's token (P-1); a tool must still refuse another tool's token.
 

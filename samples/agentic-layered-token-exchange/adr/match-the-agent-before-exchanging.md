@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT-0
 ## Context
 An exchanged token names the agent it was issued to in `act.client_id`. Cognito does not bind the token to that actor. Any client that holds the token and has the delegation flag can exchange it with a different actor token, and the new token then names the second agent in `act` with `sub` and `tenant_id` kept. In a replay test, a second agent exchanged a token issued to the first and Cognito issued it. The `may_act` claim is neither written nor checked by Cognito, so it does not help.
 
-The agent's token travels in the `x-agent-token` header. The gateway's authorizer validates `Authorization` only, so the header is unverified when it reaches the interceptor. On a cache miss Cognito validates the token as the actor, so a forged one fails. On a cache hit there is no Cognito call, so a forged token with the right `client_id` would pass a comparison of claims alone.
+The agent's token travels in the `x-agent-token` header. The agent receives it from the agent-ingress interceptor in a custom header, never from its own secret (ADR [pass-the-exchanged-token-and-the-agent-token-in-custom-headers](./pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md)), and presents it to the tool gateway. The gateway's authorizer validates `Authorization` only, so the header is unverified when it reaches the interceptor. On a cache miss Cognito validates the token as the actor, so a forged one fails. On a cache hit there is no Cognito call, so a forged token with the right `client_id` would pass a comparison of claims alone.
 
 ## Options considered
 ### Option 1: Trust Cognito

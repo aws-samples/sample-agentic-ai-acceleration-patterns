@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # Exchange at the agent ingress in an API Gateway Lambda
 
-- Status: Proposed
+- Status: Rejected
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 
@@ -26,6 +26,8 @@ Pros: no code. Cons: `act` names the gateway's client, not the agent (see [run-t
 Cons: the agent would hold the user's token, which P-1 forbids.
 
 ## Decision
+Rejected on 2026-12-09: the agent's door is an AgentCore Gateway with a request interceptor, which keeps the one-component-holds-the-secrets property of Option 1 and also closes the direct path to the Runtime and binds each session to its user (see [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)). The text below is the decision as proposed.
+
 Option 1 for the demo agent, Proposed until the owner confirms it before U-2. The ingress Lambda's role reads the agent-ingress secret and the agent client secrets by name and nothing else in Secrets Manager, and an alarm fires on a secret read by any other principal. Agent clients issue tokens valid for 5 minutes, the shortest Cognito allows, and the ingress caches an agent's token until one minute before it expires. The README says the agent holds its own bearer credential next to the hop-1 token.
 
 ## Consequences
