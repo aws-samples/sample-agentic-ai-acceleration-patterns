@@ -120,6 +120,18 @@ Q-14 are closed, Q-1, Q-4, Q-8, Q-15 and Q-16 carry the owner's answers of that
 date (open-questions). Q-6, Q-7, Q-9 and Q-13 are taken as recommended unless
 the owner says otherwise before the unit named in open-questions.
 
+Sub-step 3 ran on 2026-12-09 (us-west-2): one deploy of the full construct
+(stack `LteCheckU2`, test app `test/check/u2.app.ts`, scripts in
+`scripts/check/`) on the producer's pool, with the check's own login domain
+(version 2), scope, tenant and user, all removed afterwards; the pool's
+description, clients, resource servers, domain and user count were the same
+before and after. Deploy 253 s (the Runtime about 3 minutes), two interceptor
+updates 52 s each, destroy 249 s. Results in spec §5.1. Carried from sub-step
+2 and still true: a second Runtime endpoint is refused too; statement C is
+untested until step 19; the WebSocket and command-shell actions are checked at
+the policy level only. The shell stack of sub-steps 1 and 2 keeps the
+header-echo placeholder image; the sample's own Runtimes use the demo agent.
+
 The U-3 smoke deploy and the checkpoint S-4 run after the U-2 and U-3 merge, on
 one deploy with U-3b: S-4 (30 calls, exchanges counted at both gateways) needs
 the agent interceptor, the tool interceptor and a demo caller together, and the

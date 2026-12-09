@@ -72,14 +72,15 @@ function forwarded(out: Awaited<ReturnType<ReturnType<typeof setup>['intercept']
 function refused(out: Awaited<ReturnType<ReturnType<typeof setup>['intercept']>>) {
   if (!('transformedGatewayResponse' in out.http)) throw new Error('forwarded');
   const r = out.http.transformedGatewayResponse;
-  return { status: r.statusCode, reason: (JSON.parse(r.body) as { error: string }).error, raw: JSON.stringify(out) };
+  const text = Buffer.from(r.body, 'base64').toString('utf8');
+  return { status: r.statusCode, reason: (JSON.parse(text) as { error: string }).error, raw: `${JSON.stringify(out)} ${text}` };
 }
 
 describe('the forwarded request', () => {
-  test('carries the two tokens, the derived session id and user id, and the matched path', async () => {
+  test('carries the two tokens, the derived session id and user id, the body, and no path (the gateway keeps the matched one)', async () => {
     const { intercept } = setup();
     const out = forwarded(await intercept(event()));
-    expect(out.path).toBe('/analyst/invocations');
+    expect(Object.keys(out).sort()).toEqual(['body', 'headers']);
     expect(out.body).toBe('e30=');
     expect(out.headers[USER_TOKEN_HEADER]).toBe(HOP1);
     expect(out.headers[AGENT_TOKEN_HEADER]).toBe(AGENT_TOKEN);
@@ -100,9 +101,11 @@ describe('the forwarded request', () => {
     });
   });
 
-  test('the outgoing path comes from the matched name, for each declared agent', async () => {
-    const { intercept } = setup();
-    expect(forwarded(await intercept(event({ path: '/reader/invocations' }))).path).toBe('/reader/invocations');
+  test('the agent, its client and its scopes come from the matched name, for each declared agent', async () => {
+    const { intercept, exchange } = setup();
+    const out = forwarded(await intercept(event({ path: '/reader/invocations' })));
+    expect(out.headers[SESSION_ID_HEADER]).toBe(deriveSessionId('tenant-a', 'user-1', 'agentclient2', 'default'));
+    expect(exchange).toHaveBeenCalledWith(expect.objectContaining({ scopes: ['tools/reports.read'] }));
   });
 
   test('holds only content-type, accept and the four headers it sets', async () => {

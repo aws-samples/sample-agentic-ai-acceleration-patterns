@@ -35,7 +35,9 @@ describe('the Lambda entry point', () => {
     Object.assign(process.env, env);
     sm.on(GetSecretValueCommand).resolves({ SecretString: '{"client_id":"a","client_secret":"b"}' });
     const out = await handler({ http: { gatewayRequest: { path: '/analyst/invocations', headers: {}, body: '' } } }, { awsRequestId: 'r1' });
-    expect(JSON.stringify(out)).toContain('invalid token');
+    const response = (out.http as { transformedGatewayResponse: { statusCode: number; body: string } }).transformedGatewayResponse;
+    expect(response.statusCode).toBe(403);
+    expect(Buffer.from(response.body, 'base64').toString('utf8')).toBe('{"error":"invalid token"}');
     expect(sm.calls()).toHaveLength(0);
   });
 });

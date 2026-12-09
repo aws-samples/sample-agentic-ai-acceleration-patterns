@@ -91,7 +91,6 @@ export type InterceptorOutput =
     readonly interceptorOutputVersion: '1.0';
     readonly http: {
       readonly transformedGatewayRequest: {
-        readonly path: string;
         readonly headers: Readonly<Record<string, string>>;
         readonly body?: string;
       };
@@ -245,7 +244,12 @@ export function createInterceptor(deps: InterceptorDeps): (event: InterceptorEve
       deps.audit({ hop: 'agent-ingress', decision: 'exchanged', ...known, jti_out: jtiOf(hop1), requestId });
       return {
         interceptorOutputVersion: '1.0',
-        http: { transformedGatewayRequest: { path: `/${agent.name}/invocations`, headers: out, body: request.body } },
+        // No `path`: the gateway refused an output that sets one ("Received
+        // invalid response from interceptor", U-2 sub-step 3 deployed check,
+        // 2026-12-09). The gateway keeps the client's path, which step (2)
+        // matched exactly against `/<declared agent>/invocations`, so no other
+        // path reaches the Runtime.
+        http: { transformedGatewayRequest: { headers: out, body: request.body } },
       };
     } catch (error) {
       const reason: IngressRefusal = error instanceof Refusal ? error.reason : 'upstream failure';
@@ -263,7 +267,10 @@ function refusal(reason: IngressRefusal): InterceptorOutput {
       transformedGatewayResponse: {
         statusCode: REFUSAL_STATUS[reason],
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ error: reason }),
+        // The gateway takes the body base64-encoded, as it sends the request
+        // body (deployed check, 2026-12-09: a plain JSON body was refused with
+        // "invalid base64-encoded transformedGatewayResponse body").
+        body: Buffer.from(JSON.stringify({ error: reason }), 'utf8').toString('base64'),
       },
     },
   };
