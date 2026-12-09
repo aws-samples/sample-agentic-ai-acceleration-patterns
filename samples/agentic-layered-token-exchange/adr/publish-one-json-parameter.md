@@ -15,4 +15,4 @@ Parameter Store allows three writes per second per account, and test stacks that
 The demo stack publishes one parameter, `/application-plane/shared/token-exchange/layered`, holding the document in specification §6.4. The construct writes nothing. The integration test's stack publishes nothing; the integ app reads the construct's read-only properties for the values the test needs.
 
 ## Consequences
-A consumer parses one document and checks its `version`. A new field is added under the same `version` only when optional.
+A consumer parses one document and checks its `version`. A new field is added under the same `version` only when optional. A CDK test asserts the construct writes no parameter and the demo stack writes exactly one; integration step 25 checks none is left after teardown.

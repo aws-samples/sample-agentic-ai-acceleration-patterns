@@ -15,4 +15,4 @@ A per-tenant CloudWatch custom metric multiplies by tenants. Three metrics (exch
 Per-tenant EMF metrics are off by default (`perTenantMetrics`), and the construct warns about the cost at synth when they are on. With them off, the same figures are top-level fields of the structured audit lines, and a Contributor Insights rule keyed on `tenant` gives the top tenants by exchanges and by refusals at a rate per rule and matched event, not per tenant.
 
 ## Consequences
-A deployment with few tenants turns the metrics on; one with many keeps the rules. Both read the verified `tenant` field only.
+A deployment with few tenants turns the metrics on; one with many keeps the rules. Both read the verified `tenant` field only. A CDK test asserts no per-tenant metric resource exists with the prop off and that the synth warning appears with it on.

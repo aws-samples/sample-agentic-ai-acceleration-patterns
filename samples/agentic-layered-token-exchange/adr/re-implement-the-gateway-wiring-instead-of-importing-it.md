@@ -13,6 +13,8 @@ SPDX-License-Identifier: MIT-0
 
 Reading its source shows the exports are built around that sample's own design. `ToolsGateway` takes the ingress's OIDC issuer, the ingress role ARN that the interceptor requires as `act.sub`, and a KMS key that signs tenant contexts; its interceptor verifies a signed transaction token; its `ToolTarget` writes Cedar policies against an entitlement store. None of these exists here, where Cognito is the issuer, `act` names an agent client, and grants are scopes.
 
+Decision drivers: no dependency on a design this sample deliberately differs from; no code in the sample that has no use here; the log group ownership and drain pattern must still be followed (a gateway and an API write logs late).
+
 ## Options considered
 ### Option 1: Import `ToolsGateway`, `ToolTarget` and the log drain
 Pros: less code. Cons: the props would need the signing key, the ingress role and the policy engine, which this design does not have; the sample would depend on a design it deliberately differs from, and a change there would break this one.
@@ -25,4 +27,4 @@ A gateway with a custom JWT authorizer, one REQUEST interceptor and one target p
 Option 3. The sample declares no dependency on `agentic-runtime-isolation`, shares no code with it, and follows its log-group ownership and drain pattern by description. The README says how the two differ: that sample mints its own signed token from an entitlement store, and this one uses Cognito as the issuer with `act` per hop and grants in scopes.
 
 ## Consequences
-A fix to the drain pattern in one sample is applied to the other by hand. Revisit if the repository extracts the drain into a shared package.
+A fix to the drain pattern in one sample is applied to the other by hand. The decision is held in place by the sample's `.projenrc.ts` (it declares no dependency on `agentic-runtime-isolation`, checked in the U-6 review) and by integration step 25 (the leftover check finds no orphaned log group after destroy). Revisit if the repository extracts the drain into a shared package.

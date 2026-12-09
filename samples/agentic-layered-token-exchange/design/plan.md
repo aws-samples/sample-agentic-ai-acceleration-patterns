@@ -6,7 +6,9 @@ SPDX-License-Identifier: MIT-0
 
 What is drawn, and how the build is split. Written before the code; the units
 are the build order. This file, `open-questions.md` and
-`integration-test.outline.md` are removed or converted in U-6.
+`integration-test.outline.md` are removed or converted in U-6. The terms agent
+gateway, tool gateway, agent interceptor and tool interceptor are defined in
+specification §1.1.
 
 ## 1. Diagrams
 
@@ -26,18 +28,18 @@ Request path, one row, left to right:
 |---|---|---|
 | Tenant user | client | (none; caller) |
 | Agent gateway | AgentCore Gateway | Door for agents |
-| Agent-ingress interceptor | Lambda | Exchange at the agent boundary, derive the session |
+| Agent interceptor | Lambda | Exchange at the agent boundary, derive the session |
 | Agent | AgentCore Runtime | Holds a hop-1 token and its actor token for one call |
 | Tool gateway | AgentCore Gateway | Gateway entry for tools |
-| Tool-ingress interceptor | Lambda | Match the agent, exchange per tool |
+| Tool interceptor | Lambda | Match the agent, exchange per tool |
 | Tool | API Gateway HTTP API, Lambda | Tool-side checks |
 
 Arrow labels, one to three words, in path order: `user token` (user to agent
-gateway), `user token` (gateway to its interceptor, drawn as a short two-way
-link to a box under the gateway), `hop-1, agent token` (gateway to the agent,
-the link labelled `IAM only`), `hop-1, agent token` (agent to tool gateway),
-`one-scope token` (tool gateway to tool). The tool gateway's own interceptor
-link is drawn like the agent gateway's. The agent-ingress interceptor's
+gateway), `user token` (agent gateway to its interceptor, drawn as a short
+two-way link to a box under the gateway), `hop-1, agent token` (agent gateway
+to the agent, the link labelled `IAM only`), `hop-1, agent token` (agent to tool
+gateway), `one-scope token` (tool gateway to tool). The tool gateway's own
+interceptor link is drawn like the agent gateway's. The agent interceptor's
 rewritten request carries the hop-1 token, the agent token, a session id and a
 user id; the label names the two tokens only.
 
@@ -66,7 +68,7 @@ Architecture Icons, group frames for the account and the Region.
 | Lane | Icons |
 |---|---|
 | Caller (left, outside) | tenant user |
-| Account and Region frame | AgentCore Gateway (agent door), Lambda (agent-ingress interceptor), AgentCore Runtime (agent), AgentCore Gateway (tools), Lambda (tool-ingress interceptor), API Gateway HTTP API, Lambda (tools) |
+| Account and Region frame | AgentCore Gateway (agent gateway), Lambda (agent interceptor), AgentCore Runtime (agent), AgentCore Gateway (tool gateway), Lambda (tool interceptor), API Gateway HTTP API, Lambda (tools) |
 | Identity (below, consumed) | Cognito user pool with the pre token generation Lambda; frame labelled `consumed from tenant-identity` |
 | Shared (below) | Secrets Manager, CloudWatch Logs, Systems Manager Parameter Store (one parameter) |
 
@@ -83,32 +85,36 @@ not used (the diagram has no per-tenant components).
 
 ## 2. Build plan
 
-Units run in order U-0 to U-6; U-2 and U-3 run in parallel after U-1b, each in
-its own git worktree and branch off the sample branch, merged back one after
-the other. Each unit is one gated stage: code, unit tests, `npx projen build`
-clean, a short summary. U-2 and U-3 each also finish with a smoke deploy and
-destroy of their own mini stack, timed; the times go into the integration
-outline and `architecture.md`. The smoke deploys run on the real producer
-deployment in the chosen Region (open-questions Q-1), not on a stand-in pool,
-because the stand-in of the first two spikes tested Cognito behaviour with the
-trigger code and not the producer's deploy path. Two parallel smoke deploys
-use two pools, because the resource server identifiers `tools` and `agent` are
-fixed per pool.
+Units run in order U-0, U-1, U-1b, then U-2 and U-3 in parallel, then U-3b,
+U-4, U-5, U-6. U-2 and U-3 each run in their own git worktree and branch off
+the sample branch, merged back one after the other. Each unit is one gated
+stage: code, unit tests, `npx projen build` clean, a short summary. U-2 and U-3
+each also finish with a smoke deploy and destroy of their own mini stack, timed;
+the times go into the integration outline and `architecture.md`. The smoke
+deploys run on the real producer deployment in the chosen Region
+(open-questions Q-1), not on a stand-in pool, because the stand-in of the first
+two spikes tested Cognito behaviour with the trigger code and not the
+producer's deploy path. Two parallel smoke deploys use two pools, because the
+resource server identifiers `tools` and `agent` are fixed per pool.
 
 | Unit | Content | Needs | Done when |
 |---|---|---|---|
-| **U-0 Spikes** (done) | Spikes S-1 and S-2 on a throwaway pool in a non-production account that runs the `tenant-identity` trigger code unchanged (the shared fixture is read only), each a script in `scripts/spikes/` with its answer in the spec's §6.3 table. S-1: the trigger on `TokenGeneration_TokenExchange` writes `tenant_id`, and a scope granted to the user is held by the subject token in an exchange. S-2: what a `shared-pool` deployment needs added for the exchange (managed login domain version 2, resource server, clients), and removing it leaves the pool as found. S-3 (the audience of a re-exchange) is answered by the hop test the design rests on and is rechecked by integration step 8, so it is no spike. S-4 is a checkpoint inside U-3. S-5 and S-6 (2026-12-08 and 2026-12-09, SDK-created, not through CDK) tested the agent door: a gateway with a Runtime target and a request interceptor, then IAM outbound auth with a gateway-only resource policy and per-user sessions. Their answers are in spec §6.3 and the ADRs. | a test account | S-1 yes, S-2, S-5 and S-6 answered; the demo and the integration test run on a pool of their own (ADR [consume-a-pool-and-add-the-exchange-resources-to-it](../adr/consume-a-pool-and-add-the-exchange-resources-to-it.md)) |
-| **U-1 Scaffold, seams and identity wiring** (done, commits 9bbc8da and df9f47a) | projen project, the Smithy model for `InvokeAgent` with the `StandardOperationVerb` validator (standard §4.2), construct `LayeredTokenExchange` props and validation, the two resource servers, four client kinds, secrets, the seams (one file per sub-construct under `src/agent-ingress/` and `src/tool-gateway/`, typed props and outputs, stub bodies), the shared helpers `src/shared/types.ts`, `exchange-client.ts`, `audit.ts` and the shared token verifier `src/shared/verify-token.ts` with its tests. Built for the API Gateway ingress; section 2.1 lists what changes. | U-0 | build clean (as committed) |
-| **U-1b Rework of U-1** | The files in section 2.1, nothing else. | U-1, spec | build clean; synth fails with the named prop for each invalid input; `ingressThrottle` is gone from props, validation and tests; the new helpers have unit tests |
-| **U-2 Agent gateway, agent-ingress interceptor and demo agent** | `src/agent-ingress/` only. **CDK risk first.** Nothing has been deployed through CDK or CloudFormation: S-5 and S-6 used the SDK. The resource types exist in the pinned CDK version (L1 classes for the gateway, the gateway target, the Runtime, the Runtime endpoint and the resource policy), and the CloudFormation reference lists the needed properties, but no template has been deployed. The known trap is a circular reference: the gateway role's trust names the gateway ARN, the Runtime's resource policy names the gateway role, and the gateway needs the role to exist. The first task of U-2 is a timed smoke deploy of the shell alone (role, gateway with the authorizer, one Runtime with a placeholder image, resource policy, one target), solving the circle in one template (open-questions Q-11); the two ways to try are an account condition plus a fixed gateway-name pattern in the trust, and a second pass that tightens the trust to the exact ARN. The same smoke checks the interceptor's input and output property names (`inputConfiguration`), the arm64 image build step in CDK, the target-name rule (Q-10), plain header names (Q-9), and `StopRuntimeSession`, `GetAgentCard` and the endpoint policy against the deny policy (Q-12). Then: the agent gateway, the agent-ingress interceptor (R-14, R-16: verify, kind, tenant, agent, agent-token cache, exchange, header rewrite, audit line), the Runtime per agent with the resource policy, header allowlist and gateway role (R-8, R-15), the demo agent container (linux/arm64, COPY-only build), roles. The interceptor event is the `http` shape. | U-1b; open-questions Q-1 (Region) and Q-11 | unit tests for each status in specification §5.1 with a mocked Cognito client: an exchanged token at the agent door (`already exchanged`), a token from a client outside `signInClientIds`, an undeclared agent, a client-sent session id, user id and token headers (all dropped), the same names in other letter case, a missing tenant claim, an expired token, the session id derivation for fixed inputs, an agent token with less than the cutoff left (a fresh one is requested); smoke deploy and destroy timed, with the time of the Runtime create and the 5 minutes until it is gone |
-| **U-3 Tool gateway, interceptor and tools** | `src/tool-gateway/` only: AgentCore Gateway with the JWT authorizer, one target per tool with the target fallback client as its outbound credential, the tool-ingress interceptor (per-method handling, agent-token verification, tool map, agent match, cache, exchange, header strip, audit line, JSON-RPC refusals; its Lambda permission allows the tool gateway only), tool Lambdas behind the HTTP API with the JWT authorizer and the tool-side checks (client, `act`, tenant, exactly one scope). Checkpoint S-4 with the sample's own interceptors: 30 calls with and without the caches, exchanges counted per call (agent ingress plus tool ingress), and the token endpoint's rate | U-1b | unit tests for every refusal reason, for cache hit, miss and eviction, for a forged agent token with a warm cache, for an expired agent token with a warm cache, for a valid agent token of an undeclared client (the fallback client's token, a sign-in token) in `x-agent-token`, for a hop-1 token sent straight to a tool, and for a hop-2 token, a sign-in token and an agent token presented at the tool gateway (all refused at its authorizer); S-4 answered and recorded in the integration outline; smoke deploy and destroy timed |
-| **U-4 Audit and observability** | Contributor Insights rules, optional per-tenant EMF, the saved Logs Insights join query, log retention and the log group ownership with a drain at delete (the audit helper exists from U-1), the alarm on `GetSecretValue` by any principal other than the two interceptor roles (threat T-19) and the runbook rows for it, a cost alarm | U-2, U-3 | unit test: no token string in any captured line; the query text validated against sample lines; the alarm and the runbook rows exist in the template and in `docs` |
-| **U-5 Demo stack, scripts and integration test** | `src/main.ts` demo stack (the managed login domain on the producer's pool, the construct, the one published parameter), `scripts/demo.sh` with cleanup on exit, `test/integ.layered.ts`, the driver wrapper `scripts/integ.sh` in phases (outline, "Driver wrapper") and the steps of the outline | U-2, U-3, U-4 | `npx projen integ` green in one Region, teardown leaves nothing |
-| **U-6 Docs, diagrams and review** | the two diagrams, README from the template (§3 below), `architecture.md` from the implemented state, `integration-test.md` from the outline, root `README.md` and `ARCHITECTURE.md` changes, threat model completed (T-24 and T-27 closed or kept as stated limits), every working-note or forward phrase rewritten as if always so: spec §6.3 and §8, the spec's "checkpoint S-4" and "not measured" wording, the ADR status lines (Proposed to Accepted) and the ADR text that cites open questions or checkpoints, the threat model intro and "To complete", the outline, this plan; `scripts/spikes/` and the spec text that points to it removed; `plan.md`, `open-questions.md` and the outline removed or converted; ProtoShield and ASH run; bar-raiser and spec-fidelity reviews | U-5 | definition of done in standard §9 ticked |
+| **U-0 Spikes** (done) | Spikes S-1 and S-2 on a throwaway pool in a non-production account that runs the `tenant-identity` trigger code unchanged (the shared fixture is read only), each a script in `scripts/spikes/` with its answer in the spec's §6.3 table. S-1: the trigger on `TokenGeneration_TokenExchange` writes `tenant_id`, and a scope granted to the user is held by the subject token in an exchange. S-2: what a `shared-pool` deployment needs added for the exchange (managed login domain version 2, resource server, clients), and removing it leaves the pool as found. S-3 (the audience of a re-exchange) is answered by the hop test the design rests on and is rechecked by integration step 8, so it is no spike. S-4 is a checkpoint inside U-3. S-5 and S-6 (2026-12-08 and 2026-12-09, SDK-created, not through CDK) tested the agent gateway: a gateway with a Runtime target and a request interceptor, then IAM outbound auth with a gateway-only resource policy and per-user sessions. Their answers are in spec §6.3 and the ADRs. | a test account | S-1 yes, S-2, S-5 and S-6 answered; the demo and the integration test run on a pool of their own (ADR [consume-a-pool-and-add-the-exchange-resources-to-it](../adr/consume-a-pool-and-add-the-exchange-resources-to-it.md)) |
+| **U-1 Scaffold, seams and identity wiring** (done, commits 9bbc8da and df9f47a) | projen project, the Smithy model for `InvokeAgent` with the `StandardOperationVerb` validator (standard §4.2), construct `LayeredTokenExchange` props and validation, the two resource servers, four client kinds, secrets, the seams (one file per sub-construct under `src/agent-ingress/` and `src/tool-gateway/`, typed props and outputs, stub bodies), the shared helpers `src/shared/types.ts`, `exchange-client.ts`, `audit.ts` and the shared token verifier `src/shared/verify-token.ts` with its tests. Built for an API Gateway entrance; §2.1 lists what changes. | U-0 | build clean (as committed) |
+| **U-1b Rework of U-1** | The files in §2.1, nothing else. | U-1, spec | build clean; synth fails with the named prop for each invalid input; `ingressThrottle` is gone from props, validation and tests; the new helpers have unit tests |
+| **U-2 Agent gateway, agent interceptor and demo agent** | `src/agent-ingress/` only. **CDK risk first.** Nothing has been deployed through CDK or CloudFormation: S-5 and S-6 used the SDK. The resource types exist in the pinned CDK version (L1 classes for the gateway, the gateway target, the Runtime, the Runtime endpoint and the resource policy), and the CloudFormation reference lists the needed properties, but no template has been deployed. There are two circular references. (a) The gateway role's trust names the gateway ARN, the Runtime's resource policy names the gateway role, and the gateway needs the role to exist. (b) The interceptor's Lambda permission names the gateway (or its role) while the gateway's interceptor configuration names the Lambda ARN; the principal form of that permission is untested. The first task of U-2 is a timed smoke deploy of the shell alone (role, gateway with the authorizer, the interceptor, one Runtime with a placeholder image, resource policy, one target), solving both circles in one template (open-questions Q-11). Ways to try (a): an account condition plus a fixed gateway-name pattern in the trust, then a second pass that tightens the trust to the exact ARN. Ways to try (b): the AgentCore service principal with the gateway as source, then the gateway role as principal. **Second check of that smoke, right after the CDK deploy itself:** force the interceptor to fail and send forged token, session id and user id headers; record what the gateway returns and whether the Runtime is called (threat T-30, Q-14). If the gateway forwards the request, U-2 stops and the owner decides. Third and later checks of the same smoke: the interceptor's input and output property names (`inputConfiguration`), whether the output can set the path and whether a query string or qualifier passes, whether the body needs a client `content-length`, the arm64 image build step in CDK, the target-name rule (Q-10), plain header names (Q-9), the all-actions deny, the endpoint ARN, a non-Admin role, `StopRuntimeSession`, `GetAgentCard`, and that the deny does not lock out CloudFormation or the platform (Q-12). Then: the agent gateway, the agent interceptor (R-14, R-16: verify, client, kind, exact path match, tenant, agent-token cache, exchange, allow-list header rewrite, audit line with `session`), the Runtime per agent with the resource policy, header allowlist and gateway role (R-8, R-15), the demo agent container (linux/arm64, COPY-only build, treats the token headers as opaque), the Runtime role with the platform's own execution permissions listed in the unit, roles. The interceptor event is the `http` shape | U-1b; open-questions Q-1 answered | unit tests for each status and reason in specification §5.1 with a mocked Cognito client: an exchanged token at the agent gateway (`already exchanged`), a token from a client outside `signInClientIds` (`invalid token`), each path variant of R-14 step 2 (case, trailing slash, `..`, percent-encoding, double slash, extra segment, query string, undeclared name), the outgoing path built from the matched name, an outgoing request that holds only `content-type`, `accept` and the headers the interceptor sets (including a client `WorkloadAccessToken`, `Baggage`, `X-Amz-*` name, duplicate-case keys, and `X-Conversation-Id`, all absent), every conversation id rule (64 characters accepted, 65, space, `/`, empty and repeated refused, absent means `default`), the interceptor always sets a user id header, the session id derivation for fixed inputs, a missing and an ambiguous tenant claim, an expired token, an agent token with less than the cutoff left (a fresh one is requested), and that the Runtime role holds no Cognito, Secrets Manager or data permission; smoke deploy and destroy timed, with the time of the Runtime create and the 5 minutes until it is gone |
+| **U-3 Tool gateway, tool interceptor and tools** | `src/tool-gateway/` only: AgentCore Gateway with the JWT authorizer, one target per tool with the target fallback client as its outbound credential, the tool interceptor (per-method handling, hop-1 and agent-token verification with the shared verifier, tool map, agent match, cache, exchange, header strip, audit line, JSON-RPC refusals; its Lambda permission names the tool gateway, principal form per Q-11), tool Lambdas behind the HTTP API with the JWT authorizer and the tool-side checks (client, `act`, tenant, exactly one scope). Checkpoint S-4 with the sample's own interceptors: 30 calls with and without the caches, exchanges counted per call (agent gateway plus tool gateway), and the token endpoint's rate | U-1b; the Lambda permission form from the first U-2 smoke (Q-11) | unit tests for every refusal reason, for cache hit, miss and eviction, for a forged agent token with a warm cache, for an expired agent token with a warm cache, for a forged hop-1 token (no valid signature), for a valid agent token of an undeclared client (the fallback client's token, a sign-in token) in `x-agent-token`, for a hop-1 token sent straight to a tool, and for a hop-2 token, a sign-in token and an agent token presented at the tool gateway (all refused at its authorizer); S-4 answered and recorded in the integration outline; smoke deploy and destroy timed |
+| **U-3b End-to-end smoke** | After U-2 and U-3 are merged: one deploy of both gateways, both interceptors, one Runtime and one tool on the real producer deployment, then one honest call from a user token through the agent gateway, the Runtime and the tool gateway to the tool, with the two token headers, the token expiry across both doors, header sizes and the Runtime role calling the tool gateway. Timed deploy and destroy. Nothing else is added | U-2, U-3 | one call returns the tool's data; the claims at the tool match integration step 5; header sizes and the Runtime role's call to the tool gateway work; times recorded |
+| **U-4 Audit, observability and operations** | Contributor Insights rules, optional per-tenant EMF, the saved Logs Insights join query, log retention and the log group ownership with a drain at delete (the audit helper exists from U-1). Operations: `docs/runbook.md` with named rows: a Runtime stuck in or slow to leave the deleting state; throttled exchanges; interceptor errors; a client secret that must be rotated (the interceptors cache agent tokens in memory and read secrets per start, so the row names how the execution environments are restarted, and the Cognito side is fixed after checking what Cognito offers for rotating a client secret in place); a session that must be stopped (the all-actions deny blocks every principal but the gateway role, operators included, so the row names the break-glass change to the resource policy, settled in U-2, Q-12); session capacity; and the cost alarm. Alarms: interceptor errors and duration (Lambda metrics); gateway 4xx and 5xx (if the gateways publish them, else a metric filter on the interceptor logs); exchange throttling (a metric filter on the `throttled` audit lines); secret reads by any principal other than the two interceptor roles (an EventBridge rule on the CloudTrail `GetSecretValue` events for the sample's secrets; that management events reach EventBridge in the test account without a trail is *untested*, and if they do not the alarm is a Known limitation); a cost alarm | U-2, U-3b | unit test: no token string in any captured line; the query text validated against sample lines; every alarm above exists in the template, or its gap is a written Known limitation; `docs/runbook.md` has every named row and one row was followed once from a clean shell |
+| **U-5 Demo stack, scripts and integration test** | `src/main.ts` demo stack (the managed login domain on the producer's pool, the construct, the one published parameter), `scripts/demo.sh` with cleanup on exit, `scripts/CONVENTIONS.md`, `test/integ.layered.ts` with the two test-only Runtimes of steps 6 and 22 (deployed only by the integ app), the driver wrapper `scripts/integ.sh` in phases (outline, "Driver wrapper") and the steps of the outline | U-3b, U-4; open-questions Q-8 and Q-16 answered | `npx projen integ` green in one Region, teardown leaves nothing |
+| **U-6 Docs, diagrams and review** | the two diagrams, README from the template (§3 below), `architecture.md` from the implemented state, `integration-test.md` from the outline, `docs/runbook.md` finished, root `README.md` and `ARCHITECTURE.md` changes, threat model completed (the untested marks closed or kept as stated limits), every working-note or forward phrase rewritten as if always so: spec §6.3 and §8, the spec's "checkpoint S-4" and "not measured" wording, the ADR status lines (Proposed to Accepted) and the ADR text that cites open questions or checkpoints, the threat model intro and "To complete", the outline, this plan; `scripts/spikes/` and the spec text that points to it removed; `plan.md`, `open-questions.md` and the outline removed or converted; ProtoShield and ASH run; bar-raiser and spec-fidelity reviews | U-5; open-questions Q-5 answered | definition of done in standard §9 ticked, including the runbook, the alarms and the cost alarm |
 
-Open-questions Q-1 (Region) and Q-11 (the circle) are answered before U-2
-starts, Q-5 before U-6. Q-3, Q-6, Q-7, Q-9 and Q-10 are taken as recommended
-unless the owner says otherwise before the named unit.
+Gates. Open-questions Q-1 is answered before U-2 starts, Q-4 and Q-15 before
+U-3, Q-8 and Q-16 before U-5, Q-5 before U-6. Q-11, Q-12 and Q-14 are decided
+by the first U-2 smoke deploy; the owner is asked only if that smoke needs a
+second pass, a fallback, or finds that the gateway forwards a request when its
+interceptor fails. Q-6, Q-7, Q-9, Q-10 and Q-13 are taken as recommended unless
+the owner says otherwise before the unit named in open-questions.
 
 ### 2.1 What the committed U-1 code must change (U-1b)
 
@@ -120,27 +126,32 @@ by this change; the files below are the work of U-1b.
 `test/shared/verify-token.test.ts`: RS256 only, key by `kid` from the pool's
 key set with one rate-limited refresh, fail closed when the key fetch fails,
 `iss`, `token_use`, `exp` and `nbf` with bounded skew. It checks nothing about
-client, audience, `act` or tenant. The agent-ingress interceptor (U-2) and the
-tool-ingress interceptor (U-3) import it; its header comment names "the
-agent-ingress authorizer (U-2)", which becomes "interceptor".
+client, audience, `act` or tenant. Both interceptors import it; its header
+comment names "the agent-ingress authorizer (U-2)", which becomes "the agent
+interceptor".
+
+Code names. These change: the output `agentIngressUrl` becomes
+`agentGatewayUrl`; the refusal reasons listed below; the Smithy route. These
+stay: the class `AgentIngress` and the folder `src/agent-ingress/`, the outputs
+`agentIngressClientId` and `toolIngressClientId`, the audit hop values
+`agent-ingress` and `tool-ingress`, `model/agent-ingress.smithy` and the service
+name in it.
 
 | File | Change |
 |---|---|
-| `src/props.ts` | remove `IngressThrottle`, `LayeredTokenExchangeProps.ingressThrottle`, `ResolvedConfig.ingressThrottle` and `DEFAULT_INGRESS_THROTTLE`; reword the `signInClientIds` and `accessTokenValidity` comments (the gateway's `allowedClients`; a call is bounded by the agent token's life); reword the `tokenCacheCutoffSeconds` comment (it also gates handing on a cached agent token) |
-| `src/validation.ts` | remove the `ingressThrottle` block; add a check that an agent name is a valid target name once Q-10 is answered |
+| `src/props.ts` | remove `IngressThrottle`, `LayeredTokenExchangeProps.ingressThrottle`, `ResolvedConfig.ingressThrottle` and `DEFAULT_INGRESS_THROTTLE`; reword the `signInClientIds` and `accessTokenValidity` comments (the gateway's `allowedClients` and the interceptor's client check; a call is bounded by the agent token's life); reword the `tokenCacheCutoffSeconds` comment (it also gates handing on a cached agent token) |
+| `src/validation.ts` | remove the `ingressThrottle` block; add an agent-name check that matches the gateway's target-name rule once Q-10 is answered (the current pattern allows a trailing hyphen) |
 | `src/index.ts` | stop exporting `IngressThrottle` |
-| `src/layered-token-exchange.ts` | rename the output `agentIngressUrl` to `agentGatewayUrl`; reword the class comment; the wiring order stays (identity, tool side, agent side) but the agent side now yields a gateway URL and a Runtime per agent; pass the tool gateway URL to the demo agent as an environment value |
-| `src/agent-ingress/agent-ingress.ts` | replace the stub comment and the props: the sub-constructs become an agent gateway, the agent-ingress interceptor and the demo agents (new files `agent-gateway.ts`, `agent-interceptor.ts`, `demo-agent.ts`, and the container source folder `agent-runtime/`); the public members become `url` (gateway), `auditLogGroupNames` and the Runtime ARNs the tests need |
-| `src/shared/types.ts` | add the header names (the two custom token headers, the session id and user id headers, `X-Conversation-Id`) as constants; replace the `INGRESS_REFUSALS` entries that were the authorizer's (`not a sign-in token`) with `already exchanged`, and keep the others; reword the file comment that names "the agent ingress" as a component |
-| `src/shared/session.ts` (new) | the pure session id and user id derivation (R-16) with unit tests, shared by the interceptor and the integration test |
-| `src/shared/exchange-client.ts` | no change in substance; reword the comment that says the agent ingress and the interceptor use the exchange |
-| `src/shared/audit.ts`, `src/shared/verify-token.ts` | no change in substance (comment only, as above) |
-| `src/identity/exchange-identity.ts` | no change in substance; the agent-ingress and agent clients are read by the interceptor now, which only the grants in U-2 reflect. Reword the comments that say "agent ingress" where they mean the Lambda |
+| `src/layered-token-exchange.ts` | rename the output `agentIngressUrl` to `agentGatewayUrl`; reword the class comment; the wiring order stays (identity, tool side, agent side) but the agent side yields a gateway URL and a Runtime per agent; pass the tool gateway URL to the demo agent as an environment value |
+| `src/agent-ingress/agent-ingress.ts` | replace the stub comment and the props: the sub-constructs are an agent gateway, the agent interceptor and the demo agents (new files `agent-gateway.ts`, `agent-interceptor.ts`, `demo-agent.ts`, and the container source folder `agent-runtime/`); the public members are `url` (the gateway), `auditLogGroupNames` and the Runtime ARNs the tests need |
+| `src/shared/types.ts` | add the header-name constants (the two custom token headers, the session id and user id headers, `X-Conversation-Id`) and the conversation id pattern; change `INGRESS_REFUSALS` to the table in spec §5.1: remove `not a sign-in token`, `scope not held` and `unknown tool`, add `invalid token`, `already exchanged` and `invalid conversation id`, keep `agent not declared`, `tenant claim missing`, `tenant claim ambiguous`, `exchange refused`, `throttled` and `upstream failure`; add `session` to `AuditLine` and `AUDIT_KEYS`; reword the file comment that names "the agent ingress" as a component |
+| `src/shared/session.ts` (new) | the pure session id and user id derivation (R-16) and the conversation id check, with unit tests, shared by the interceptor and the integration test |
+| `src/shared/exchange-client.ts`, `audit.ts`, `verify-token.ts`, `src/identity/exchange-identity.ts` | comment-only changes: reword the lines that say the agent ingress or the interceptor, and "the agent ingress authorizer" in `verify-token.ts` |
 | `src/stub.ts`, `src/tool-gateway/*.ts`, `src/main.ts` | unchanged |
-| `model/agent-ingress.smithy`, `model/__global.smithy` | the operation `InvokeAgent` is `POST /{agent}/invocations`; remove the API Gateway traits (`@authorizers`, `@authorizer`, `@integration`, `@requestValidator`, `@httpApiKeyAuth`) and their Lambda authorizer wording; the errors keep their codes; reword the stage-throttle wording on `TooManyRequestsError`; the 401 comment changes from the Lambda authorizer to the gateway's own answer. The generated `src/smithy/` output is regenerated, not edited |
+| `model/agent-ingress.smithy`, `model/__global.smithy` | the operation `InvokeAgent` is `POST /{agent}/invocations`; add an `@httpHeader("X-Conversation-Id")` member (pattern `^[A-Za-z0-9_-]{1,64}$`) to the input; remove the API Gateway traits (`@authorizers`, `@authorizer`, `@integration`, `@requestValidator`, `@httpApiKeyAuth`) and their Lambda authorizer wording; the errors keep their codes; reword the stage-throttle wording on `TooManyRequestsError`; the 401 comment changes from the Lambda authorizer to the gateway's own answer. The generated `src/smithy/` output is regenerated, not edited |
 | `test/validation.test.ts` | remove the two `ingressThrottle` cases (lines 44 and 45) |
 | `test/layered-token-exchange.cdk.test.ts` | rename the `agentIngressUrl` expectation; the five-client and five-secret counts stay; the stub log-group count stays until U-2 and U-3 replace the stubs |
-| `.projenrc.ts` | the package description says "agent ingress, tool gateway" and stays true; the comment above the Lambda client dependency says the agent ingress invokes the demo agent: remove `@aws-sdk/client-lambda` if U-2 does not need it, and say whether the Runtime image build adds a dependency (decided in U-2) |
+| `.projenrc.ts` | the package description says "agent ingress, tool gateway" and stays true as a code description; the comment above the Lambda client dependency says the agent ingress invokes the demo agent: remove `@aws-sdk/client-lambda` if U-2 does not need it, and say whether the Runtime image build adds a dependency (decided in U-2) |
 | `README.md` | unchanged (a placeholder) |
 
 ## 3. README plan
@@ -152,17 +163,19 @@ The README follows the template. Content that is specific to this sample:
   behind its own ingress; this sample uses Cognito as the issuer, carries the
   agent in `act` per hop, and keeps grants in Cognito scopes. A deployment
   whose grants do not fit scopes uses the other design. The two share no code.
-- **What the cache does.** The tool-ingress cache helps only repeated calls to
-  one tool inside one agent call, because every call gets a new hop-1 token;
-  the agent-ingress interceptor caches the agent's token across calls.
-- **Known limitations:** one audience (spec §2.4); no door-level rate limit;
-  the deny policy covers the two invoke actions only, so `StopRuntimeSession`
-  and `GetAgentCard` are open until tested (threat T-27); a session lasts at
-  most 8 hours and 15 minutes idle.
+- **What the cache does.** The tool interceptor's cache helps only repeated
+  calls to one tool inside one agent call, because every call gets a new hop-1
+  token; the agent interceptor caches the agent's token across calls.
+- **Known limitations:** one audience (spec §2.4); no rate limit at the agent
+  gateway; session flooding by one user; a user token with seconds left; an
+  agent that returns its tokens; the failure mode of the agent gateway's
+  interceptor; the untested items of spec §8; a session lasts at most 8 hours
+  and 15 minutes idle by default.
 - **Hardening checklist:** keep the list of impersonation clients short,
   restrict the interceptor roles to their secrets by name and alarm on secret
-  reads, a per-tenant limit at the door, the agent token is a bearer, no header
-  logging on either gateway.
+  reads, a per-tenant limit and a per-user session cap at the agent gateway,
+  the agent token is a bearer, no header logging on either gateway, a real agent
+  must not trust or return the two token headers, a response scrub.
 - **Cost:** the Cognito request price with its date.
 - **Prerequisites:** a `tenant-identity` `shared-pool` deployment of the
   sample's own in a Region that supports AgentCore Gateway with interceptors,
@@ -174,9 +187,8 @@ Unit tests per unit as listed. The integration test is
 `design/integration-test.outline.md`. Deploy and destroy times are design
 inputs: a stack that takes 30 minutes to deploy or cannot be destroyed cleanly
 is a finding, not a footnote, so every smoke deploy and the full run record
-them next to the functional result. Measured so
-far, SDK-created and not through CDK (spikes S-5 and S-6, 2026-12-08 and
-2026-12-09):
+them next to the functional result. Measured so far, SDK-created and not
+through CDK (spikes S-5 and S-6, 2026-12-08 and 2026-12-09):
 
 | Item | Measured |
 |---|---|
@@ -201,6 +213,7 @@ peer review is named before the pull request opens.
 `README.md`: Samples table row, section, Contents entry. `ARCHITECTURE.md`:
 concept map entry (the identity and tools layers), parameter namespace
 `/application-plane/shared/token-exchange/*`, and the samples it consumes
-(`tenant-identity`). `docs/sample-standard.md` §2.2 and the ADR index rules: a
-record may be named for its title without a number and cited by link, as in
-this sample. Title everywhere contains "agentic".
+(`tenant-identity`). `docs/sample-standard.md` §2.2: a record may be named for
+its title without a number and cited by link, as in this sample, and the status
+list gains `Rejected` (the sample's rejected record uses it). Title everywhere
+contains "agentic".

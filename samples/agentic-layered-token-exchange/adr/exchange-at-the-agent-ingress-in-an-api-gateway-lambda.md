@@ -5,13 +5,13 @@ SPDX-License-Identifier: MIT-0
 # Exchange at the agent ingress in an API Gateway Lambda
 
 - Status: Rejected
-- Date: 2026-12-08
+- Date: 2026-12-09
 - Deciders: Dave Roberts (SA)
 
 ## Context
 The first exchange must happen where the user's token enters the agent platform and before the agent runs. The component that does it holds the user's token for the length of the call and the exchanging client's secret. Cognito's `GetDerivedToken` API and the token endpoint both serve the exchange; every component of this sample calls the token endpoint. An actor token for the agent comes from a client-credentials grant on the agent's own client. The actor token is a plain bearer token with no proof of possession.
 
-Who holds each agent's client secret decides who can speak as that agent: whoever holds it can make a token that names the agent. This is the owner's open decision before unit U-2 (open question Q-2); the choice below is Proposed and is what the demo agent uses.
+Who holds each agent's client secret decides who can speak as that agent: whoever holds it can make a token that names the agent. The question is answered in the agent interceptor's favour (open-questions Q-2, closed).
 
 Decision drivers: the user's token must stay at the ingress (P-1); a token must not be accepted at an entrance it was not made for (P-9); the number of components that can speak as an agent should be small.
 
@@ -26,9 +26,7 @@ Pros: no code. Cons: `act` names the gateway's client, not the agent (see [run-t
 Cons: the agent would hold the user's token, which P-1 forbids.
 
 ## Decision
-Rejected on 2026-12-09: the agent's door is an AgentCore Gateway with a request interceptor, which keeps the one-component-holds-the-secrets property of Option 1 and also closes the direct path to the Runtime and binds each session to its user (see [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)). The text below is the decision as proposed.
-
-Option 1 for the demo agent, Proposed until the owner confirms it before U-2. The ingress Lambda's role reads the agent-ingress secret and the agent client secrets by name and nothing else in Secrets Manager, and an alarm fires on a secret read by any other principal. Agent clients issue tokens valid for 5 minutes, the shortest Cognito allows, and the ingress caches an agent's token until one minute before it expires. The README says the agent holds its own bearer credential next to the hop-1 token.
+Rejected on 2026-12-09: the agent's door is an AgentCore Gateway with a request interceptor, which keeps the one-component-holds-the-secrets property of Option 1 and also closes the direct path to the Runtime and binds each session to its user (see [put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor](./put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md)). The agent gateway's interceptor takes over the secret-holding role that Option 1 gave the ingress Lambda: it reads the agent-ingress secret and the agent client secrets by name and nothing else in Secrets Manager, with an alarm on a read by any other principal.
 
 ## Consequences
-The ingress is the one component that can make a token that names any declared agent, so it is security-critical: it takes the agent name from the path and from the declared map only, refuses an undeclared agent, and logs every exchange. An agent that must hold its own identity (an agent runtime with its own workload identity) needs Option 2. Revisit when the demo agent is replaced by a runtime that has its own credentials, or if the owner answers Q-2 differently.
+The component that makes tokens for every declared agent is security-critical whatever hosts it, and the replacing record carries that consequence. An agent that must hold its own identity (an agent runtime with its own workload identity) would need Option 2. This record is not revisited unless the agent gateway is dropped.

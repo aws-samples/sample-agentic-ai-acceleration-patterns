@@ -18,10 +18,10 @@ Decision drivers: the agent must not hold the user's full token (P-1); a tool mu
 Pros: no exchange, no extra component. Cons: the agent and every tool hold every scope the user holds; a tool cannot tell user from agent; a leaked tool log or memory exposes the full token.
 
 ### Option 2: The agent exchanges the token for itself
-Pros: one exchange, no ingress logic. Cons: the agent must first hold the user's full token, so the exposure in Option 1 exists inside the agent.
+Pros: one exchange, no gateway logic. Cons: the agent must first hold the user's full token, so the exposure in Option 1 exists inside the agent.
 
 ### Option 3: Exchange at each boundary the token crosses
-The agent ingress swaps the user's token for a token with the agent's tool scopes; the tool ingress swaps that for a one-scope token. Pros: each component holds the least it needs; each exchange names the agent in `act` and keeps the tenant. Cons: two exchanges on a tool call (one per boundary) against Cognito's rate limit; the ingress and the interceptor hold client secrets.
+The agent gateway swaps the user's token for a token with the agent's tool scopes; the tool gateway swaps that for a one-scope token. Pros: each component holds the least it needs; each exchange names the agent in `act` and keeps the tenant. Cons: two exchanges on a tool call (one per boundary) against Cognito's rate limit; the two interceptors hold client secrets.
 
 ### Option 4: A token-minting service of the vendor's own
 Pros: free choice of claims and audiences, no Cognito rate limit. Cons: a signing key and an issuer to run. This is the design `agentic-runtime-isolation` keeps (its ADR-0051), and it fits grants that do not fit in Cognito scopes.
@@ -30,4 +30,4 @@ Pros: free choice of claims and audiences, no Cognito rate limit. Cons: a signin
 Option 3. It is the only option with Cognito as the issuer in which no component holds more than it needs. Option 4 stays the answer for deployments whose grants live in an entitlement store, and the specification says so under "What this sample is NOT".
 
 ## Consequences
-Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate (ADR [cache-exchanged-tokens-per-user-agent-and-scope](./cache-exchanged-tokens-per-user-agent-and-scope.md)); client secrets to protect (the two exchanging clients and the agents); the feature plan and the managed login domain become requirements of the consumed pool. Revisit if Cognito lets an exchange change the audience (ADR [share-one-audience-and-give-each-tool-a-scope](./share-one-audience-and-give-each-tool-a-scope.md)) or raises the exchange limit.
+Easier: one trust anchor (the pool), `act` and the tenant on every token, a tool that can refuse by scope. Harder: the exchange rate limit shapes the tool-call rate (ADR [cache-exchanged-tokens-per-user-agent-and-scope](./cache-exchanged-tokens-per-user-agent-and-scope.md)); client secrets to protect (the two exchanging clients and the agents); the feature plan and the managed login domain become requirements of the consumed pool. Integration steps 5, 6 and 7 hold the decision in place (the claims at the tool, the user's token absent at the agent, one scope per call). Revisit if Cognito lets an exchange change the audience (ADR [share-one-audience-and-give-each-tool-a-scope](./share-one-audience-and-give-each-tool-a-scope.md)) or raises the exchange limit.
