@@ -8,4 +8,5 @@ export type {
   LayeredTokenExchangeProps,
   ToolDeclaration,
 } from './props';
+export { DemoToolFunction } from './tool-gateway/demo-tool-function';
 export { PropsValidationError } from './validation';
