@@ -139,4 +139,9 @@ if (fs.existsSync('package-lock.json')) {
   }
 }
 
+// Dev-only transitive fix: cross-spawn 7.0.6 (from eslint and jest) has critical
+// and high CVEs in its Windows command handling. 7.1.2 is the patched 7.x line,
+// so the override keeps the major version. Scan 1796821948363157317 on 2026-12-09.
+project.package.addField('overrides', { 'cross-spawn': '^7.1.2' });
+
 project.synth();

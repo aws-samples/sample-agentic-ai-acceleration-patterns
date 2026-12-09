@@ -2,7 +2,7 @@
 <!-- SPDX-License-Identifier: MIT-0 -->
 # ADR-0009: Let each meter set its aggregate period
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Deciders: Dave Roberts (SA)
 - Amends: [0003-recount-each-hour-from-the-raw-store](0003-recount-each-hour-from-the-raw-store.md)
