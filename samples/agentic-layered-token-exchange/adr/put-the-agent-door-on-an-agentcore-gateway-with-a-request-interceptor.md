@@ -16,7 +16,7 @@ The agent runs on AgentCore Runtime, which has its own session and user model an
 
 Two spikes ran the design on the AWS SDK. S-5 (2026-12-08) showed a gateway with a Runtime target and a REQUEST interceptor doing the first exchange, with streams of 150 s and 573 s uncut. S-6 (2026-12-09) showed IAM outbound auth, the session and user id handling and the direct-call denial.
 
-Decision drivers: the user's token must stay at the door (P-1); a token must not be accepted at an entrance it was not made for (P-9); the caller must not pick the session (P-10); the Runtime must be meant to be reachable only through the door, by a resource policy that is tested against one Admin role and a bearer token (P-11); fewer components to run and a smaller code path to review.
+Decision drivers: the user's token must stay at the door (P-1); a token must not be accepted at an entrance it was not made for (P-9); the caller must not pick the session (P-10); the Runtime's data plane must be meant to be closed to every principal except the door, by a resource policy that is tested against one Admin role and a bearer token and that leaves the control plane to identity policies (P-11, T-34); fewer components to run and a smaller code path to review.
 
 ## Options considered
 ### Option 1: A custom ingress on API Gateway and Lambda

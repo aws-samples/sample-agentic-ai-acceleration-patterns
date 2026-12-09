@@ -135,7 +135,7 @@ receiver refuses a token with no tenant claim or more than one.
 **P-4. Every issued token names the agent that holds it.** Both exchanging
 clients are delegation-only, so Cognito refuses an exchange with no actor token
 and every issued token carries `act`. The tool interceptor additionally
-verifies the agent's token and checks that the agent presenting the token is the
+verifies both tokens and checks that the agent presenting the token is the
 agent the token was issued to, because Cognito does not (ADR
 [match-the-agent-before-exchanging](../adr/match-the-agent-before-exchanging.md)).
 
@@ -190,12 +190,17 @@ id from the verified tenant and user, and forwards no value the client sent
 under the platform's header names (ADR
 [derive-the-runtime-session-and-user-id-in-the-interceptor](../adr/derive-the-runtime-session-and-user-id-in-the-interceptor.md)).
 
-**P-11. The agent's Runtime is meant to be reachable only through the agent
-gateway.** The Runtime uses IAM inbound auth and a resource policy (R-15) that
-allows the gateway's role to invoke and denies every data-plane action to every
-other principal, so a caller that holds a valid token cannot skip the exchange.
-The policy is tested against one Admin role and a bearer token; the rest of its
-shape is untested until the first U-2 smoke deploy (ADR
+**P-11. The agent's Runtime data plane is meant to be closed to every
+principal except the agent gateway.** The Runtime uses IAM inbound auth and a
+resource policy (R-15) that allows the gateway's role to invoke and denies every
+data-plane action to every other principal, so a caller that holds a valid token
+cannot skip the exchange. The resource policy closes the data plane. Any
+principal whose identity policy lets it write or delete the Runtime's resource
+policy, or update the Runtime or its endpoint, can reopen the path or swap the
+image, so that permission is as sensitive as reading the client secrets, and the
+sample does not restrict it (T-34). The policy is tested against one Admin role
+and a bearer token; the rest of its shape is untested until the first U-2 smoke
+deploy (ADR
 [use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy](../adr/use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)).
 
 ### 2.2 Components
@@ -293,8 +298,8 @@ Known limitation in the README.
 | R-12 | **Audit log** | One log group per component, structured JSON, retention set. A saved Logs Insights query joins the lines on `jti`. |
 | R-13 | **Target fallback client** | One per deployment. Client-credentials flow, allowed scope `agent/invoke` only, no exchange flag. The tool gateway presents its token as each target's own credential until the tool interceptor replaces it. The token has no `aud`, no `act` and no tool scope, so a tool refuses it. The agent gateway has no such client: its targets use the gateway role. |
 | R-14 | **Agent interceptor** | Lambda, REQUEST interceptor of the agent gateway (event shape `http`: base64 body, headers under `http.gatewayRequest.headers`, output `http.transformedGatewayRequest` or `http.transformedGatewayResponse`). Reads the agent-ingress secret and every agent's secret by name. Steps, each failing closed with the reason named in §5.1: (1) verify the inbound token with the shared verifier; require `token_use` `access` and a `client_id` in `signInClientIds` (a second check next to the gateway authorizer's `allowedClients`); refuse a token that carries `act` or `aud` (`already exchanged`). (2) Match the request path exactly: the whole path equals `/<name>/invocations` for a declared agent `<name>`, case-sensitive, with no query string, no encoded character, no trailing slash and no extra segment; anything else is refused with `agent not declared`. The agent and its scopes come from the matched name only. (3) Check the tenant claim (one value; no pattern is imposed on it, because every field that goes into the session and user ids is length-prefixed, R-16). (4) Get the agent's token (cache, else client credentials; a cached token is handed on only while at least `tokenCacheCutoffSeconds` remain). (5) Exchange: subject the user's token, actor the agent's token, audience `tools`, the agent's scopes. (6) Build the outgoing request from scratch as an allow-list: forward `content-type` and `accept` from the client and nothing else (a name that appears under two keys that differ only in case is not forwarded); set the hop-1 token in `X-Amzn-Bedrock-AgentCore-Runtime-Custom-User-Token`, the agent's token in `X-Amzn-Bedrock-AgentCore-Runtime-Custom-Agent-Token`, the session id and the user id (R-16). `Authorization`, `X-Conversation-Id` (consumed here), `WorkloadAccessToken`, `Baggage` and every other client header are not forwarded. If the Runtime needs a `content-length`, the interceptor computes it from the decoded body and never copies the client's value; whether it is needed is *untested*. The allow-list as a whole is a configuration no spike ran. The interceptor rewrites the outgoing path to `/<matched name>/invocations` from the matched name, never from the client's string; whether the interceptor's output can set the path, and whether a query string or a qualifier reaches the Runtime when it is left in, are *untested* (plan U-2 smoke). (7) Write one audit line. It never writes a token to a log. Its resource policy should allow invocation by the agent gateway only; the principal form is *untested*. The shared verifier in step 1 is not a second line against a caller that can invoke the function: that caller needs one validly signed user token, which every tenant user holds, and then receives the hop-1 token and the agent's own token in the response, which is the capability of reading the agent secrets. A principal with `lambda:InvokeFunction` on this function is therefore trusted like a principal that can read those secrets (T-19), and an alarm on such invocations needs Lambda data events (a Known limitation, plan U-4). |
-| R-15 | **Runtime resource policy and gateway role** | Per Runtime and per Runtime endpoint, a resource policy of up to three statements. **A, Allow:** the gateway role, the two actions `InvokeAgentRuntime` and `InvokeAgentRuntimeForUser` only. **B, Deny with `NotAction`:** every principal except the gateway role (and except the session operator role when one is set) is denied every `bedrock-agentcore` action that is not on a named list of control-plane actions, the actions needed to read, update and delete the Runtime, its endpoint and its resource policy. So every data-plane action is denied, including ones the platform adds later, and the control plane stays governed by identity policies, which keeps a deploy and a teardown possible. B must deny at least these eight data-plane actions: `InvokeAgentRuntime`, `InvokeAgentRuntimeForUser`, `InvokeAgentRuntimeCommand`, `InvokeAgentRuntimeWithWebSocketStream`, `InvokeAgentRuntimeCommandShell`, `StopRuntimeSession`, `GetAgentCard` and `GetRuntimeProtectedResourceMetadata` (the AgentCore quotas page, read 2026-12-09, lists all of these except `InvokeAgentRuntimeForUser` as the seven data-plane APIs; `InvokeAgentRuntimeForUser` is the IAM action behind the user id header; whether each is callable from the SDK in use is checked in step 19). The command and shell actions run a command inside a session's microVM, which holds a user's two tokens while a call is in flight. **C, Deny, only when the construct prop `sessionOperatorRole` is set** (optional, default unset): that role is denied every `bedrock-agentcore` action that is not `StopRuntimeSession` or on the control-plane list, so it can stop a session and can never invoke. The runbook's stop-a-session row uses that role; the break-glass is to set the prop and deploy, never to add a principal by hand to the invoke path. The policy names no deployment role by ARN. The exact control-plane action names are read from the Service Authorization Reference in U-2 and recorded with the date. Tested in S-6: the allow and an explicit deny of `InvokeAgentRuntime` and `InvokeAgentRuntimeForUser` on the Runtime, against one Admin role. *Untested* until the first U-2 smoke deploy shows them: statements B and C as written, the endpoint ARN, a non-Admin role, each of the eight actions refused, and that a deploy, an update and a teardown still work under B. If B locks something out, the fallback is a plain deny of the eight named actions plus each further action a test shows open, and the owner is told (open-questions Q-12). The gateway role's identity policy grants the same two actions on the Runtime ARN and `/*` (the endpoint), and invoke on the agent interceptor; `InvokeAgentRuntimeForUser` must be in both the identity policy and the resource policy, otherwise the user id header is refused. The role's trust names the AgentCore service principal with `aws:SourceAccount` and `aws:SourceArn` set to the gateway's ARN. The role exists before the gateway, so a template cannot name the gateway ARN in the trust without a circular reference; plan U-2 solves it (S-6 set the account condition first and the ARN after). |
-| R-16 | **Session id and user id** | Derived by R-14 from verified values only. Every field that goes into a hash is length-prefixed: a field is written as its length in decimal, a colon, then its value, and the fields are concatenated, so no value can shift a boundary. Session id header `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id`: lower-case hex SHA-256 of the length-prefixed `tenant`, `user sub`, `agent client id` and `conversation id`, 64 characters (the platform needs at least 33, documented on the AgentCore quotas page, read 2026-12-09). Conversation id: the client's `X-Conversation-Id`, which must match `^[A-Za-z0-9_-]{1,64}$`; absent means `default`; any other value, including an empty one or a repeated header, is refused with `invalid conversation id`. It is the last hash field, so the three leading fields keep their meaning. User id header `X-Amzn-Bedrock-AgentCore-Runtime-User-Id`: the lower-case hex SHA-256 digest of the length-prefixed `tenant` and `user sub`, so it has a fixed length and character set and carries no tenant or user value into platform logs. S-6 tested a plain string (`<tenant>_<sub>`) as the user id; the digest form, and the platform's limits on the header's length and characters, are *untested* until the U-2 smoke. The client sets neither, and the interceptor always sets a user id: a session created with no user id stays unpinned (S-6). The platform consumes the user id header; the agent never sees it. One user can open as many sessions as it has unique conversation ids; that is a Known limitation (§8), and the per-account session quotas are in §8. |
+| R-15 | **Runtime resource policy and gateway role** | Per Runtime and per Runtime endpoint, a resource policy of up to three statements. **A, Allow:** the gateway role, the two actions `InvokeAgentRuntime` and `InvokeAgentRuntimeForUser` only. **B, Deny with `NotAction`:** skeleton: `Effect` Deny, `Principal` `*`, `NotAction` the control-plane list, `Resource` the Runtime ARN and the endpoint ARN, `Condition` `StringNotEquals` on `aws:PrincipalArn` with the gateway role's ARN (and the operator role's ARN when one is set) as the values; `NotPrincipal` is not used. So every principal except the gateway role (and except the session operator role when one is set) is denied every `bedrock-agentcore` action that is not on a named list of control-plane actions. Inclusion rule for the list: read, list, update and delete of the Runtime and of its endpoint, and read, write and delete of the resource policy, and nothing else; no action that a deploy, an update or a teardown needs is left off. The list itself is *untested* until U-2 reads the Service Authorization Reference. So every data-plane action is denied, including ones the platform adds later, and the control plane stays governed by identity policies, which keeps a deploy and a teardown possible. B must deny at least these eight data-plane actions: `InvokeAgentRuntime`, `InvokeAgentRuntimeForUser`, `InvokeAgentRuntimeCommand`, `InvokeAgentRuntimeWithWebSocketStream`, `InvokeAgentRuntimeCommandShell`, `StopRuntimeSession`, `GetAgentCard` and `GetRuntimeProtectedResourceMetadata` (the AgentCore quotas page, read 2026-12-09, lists all of these except `InvokeAgentRuntimeForUser` as the seven data-plane APIs; `InvokeAgentRuntimeForUser` is the IAM action behind the user id header; whether each is callable from the SDK in use is checked in step 19). The command and shell actions run a command inside a session's microVM, which holds a user's two tokens while a call is in flight. **C, Deny, only when the construct prop `sessionOperatorRole` is set** (optional, default unset): `Effect` Deny, `NotAction` `StopRuntimeSession` plus the control-plane list, `Condition` `StringEquals` on `aws:PrincipalArn` with the operator role's ARN. The resource policy therefore denies the operator every invoke action. The operator's identity policy must grant `StopRuntimeSession` and nothing else on the Runtime; the construct's documentation of the prop says so, because the resource policy cannot narrow what the identity policy grants inside the control-plane list. The runbook's stop-a-session row uses that role; the break-glass is to set the prop and deploy, never to add a principal by hand to the invoke path. The policy names no deployment role by ARN. **Residual:** the resource policy closes the data plane. Any principal whose identity policy lets it write or delete the Runtime's resource policy, or update the Runtime or its endpoint, can reopen the path or swap the image, so that permission is as sensitive as reading the client secrets, and the sample does not restrict it (T-34, README hardening checklist). The exact control-plane action names are read from the Service Authorization Reference in U-2 and recorded with the date. Tested in S-6: the allow and an explicit deny of `InvokeAgentRuntime` and `InvokeAgentRuntimeForUser` on the Runtime, against one Admin role. *Untested* until the first U-2 smoke deploy shows them: statements B and C as written, the endpoint ARN, a non-Admin role, each of the eight actions refused, and that a deploy, an update and a teardown still work under B. If B locks something out, the fallback is a plain deny of the eight named actions plus each further action a test shows open, and the owner is told (open-questions Q-12). The gateway role's identity policy grants the same two actions on the Runtime ARN and `/*` (the endpoint), and invoke on the agent interceptor; `InvokeAgentRuntimeForUser` must be in both the identity policy and the resource policy, otherwise the user id header is refused. The role's trust names the AgentCore service principal with `aws:SourceAccount` and `aws:SourceArn` set to the gateway's ARN. The role exists before the gateway, so a template cannot name the gateway ARN in the trust without a circular reference; plan U-2 solves it (S-6 set the account condition first and the ARN after). |
+| R-16 | **Session id and user id** | Derived by R-14 from verified values only. Every field that goes into a hash is length-prefixed: a field is written as its length in decimal (the length of its UTF-8 encoding in bytes), a colon, then its value, and the fields are concatenated, so no value can shift a boundary. Session id header `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id`: lower-case hex SHA-256 of the length-prefixed `tenant`, `user sub`, `agent client id` and `conversation id`, 64 characters (the platform needs at least 33, documented on the AgentCore quotas page, read 2026-12-09). Conversation id: the client's `X-Conversation-Id`, which must match `^[A-Za-z0-9_-]{1,64}$`; absent means `default`; any other value, including an empty one or a repeated header, is refused with `invalid conversation id`. It is the last hash field, so the three leading fields keep their meaning. User id header `X-Amzn-Bedrock-AgentCore-Runtime-User-Id`: the lower-case hex SHA-256 digest of the length-prefixed `tenant` and `user sub`, so it has a fixed length and character set and carries no tenant or user value into platform logs. S-6 tested a plain string (`<tenant>_<sub>`) as the user id; the digest form, and the platform's limits on the header's length and characters, are *untested* until the U-2 smoke. The client sets neither, and the interceptor always sets a user id: a session created with no user id stays unpinned (S-6). The platform consumes the user id header; the agent never sees it. One user can open as many sessions as it has unique conversation ids; that is a Known limitation (§8), and the per-account session quotas are in §8. |
 
 ### 3.2 Caller and identity model
 
@@ -338,13 +343,12 @@ Who holds which secret:
 | `tokenCache` | no | on | the tool interceptor's cache (P-8) |
 | `tokenCacheCutoffSeconds` | no | 60 | how long before `exp` a cached token is dropped, and the least life a cached agent token must have to be handed on; a test sets a larger value to see an eviction without a long wait |
 | `perTenantMetrics` | no | off | per-tenant CloudWatch metrics (ADR [make-per-tenant-metrics-opt-in](../adr/make-per-tenant-metrics-opt-in.md)) |
-| `sessionOperatorRole` | no | unset | an IAM role that may stop a Runtime session and never invoke (R-15, statement C); the runbook's stop-a-session row uses it. Setting it and deploying is the break-glass; no principal is added by hand to the invoke path |
+| `sessionOperatorRole` | no | unset | an IAM role that the resource policy denies every invoke action (R-15, statement C); the runbook's stop-a-session row uses it. The operator's identity policy must grant `StopRuntimeSession` and nothing else on the Runtime. Setting the prop and deploying is the break-glass; no principal is added by hand to the invoke path |
 
 The Cognito quotas page (read 2026-12-09) lists 50 scopes per app client and 100
 scopes per resource server. The exchanging clients are allowed every declared
-tool scope, so a deployment of more than 50 tools may exceed the per-client
-limit; the synth check of 100 tools (resource server) does not cover it, and the
-effect is *untested* (plan U-1b validation row).
+tool scope, so the synth check refuses more than 50 tools (plan U-1b validation
+row).
 
 The agent clients' validity is not a prop: it is 5 minutes. The construct sets
 no `allowedRequestHeaders` (`metadataConfiguration`) on a target. A deployer
@@ -358,7 +362,9 @@ from that list is *untested*.
 Validation at synth names the prop: a tool scope shared by two tools, an agent
 naming an unknown tool, an empty `tools`, `agents` or `signInClientIds`, a
 `userPool` without a managed login domain, an `accessTokenValidity` outside 5
-minutes to 1 hour, a `tokenCacheCutoffSeconds` not below `accessTokenValidity`.
+minutes to 1 hour, a `tokenCacheCutoffSeconds` not below `accessTokenValidity`,
+and more than 50 tools (the exchanging clients are allowed every tool scope, and
+a Cognito app client holds at most 50 scopes; the message names `tools`).
 
 **Staleness.** A change to a user's rights, scopes or tenant takes effect at
 once for the next call, because the trigger reads the user's attributes at each
@@ -450,14 +456,23 @@ the platform are on the AgentCore quotas page (read 2026-12-09), not tested here
 The thrown-error and timeout variants run on a separate test-only agent gateway
 that only the smoke deploy and the integration test app create: its interceptor
 is a test-only function that throws or sleeps past its timeout, and its target is
-a test-only Runtime. Each is called with forged token, session id and user id
-headers, and the check is whether the Runtime is invoked. The oversized-body
-variant runs against the sample's own agent gateway, because a client can cause
-it without any code path. The agent gateway design sets no body limit of its own.
+a test-only Runtime. The test-only gateway is created by the same sub-construct
+code as the sample's own, with the interceptor as the only input that differs
+(the target is a test-only Runtime built from the same props helper); the same
+holds for the test-only tool gateway of the tool-side variants. Outline step 17
+describes both gateways and compares everything but name, interceptor and
+target; the thrown-error and timeout variants are evidence for the sample's own
+gateway only as far as that comparison passes. Each variant is called with forged
+token, session id and user id headers, and the check is whether the Runtime is
+invoked. The oversized-body variant runs against the sample's own agent gateway,
+because a client can cause it without any code path, and also carries the forged
+headers. The agent gateway design sets no body limit of its own.
 The interceptor receives the body base64-encoded in its event, and a synchronous
 Lambda invocation payload is limited to 6 MB (Lambda quotas page, read
 2026-12-09), while a Runtime accepts payloads up to 100 MB (AgentCore quotas
-page, read 2026-12-09). A body between the two sizes can make the interceptor
+page, read 2026-12-09). The test body is chosen above 6 MB; because the event
+carries the body base64-encoded, a smaller body (about 4.5 MB) may already fail
+(unverified). A body between the two sizes can make the interceptor
 invocation fail for any authenticated user; whether the gateway refuses it
 earlier, and the status that results, are *untested*. If the gateway forwards the
 original request in any variant, plan U-2 stops and the owner decides, knowing
@@ -582,10 +597,10 @@ then names the step that records the observed result, if any.
 | With IAM inbound auth and a resource policy that allowed the gateway role and denied the two invoke actions to other principals, a direct `InvokeAgentRuntime` from an Admin role, with or without a user id, got `AccessDeniedException` (explicit deny), and a direct HTTPS call with a valid exchanged token or the user token as bearer got 403 `Authorization method mismatch`. Statement B of R-15 (the `NotAction` deny), statement C, the endpoint ARN, a non-Admin role and the other six data-plane actions are *untested* | tested for the named cases, S-6 | 19 |
 | The agent received no `Authorization` header when the interceptor dropped the client's; what IAM inbound auth does with one that arrives is *untested*. With the two token headers on the allowlist the agent received both tokens, with the claims of §6.2, and no JWT-shaped value bearing the user client's id. Header names seen by the agent in S-6, which copied every client header: `baggage`, `content-length`, `content-type`, `host`, `workloadaccesstoken`, the two custom headers, the session id header, the platform's workload access token header, `x-amzn-requestid`, `x-amzn-trace-id`. The list under the design's allow-list (`content-type` and `accept` from the client) is recorded by the U-2 smoke and is the reference of step 20 | tested, S-6 | 6, 20 |
 | The client sent its own values under the four AgentCore header names (and a lower-case copy of two); at the agent, three were observed replaced (the two tokens and the session id; a spoofed session id did not pick the microVM). The user id header is not visible to the agent: its overwrite is inferred from pinning (a 200 on a pinned session). Client values under `WorkloadAccessToken`, `Baggage`, `X-Amz-*` and duplicate-case keys, and the unprefixed names, are *untested* | tested for the named names, S-6 | 20 |
-| An interceptor-set session id reaches the Runtime without any target setting. Same user and conversation: same microVM. A second user in the tenant, a user of another tenant, or another conversation id: a new microVM | tested, S-6 | 21 |
+| An interceptor-set session id reaches the Runtime without any target setting. Same user and conversation: same microVM. A second user in the tenant, a user of another tenant, or another conversation id: a new microVM. S-6 used a pipe-joined hash of the fields and a plain-string user id, and copied every client header; the length-prefixed form, the digest user id and the allow-list are *untested* | tested, S-6, in the form just named | 21 |
 | With `allowedRequestHeaders` set to the two token headers only, the gateway replaces the session id on every call; with the session id and user id headers listed too, the derived session id arrives | tested, S-6; the construct sets none | none |
 | On platform version V2 a session is pinned to the user id that created it: the same session with another user id, or none, is refused (`AccessDeniedException` direct; 403 `Access denied.` through the gateway); a session created with no user id stays unpinned | tested, S-6 | 22 |
-| A 150 s stream through a request interceptor with IAM outbound auth is not cut | tested, S-6 | 23 |
+| A 150 s stream through a request interceptor with IAM outbound auth is not cut. S-6 copied every client header; the allow-list is *untested* | tested, S-6, in that form | 23 |
 | A session keeps the container it started with after a Runtime image update | tested, S-6 | none (a note for test authors) |
 | Session limits: idle timeout 15 minutes, maximum session duration 8 hours (both adjustable), at least 33 characters for a session id, active session workloads per account 5,000 in US East (N. Virginia) and US West (Oregon) and 2,500 in other Regions, 25 new sessions per second per account, 1,000 data plane requests per second per account (including `StopRuntimeSession` and `GetAgentCard`), payload up to 100 MB | documented, AgentCore quotas page, read 2026-12-09 | 27 (records the observed result) |
 | A synchronous Lambda invocation payload is limited to 6 MB for the request | documented, Lambda quotas page, read 2026-12-09 | 17 (oversized body) |
@@ -658,7 +673,12 @@ is marked.
   non-Admin role and for the other six data-plane actions of R-15 (command,
   shell, WebSocket stream, `StopRuntimeSession`, `GetAgentCard`, protected
   resource metadata) is *untested*, and is not promised until step 19 shows
-  each refused under statement B.
+  each refused under statement B. The promise covers the data plane only: the
+  resource policy closes the data plane. Any principal whose identity policy
+  lets it write or delete the Runtime's resource policy, or update the Runtime
+  or its endpoint, can reopen the path or swap the image, so that permission is
+  as sensitive as reading the client secrets, and the sample does not restrict
+  it (T-34).
 - A session is reachable only by the user that created it: another user's
   call on that session id is refused (step 22; shown on a test-only Runtime).
 - Every hop writes one audit line; the lines for one call join on `jti` back to
@@ -738,6 +758,13 @@ gateway without an interceptor, and IAM outbound auth.
   body limit of its own, so a client can provoke the failure. If the gateway
   forwards the original request in any variant, plan U-2 stops and the owner
   decides.
+- **Control-plane permissions on the Runtime.** The resource policy closes
+  the data plane. Any principal whose identity policy lets it write or delete
+  the Runtime's resource policy, or update the Runtime or its endpoint, can
+  reopen the path or swap the image, so that permission is as sensitive as
+  reading the client secrets, and the sample does not restrict it (T-34). The
+  README's hardening checklist restricts those actions to the deployment role,
+  and plan U-4 plans an alarm on those events.
 - **Direct invocation of the interceptors.** A principal that can invoke an
   interceptor function can obtain tokens through it (R-14). The sample builds
   no alarm for it, because invocations are Lambda data events; the README's
@@ -753,8 +780,7 @@ gateway without an interceptor, and IAM outbound auth.
   the header allow-list of R-14 as a whole, and whether the Runtime needs a
   `content-length`; the digest form of the user id header and the platform's
   limits on that header's length and characters; the oversized-body behaviour
-  and each interceptor-failure variant; a deployment of more than 50 tools
-  against the 50 scopes per app client; client values under
+  and each interceptor-failure variant; client values under
   `WorkloadAccessToken`, `Baggage`, `X-Amz-*` and duplicate-case keys; a response interceptor; streams over 150 s with IAM
   outbound auth; concurrency and gateway limits; Secrets Manager reads in the
   interceptors; the full signature check inside the interceptor against the
