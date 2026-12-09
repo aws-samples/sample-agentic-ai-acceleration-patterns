@@ -26,7 +26,7 @@ import { log } from '../shared/logger';
 import { METRIC, type Metrics } from '../shared/metrics';
 import { cancellationCodes, chunk, isConditionFailure, mapLimit, withRetry } from '../shared/retry';
 import { iso, MINUTE_MS } from '../shared/time';
-import { type EnrichedUsageEvent, hourEndMs } from '../shared/usage-event';
+import { DEFAULT_PERIOD_MINUTES, type EnrichedUsageEvent, hourEndMs } from '../shared/usage-event';
 
 /** A lease outlives the execution's 25-minute timeout (spec §4.5). */
 export const LEASE_MS = 30 * MINUTE_MS;
@@ -173,15 +173,28 @@ export class Recount {
       const items = await queryAll<UsageRecordItem>(db, {
         TableName: tableName,
         KeyConditionExpression: 'PK = :pk AND begins_with(SK, :h)',
-        ExpressionAttributeValues: { ':pk': keys.usagePk(tenantId, applicationId), ':h': `${hour}#` },
+        // Every period key of the hour starts with the hour key, whatever its length (spec §4.7).
+        ExpressionAttributeValues: { ':pk': keys.usagePk(tenantId, applicationId), ':h': hour },
         ConsistentRead: true,
       });
-      existing.push(...items.map((item) => ({ tenantId, applicationId, meterId: item.meterId, seq: item.seq, quantity: item.quantity })));
+      existing.push(
+        ...items.map((item) => ({
+          tenantId,
+          applicationId,
+          meterId: item.meterId,
+          period: item.period ?? item.hour,
+          seq: item.seq,
+          quantity: item.quantity,
+        })),
+      );
     });
 
-    const fresh: NewRecord[] = recountHour(hour, events, existing, (meterId) => {
+    const fresh: NewRecord[] = recountHour(events, existing, (meterId) => {
       const version = versions.get(meterId);
-      return version === undefined ? undefined : { meterId, version: version.version, rule: version.rule };
+      if (version === undefined) {
+        return undefined;
+      }
+      return { meterId, version: version.version, rule: version.rule, periodMinutes: version.periodMinutes ?? DEFAULT_PERIOD_MINUTES };
     });
     if (fresh.length === 0) {
       return [];
@@ -194,7 +207,7 @@ export class Recount {
     }
     const nowIso = iso(this.now());
     return fresh.map((record) => {
-      const id = recordId(record.tenantId, record.applicationId, record.meterId, hour, record.seq);
+      const id = recordId(record.tenantId, record.applicationId, record.meterId, record.period, record.seq);
       const deliveries: Record<string, DeliveryState> = {};
       for (const sink of sinks) {
         if (sinkTakes(sink, record.meterId)) {
@@ -202,7 +215,7 @@ export class Recount {
         }
       }
       return {
-        ...keys.usage(record.tenantId, record.applicationId, hour, record.meterId, record.seq),
+        ...keys.usage(record.tenantId, record.applicationId, record.period, record.meterId, record.seq),
         recordId: id,
         kind: record.kind,
         tenantId: record.tenantId,
@@ -211,6 +224,8 @@ export class Recount {
         meterVersion: record.meterVersion,
         unit: versions.get(record.meterId)!.unit,
         hour,
+        period: record.period,
+        periodMinutes: record.periodMinutes,
         seq: record.seq,
         revision: 1,
         quantity: record.quantity,

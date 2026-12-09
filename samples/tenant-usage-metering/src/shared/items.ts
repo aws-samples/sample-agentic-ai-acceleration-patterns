@@ -36,6 +36,8 @@ export interface MeterVersionItem extends Audit {
   readonly version: number;
   readonly unit: string;
   readonly rule: SumRule;
+  /** Absent on a version written before periods were configurable: 60. */
+  readonly periodMinutes?: number;
   readonly allowedApplications?: string[];
   readonly effectiveFrom: string;
   readonly status: 'ACTIVE' | 'RETIRED';
@@ -136,7 +138,12 @@ export interface UsageRecordItem {
   readonly meterId: string;
   readonly meterVersion: number;
   readonly unit: string;
+  /** The hour that holds the period. */
   readonly hour: string;
+  /** The period's start (spec §4.7); absent on a record written before periods were configurable: `hour`. */
+  readonly period?: string;
+  /** Absent on such a record: 60. */
+  readonly periodMinutes?: number;
   readonly seq: number;
   readonly revision: number;
   readonly quantity: string;

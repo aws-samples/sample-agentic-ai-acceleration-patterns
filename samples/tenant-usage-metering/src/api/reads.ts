@@ -14,6 +14,7 @@ import { DEFAULT_PAGE_SIZE, decodeToken, encodeToken } from './pagination';
 import { getItem } from '../shared/db';
 import type { HourItem, UsageRecordItem } from '../shared/items';
 import { keys, PENDING, PENDING_HOURS_INDEX } from '../shared/keys';
+import { DEFAULT_PERIOD_MINUTES } from '../shared/usage-event';
 import type { HourSummary, UsageRecord } from '../smithy/metering/typescript-ssdk-codegen/src';
 
 export function recordOut(item: UsageRecordItem): UsageRecord {
@@ -25,6 +26,8 @@ export function recordOut(item: UsageRecordItem): UsageRecord {
     meterId: item.meterId,
     meterVersion: item.meterVersion,
     hour: item.hour,
+    period: item.period ?? item.hour,
+    periodMinutes: item.periodMinutes ?? DEFAULT_PERIOD_MINUTES,
     seq: item.seq,
     revision: item.revision,
     quantity: item.quantity,
@@ -48,7 +51,7 @@ export function hourOut(item: HourItem, generation: number): HourSummary {
 
 /**
  * Records of one tenant and application in an hour range, optionally one
- * meter. The sort key starts with the hour, so the range is a key condition
+ * meter. The sort key starts with the period, which starts with its hour, so the range is a key condition
  * and the meter a filter.
  */
 export async function readUsage(
@@ -64,8 +67,8 @@ export async function readUsage(
       ...(input.meterId !== undefined ? { FilterExpression: 'meterId = :m' } : {}),
       ExpressionAttributeValues: {
         ':pk': keys.usagePk(input.tenantId, input.applicationId),
-        ':from': `${input.from}#`,
-        ':to': `${input.to}#~`,
+        ':from': input.from,
+        ':to': `${input.to}~`,
         ...(input.meterId !== undefined ? { ':m': input.meterId } : {}),
       },
       Limit: input.maxResults ?? DEFAULT_PAGE_SIZE,

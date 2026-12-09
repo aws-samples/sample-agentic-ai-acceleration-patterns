@@ -82,6 +82,15 @@ string JobId
 @pattern("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}$")
 string Hour
 
+/// The start of an aggregate period (spec §4.7): `YYYY-MM-DDTHH` for a
+/// 60-minute period, `YYYY-MM-DDTHH:MM` for a shorter one, UTC.
+@pattern("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}(:[0-9]{2})?$")
+string Period
+
+/// The length of a meter's aggregate period in minutes: 1, 5, 10, 15, 20,
+/// 30 or 60 (spec §4.1, ADR-0009). The function refuses any other value.
+@range(min: 1, max: 60)
+integer PeriodMinutes
 
 /// A quantity in a usage record; an ADJUSTMENT may be negative (spec §4.7).
 /// Up to 24 integer digits: a SUM of 12-digit values over an hour.

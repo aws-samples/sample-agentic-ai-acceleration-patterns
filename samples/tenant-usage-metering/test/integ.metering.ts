@@ -164,6 +164,11 @@ async function main(): Promise<void> {
   check('operator creates a backdated SUM meter', meter.status === 201 && meter.body.meter?.effectiveFrom === meterFrom, meter);
   const dup = await call(operator, 'POST', '/meters', { meterId: 'agent.tokens', unit: 'tokens', rule: 'SUM' });
   check('a second CreateMeter is 409 ALREADY_EXISTS', dup.status === 409 && dup.body.reason === 'ALREADY_EXISTS', dup);
+  check('a meter without periodMinutes counts in 60-minute periods', meter.body.meter?.periodMinutes === 60, meter);
+  const badPeriod = await call(operator, 'POST', '/meters', { meterId: 'agent.badperiod', unit: 'tokens', rule: 'SUM', periodMinutes: 7 });
+  check('a periodMinutes that does not divide an hour is a 400', badPeriod.status === 400, badPeriod);
+  const quickMeter = await call(operator, 'POST', '/meters', { meterId: 'agent.quick', unit: 'tokens', rule: 'SUM', periodMinutes: 15 });
+  check('a 15-minute meter is created with its period', quickMeter.status === 201 && quickMeter.body.meter?.periodMinutes === 15, quickMeter);
   const sink = await call(operator, 'POST', '/sinks', { sinkId: 'export', type: 'S3_EXPORT', enabled: true, endpoint: 'exports/integ' });
   check('operator creates an S3_EXPORT sink', sink.status === 201 && sink.body.sink?.endpoint === 'exports/integ/', sink);
   // An HTTP sink whose endpoint refuses (an unsigned call to this API is a 403), so

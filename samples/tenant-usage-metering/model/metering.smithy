@@ -138,6 +138,9 @@ structure MeterVersion {
     @required
     rule: SumRule
 
+    @required
+    periodMinutes: PeriodMinutes
+
     allowedApplications: ApplicationIdList
 
     @required
@@ -174,6 +177,9 @@ operation CreateMeter {
 
         @required
         rule: SumRule
+
+        /// Defaults to 60.
+        periodMinutes: PeriodMinutes
 
         allowedApplications: ApplicationIdList
 
@@ -228,6 +234,8 @@ operation UpdateMeter {
         unit: MeterUnit
 
         rule: SumRule
+
+        periodMinutes: PeriodMinutes
 
         allowedApplications: ApplicationIdList
     }
@@ -816,8 +824,16 @@ structure UsageRecord {
     @required
     meterVersion: Integer
 
+    /// The hour that holds the period.
     @required
     hour: Hour
+
+    /// The start of the period; equal to `hour` for a 60-minute period.
+    @required
+    period: Period
+
+    @required
+    periodMinutes: PeriodMinutes
 
     @required
     seq: Integer

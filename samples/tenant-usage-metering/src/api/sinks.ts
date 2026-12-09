@@ -37,6 +37,8 @@ export const RECORD_FIELDS: ReadonlySet<string> = new Set([
   'meterVersion',
   'unit',
   'hour',
+  'period',
+  'periodMinutes',
   'seq',
   'quantity',
   'total',
@@ -45,7 +47,7 @@ export const RECORD_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Meter fields a mapping may read (spec §4.1). */
-export const METER_FIELDS: ReadonlySet<string> = new Set(['meterId', 'version', 'unit', 'rule']);
+export const METER_FIELDS: ReadonlySet<string> = new Set(['meterId', 'version', 'unit', 'rule', 'periodMinutes']);
 
 const S3_PREFIX = /^[A-Za-z0-9!_.*'()-]+(\/[A-Za-z0-9!_.*'()-]+)*\/?$/;
 const IP_LITERAL = /^(\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:.]+\])$/;

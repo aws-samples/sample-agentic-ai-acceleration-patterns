@@ -39,9 +39,10 @@ export const keys = {
   job: (jobId: string): Key => ({ PK: `JOB#${jobId}`, SK: 'META' }),
 
   usagePk: (tenantId: string, applicationId: string): string => `USAGE#${tenantId}#${applicationId}`,
-  usage: (tenantId: string, applicationId: string, hour: string, meterId: string, seq: number): Key => ({
+  /** `period` is the period key (spec §4.7): an hour key for a 60-minute period. */
+  usage: (tenantId: string, applicationId: string, period: string, meterId: string, seq: number): Key => ({
     PK: `USAGE#${tenantId}#${applicationId}`,
-    SK: `${hour}#${meterId}#${String(seq).padStart(4, '0')}`,
+    SK: `${period}#${meterId}#${String(seq).padStart(4, '0')}`,
   }),
 
   /** Per-emitter admission counter of one minute (spec §3.2). */
@@ -61,9 +62,9 @@ export const PUBLISH_SHARDS = 4;
 /** Meters (their `CURRENT` item), sinks, emitters and jobs, for the List operations. */
 export const LIST_BY_TYPE_INDEX = 'list-by-type';
 
-/** `sha256(tenantId, applicationId, meterId, hour, seq)` (spec §4.7). */
-export function recordId(tenantId: string, applicationId: string, meterId: string, hour: string, seq: number): string {
-  return createHash('sha256').update(JSON.stringify([tenantId, applicationId, meterId, hour, seq])).digest('hex');
+/** `sha256(tenantId, applicationId, meterId, period, seq)` (spec §4.7); `period` is an hour key for 60 minutes, so default ids are unchanged. */
+export function recordId(tenantId: string, applicationId: string, meterId: string, period: string, seq: number): string {
+  return createHash('sha256').update(JSON.stringify([tenantId, applicationId, meterId, period, seq])).digest('hex');
 }
 
 /** The outbox shard of a record, `0` to `3` (spec §4.7). */

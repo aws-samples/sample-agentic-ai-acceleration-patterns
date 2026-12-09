@@ -105,8 +105,10 @@ every layout:
    `DEPLOYMENT_CREATE` and `DEPLOYMENT_UPDATE`, both in `PRE`, and the
    deletes in `POST`.
 2. **Define meters.** An operator creates meters (`COUNT`, `SUM`, `MAX`,
-   `UNIQUE_COUNT`) and sinks. A change writes a new version that counts
-   from the next whole hour (ADR-0004).
+   `UNIQUE_COUNT`) and sinks. Each meter sets its aggregate period,
+   `periodMinutes`: 1, 5, 10, 15, 20, 30 or 60 (default 60). A change
+   writes a new version that counts from the next whole hour (ADR-0004,
+   ADR-0009).
 3. **Emit.** The workload runs under its emitter role,
    `<fleet>-ue-<emitterId>`, where `<fleet>` is the `fleetName` the stack
    was deployed with. It sends usage with the `UsageEmitter` client in
@@ -118,8 +120,9 @@ every layout:
 4. **Store.** Accepted events go through the ingest bus and Firehose to
    `raw/hour=<event hour>/` (ADR-0002); refused ones go to `error/`.
 5. **Count.** After the hour's grace, the recounter dedupes on
-   `(applicationId, tenantId, eventId)` and writes `HOURLY` records, then
-   `ADJUSTMENT` records for later changes (ADR-0003, architecture.md §7).
+   `(applicationId, tenantId, eventId)` and writes one `HOURLY` record per
+   tenant, application, meter and period, then `ADJUSTMENT` records for
+   later changes (ADR-0003, ADR-0009, architecture.md §7).
 6. **Deliver.** Each record is published as `UsageRecorded` and delivered
    to each sink with `recordId` as the idempotency key (architecture.md §8).
 7. **Repair.** Operators re-admit refused events, redrive the dead-letter
@@ -306,9 +309,11 @@ traffic with the [AWS Pricing Calculator](https://calculator.aws/).
 | Raw event storage | GB-month | $0.0245 | the S3 `raw/` objects that keep every accepted event for recounts; S3 Standard, 1 GB holds about two million events, kept for `rawRetentionDays` (400 by default) |
 | Fixed | month | about $5 | the two 5-minute schedules, the recounter, alarms, logs; $0.40 a month per `SECRET` sink |
 
-A record is one tenant, application and meter in one hour, so the record
-count depends on how many tenants are active each hour, not on how many
-events they send. For 10,000 tenants with one application and three
+A record is one tenant, application and meter in one period, so the record
+count depends on how many tenants are active in each period, not on how many
+events they send. The figures below use 60-minute periods. A meter with
+`periodMinutes` of 5 writes up to 12 times as many records, and one with 1
+up to 60 times as many. For 10,000 tenants with one application and three
 meters, in the first month:
 
 | Traffic | Events a month | Records a month | Cost a month | Per tenant |

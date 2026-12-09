@@ -17,7 +17,7 @@ import { getItem, meterVersions } from '../shared/db';
 import type { MeterCurrentItem, MeterVersionItem } from '../shared/items';
 import { keys, LIST_BY_TYPE_INDEX } from '../shared/keys';
 import { addHours, hourSpan, iso, isHourKey, nextWholeHour } from '../shared/time';
-import { hourOf } from '../shared/usage-event';
+import { DEFAULT_PERIOD_MINUTES, hourOf, isPeriodMinutes, PERIOD_MINUTES } from '../shared/usage-event';
 import type { MeterVersion } from '../smithy/metering/typescript-ssdk-codegen/src';
 
 export function meterOut(item: MeterVersionItem): MeterVersion {
@@ -26,6 +26,7 @@ export function meterOut(item: MeterVersionItem): MeterVersion {
     version: item.version,
     unit: item.unit,
     rule: item.rule,
+    periodMinutes: item.periodMinutes ?? DEFAULT_PERIOD_MINUTES,
     allowedApplications: item.allowedApplications,
     effectiveFrom: item.effectiveFrom,
     status: item.status,
@@ -51,6 +52,17 @@ export function createEffectiveFrom(requested: string | undefined, nowMs: number
     throw apiError.validation('effectiveFrom must be the next whole hour or an earlier hour inside the recount window');
   }
   return requested;
+}
+
+/** `periodMinutes` of a request: absent is `fallback`; anything but a divisor of an hour is a 400 (spec §4.1). */
+export function periodMinutesOf(value: number | undefined, fallback: number): number {
+  if (value === undefined) {
+    return fallback;
+  }
+  if (!isPeriodMinutes(value)) {
+    throw apiError.validation(`periodMinutes must be one of ${PERIOD_MINUTES.join(', ')}`);
+  }
+  return value;
 }
 
 function applications(value: string[] | undefined): string[] | undefined {
@@ -114,7 +126,7 @@ async function writeVersion(deps: AdminDeps, head: MeterCurrentItem | undefined,
 export async function createMeter(
   deps: AdminDeps,
   ctx: AdminContext,
-  input: { meterId: string; unit: string; rule: SumRule; allowedApplications?: string[]; effectiveFrom?: string },
+  input: { meterId: string; unit: string; rule: SumRule; periodMinutes?: number; allowedApplications?: string[]; effectiveFrom?: string },
 ): Promise<MeterVersionItem> {
   const nowMs = nowOf(deps);
   const item: MeterVersionItem = {
@@ -123,6 +135,7 @@ export async function createMeter(
     version: 1,
     unit: input.unit,
     rule: input.rule,
+    periodMinutes: periodMinutesOf(input.periodMinutes, DEFAULT_PERIOD_MINUTES),
     allowedApplications: applications(input.allowedApplications),
     effectiveFrom: createEffectiveFrom(input.effectiveFrom, nowMs, deps.config.recountWindowHours),
     status: 'ACTIVE',
@@ -145,7 +158,7 @@ export async function getMeter(
 export async function updateMeter(
   deps: AdminDeps,
   ctx: AdminContext,
-  input: { meterId: string; unit?: string; rule?: SumRule; allowedApplications?: string[] },
+  input: { meterId: string; unit?: string; rule?: SumRule; periodMinutes?: number; allowedApplications?: string[] },
 ): Promise<MeterVersionItem> {
   const nowMs = nowOf(deps);
   const { head, latest } = await current(deps, input.meterId);
@@ -155,6 +168,7 @@ export async function updateMeter(
     version: head.latest + 1,
     unit: input.unit ?? latest.unit,
     rule: input.rule ?? latest.rule,
+    periodMinutes: periodMinutesOf(input.periodMinutes, latest.periodMinutes ?? DEFAULT_PERIOD_MINUTES),
     allowedApplications: input.allowedApplications === undefined ? latest.allowedApplications : applications(input.allowedApplications),
     effectiveFrom: nextWholeHour(nowMs),
     // An update writes an ACTIVE version, so it also brings back a retired meter.

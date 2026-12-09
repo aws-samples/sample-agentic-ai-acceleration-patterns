@@ -66,7 +66,7 @@ export interface DispatcherDeps {
 }
 
 /** The body an HTTP sink receives: the mapped fields, or the whole `UsageRecorded` detail without a mapping. */
-export function mappedBody(sink: Pick<SinkItem, 'mapping'>, record: UsageRecordItem, meter: Pick<MeterVersionItem, 'meterId' | 'version' | 'unit' | 'rule'> | undefined): Record<string, unknown> {
+export function mappedBody(sink: Pick<SinkItem, 'mapping'>, record: UsageRecordItem, meter: Pick<MeterVersionItem, 'meterId' | 'version' | 'unit' | 'rule' | 'periodMinutes'> | undefined): Record<string, unknown> {
   if (sink.mapping === undefined) {
     return usageRecordedDetail(record);
   }
