@@ -32,6 +32,7 @@ import { METRIC, type Metrics } from '../shared/metrics';
 import { isConditionFailure, withRetry } from '../shared/retry';
 import { iamSinkTarget, secretNameInFleet, type IamTarget } from '../shared/sink-auth';
 import { HOUR_MS, iso } from '../shared/time';
+import { DEFAULT_PERIOD_MINUTES } from '../shared/usage-event';
 
 export const DELIVERY_WINDOW_MS = 24 * HOUR_MS;
 const HTTP_TIMEOUT_MS = 10_000;
@@ -71,8 +72,14 @@ export function mappedBody(sink: Pick<SinkItem, 'mapping'>, record: UsageRecordI
     return usageRecordedDetail(record);
   }
   const out: Record<string, unknown> = {};
-  const recordFields = record as unknown as Record<string, unknown>;
-  const meterFields = (meter ?? {}) as Record<string, unknown>;
+  // Records and meter versions written before periods were configurable have no
+  // period fields: they read as a 60-minute period starting at their hour (ADR-0009).
+  const recordFields = {
+    ...record,
+    period: record.period ?? record.hour,
+    periodMinutes: record.periodMinutes ?? DEFAULT_PERIOD_MINUTES,
+  } as unknown as Record<string, unknown>;
+  const meterFields = { ...(meter ?? {}), periodMinutes: meter?.periodMinutes ?? DEFAULT_PERIOD_MINUTES } as Record<string, unknown>;
   for (const [target, source] of Object.entries(sink.mapping)) {
     if ('recordField' in source) {
       out[target] = recordFields[source.recordField];

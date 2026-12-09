@@ -36,7 +36,7 @@ describe('meter period (spec §4.1, ADR-0009)', () => {
     const sub = keys.usage('t', 'a', '2026-11-18T12:15', 'm', 0).SK;
     const next = keys.usage('t', 'a', '2026-11-18T13', 'm', 0).SK;
     expect(sub.startsWith('2026-11-18T12')).toBe(true);
-    expect([next, sub, hour].sort()).toEqual([hour, sub, next].sort());
+    expect([next, sub, hour].sort()).toEqual([hour, sub, next]);
     expect(sub < '2026-11-18T12~').toBe(true);
     expect(sub > '2026-11-18T12').toBe(true);
   });

@@ -292,6 +292,13 @@ describe('records and deliveries (spec §4.7)', () => {
   test('an HTTP mapping reads record fields, meter fields and constants', () => {
     const sink = { mapping: { account: { recordField: 'billingAccount' }, qty: { recordField: 'quantity' }, rule: { meterField: 'rule' }, plan: { constant: 'std' } } } as Pick<SinkItem, 'mapping'>;
     expect(mappedBody(sink, record({ billingAccount: 'acct-1' }), { meterId: 'agent.tokens', version: 1, unit: 'tokens', rule: 'SUM' })).toEqual({ account: 'acct-1', qty: '10', rule: 'SUM', plan: 'std' });
+    // A record and meter version written before periods were configurable map their period as 60 minutes (ADR-0009).
+    const mapped = { account: { recordField: 'period' }, minutes: { recordField: 'periodMinutes' }, pm: { meterField: 'periodMinutes' } };
+    expect(mappedBody({ mapping: mapped }, record({ period: undefined, periodMinutes: undefined }), { meterId: 'agent.tokens', version: 1, unit: 'tokens', rule: 'SUM' })).toEqual({
+      account: record({}).hour,
+      minutes: 60,
+      pm: 60,
+    });
     expect(needsBillingAccount({ type: 'HTTP', mapping: sink.mapping })).toBe(true);
     expect(needsBillingAccount({ type: 'S3_EXPORT' })).toBe(false);
   });
