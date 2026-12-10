@@ -360,8 +360,10 @@ vendor apportions them by its own rule. The longer account is in
   interceptor's Lambda permission names the tool gateway role without a source
   ARN, so another gateway with that name prefix can invoke it. The two signed
   tokens an event must carry limit what a forged event does. No test tried another
-  role against the trust (T-24, T-29). The tool gateway role can fetch workload
-  tokens for any workload identity in the account's default directory (T-24).
+  role against the trust (T-24, T-29). The tool gateway role's policy allows
+  workload tokens for any workload identity in the account's default
+  directory, and no test shows whether the service also checks the credential
+  provider (T-24).
 - The two exchanging clients have the OAuth code flow enabled, with a callback on
   a reserved example domain, because the exchange was exercised only with that
   flow (ADR-0014). No sign-in page is built for them and redeeming a code needs

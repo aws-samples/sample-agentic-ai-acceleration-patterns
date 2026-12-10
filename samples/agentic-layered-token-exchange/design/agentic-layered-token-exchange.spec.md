@@ -516,9 +516,10 @@ header names; the control call without them lists neither). The session id
 header of the client was replaced by the interceptor's. So the gateway merges
 the interceptor's headers into the client's for the allow-listed custom
 headers instead of replacing the set. The real interceptor must therefore set
-both custom headers on every call it forwards, and the check in step 17 must
-show that a forged value never reaches the agent. The deployed check
-showed it once (result below). Whether the interceptor can remove a
+both custom headers on every call it forwards. Step 20 shows each custom
+header arriving once, but its forged values are JWT-shaped, so it does not
+show that a forged value is replaced; the deployed check showed that once,
+with non-JWT values (result below, T-35). Whether the interceptor can remove a
 client header is *untested*.
 
 Reasons the agent interceptor writes in the audit line and in the body of its
