@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0003: Consume a pool and add the exchange resources to it
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 
@@ -29,4 +29,4 @@ Option 3. The construct creates the resource servers, the clients and the secret
 What a `tenant-identity` deployment needs before the sample can consume it: topology `shared-pool` only, a managed login domain version 2, and the resource servers and clients the construct adds; the producer's own app client stays as it is and is the sign-in client.
 
 ## Consequences
-M-16 (the consumed pool is left as found) is checked by a describe of the pool, clients and resource servers after teardown. The Region of the demo must hold no `tenant-identity` deployment the run did not create, and must support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange; the precheck compares the Region with a short list of Regions known to support all three and stops with that list otherwise (no Region is verified yet, open-questions Q-1). The Region is reserved for this sample's own pool in the test account, so no other sample's run starts there while this one runs. A producer change that suffixes the stack and parameter names would lift that limit and needs an ADR in the producer (open question Q-1). Revisit if the producer publishes a domain.
+M-16 (the consumed pool is left as found) is checked by a describe of the pool, clients and resource servers after teardown. The Region of the demo must hold no `tenant-identity` deployment the run did not create, and must support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange; the precheck compares the Region with a short list of Regions known to support all three and stops with that list otherwise (no other Region is verified). The Region is reserved for this sample's own pool in the test account, so no other sample's run starts there while this one runs. A producer change that suffixes the stack and parameter names would lift that limit and needs an ADR in the producer. Revisit if the producer publishes a domain.

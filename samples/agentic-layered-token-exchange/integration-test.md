@@ -124,14 +124,14 @@ the threat model cite them.
 | 10 | Missing pieces | No `x-agent-token` gives `missing token`. A token without `act` is refused. |
 | 11 | Delegation only | Both exchanging clients refuse an exchange with no actor token. |
 | 12 | Tenant and scope checks | Tenant A's token gets none of tenant B's data. A user without the billing scope is refused at the agent gateway. An undeclared agent is refused. |
-| 13 | Header strip | Not run, see Known items. |
+| 13 | Header strip | Not run, see Known items. Whether a client-sent `x-agent-token` is dropped at the tool gateway is not shown (threat model T-12). |
 | 14 | Audit join | The audit lines join on `jti` from the tool back to the user's token. Refusals are logged at the agent ingress and the tool ingress. The `agent-ingress` line carries the session hash and never the conversation id. |
 | 15 | Cache | Thirty tool calls make one to three exchanges at the tool interceptor (one per execution environment) and the rest are served from the cache. A cached entry is dropped 30 seconds after issue (the integ app's 270 second cutoff on a 300 second token); after a 40 second wait the next call makes a new exchange. The check shows that eviction happens, not that it happens at 30 seconds. |
 | 16 | Token kinds | Hop-1, hop-2, agent, fallback-client and sign-in tokens are each refused at the entrances that do not take them, and a hop-1 token sent straight to a tool's HTTP API is 403. |
 | 17 | Interceptor failure | Thrown error, timeout and oversized body at the agent gateway, and thrown error and timeout at the tool gateway. No variant reaches the Runtime or a tool. `initialize` and `tools/list` work. |
 | 18 | No secret in logs | A scan of every log group of the stack and the Runtimes' log groups finds no token and no client secret, after a control that finds a planted canary. |
 | 19 | Direct-call denial | The run's own role and a second throwaway role are refused every data-plane action that the AWS CLI can call, against the sample's own Runtime. The documented operator policy can call `StopRuntimeSession` only. Statement C alone refuses the broad operator role. A resource policy write is not refused (the accepted residual, T-34). A direct HTTPS call with a hop-1 or user token is 403. |
-| 20 | Spoofed headers | Forged values under the AgentCore header names never reach the agent. The spoofed call lands in the same session as the honest call and shows the agent the same header names. |
+| 20 | Spoofed headers | The agent sees each custom token header once and none of the other client header names the step sends. The spoofed call lands in the same session as the honest call and shows the agent the same header names. Values are not compared, and the forged values are JWT-shaped (T-26, T-35). |
 | 21 | Same-session counter | The session counter is 1, 2, 3 for one user and conversation. Another user, another tenant and another conversation id each start at 1. |
 | 22 | Cross-user session reuse | On a test-only Runtime, the same session with another user id, or with none, is `AccessDeniedException`. |
 | 23 | 150 second stream | 30 events arrive on schedule through the gateway with the request interceptor and IAM outbound auth. |
@@ -148,18 +148,19 @@ Last green run:
 |---|---|
 | Date | 2026-12-10 |
 | Region | `us-west-2` |
-| Commit | `3609f58`, the merged tree with the audit and operations changes |
+| Commit | `f69f057`, the tree of this sample; only documentation changed after it |
 | Steps | 194 checks passed, 8 skipped, 0 failed |
-| Deploy of the integ stacks (phase 4) | 713 s |
-| Scenario (phase 5) | 1192 s |
-| Destroy of the integ stacks (phase 6) | 1128 s |
+| Deploy of the integ stacks (phase 4) | 893 s |
+| Scenario (phase 5) | 1277 s |
+| Destroy of the integ stacks (phase 6) | 1132 s |
 | Pool | identical to its snapshot from before the run |
+| Leftovers | the log groups of the three test-only Runtimes (known, see below); no stack or other resource. The teardown was clean |
 
 The run used `INTEG_USE_EXISTING_PRODUCER=1`, because the pool in the test
-account was already deployed and untagged. The head of the commit that records
-this result differs from `3609f58` only by documentation, so the figures
-describe it too. The run covered the audit and operations changes (the Runtime
-log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
+account was already deployed and untagged. The eight skipped checks are listed
+under "Known items of the last run" below (steps 6, 9, 13, 15, 19 (three) and
+24). The run covered the audit and operations changes (the Runtime log group cleanup,
+[ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
 and the changed interceptors, driver and steps. It did not confirm the
 secret-read alarm of
 [ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md);
@@ -185,7 +186,7 @@ Eight checks were skipped (six rows: the step 19 row holds three checks), each w
 |---|---|---|
 | 6 | The agent never sees a JWT with the user's `jti` (echo build control) | The test-only echo build of the agent is not built. Step 20 covers the header shapes. |
 | 9 | An expired agent token with a warm cache is refused | A signed, expired token cannot be minted. A unit test of the tool interceptor covers it. |
-| 13 | `x-agent-token` is absent at the tool | The demo tool and the demo agent report no header list. The tool interceptor's unit test covers the strip, and step 18 finds no `x-agent-token` in any log. |
+| 13 | `x-agent-token` is absent at the tool | The demo tool and the demo agent report no header list. The tool interceptor's unit test shows that it leaves `x-agent-token` out of the headers it returns, and step 18 finds no `x-agent-token` in any log. Whether the gateway drops a client-sent copy is not tested: this is a gap, not a verified strip (T-12). |
 | 15 | The agent's token is requested once across two calls | A client-credentials request writes no audit line, so the count cannot be read from the logs. |
 | 19 | `InvokeAgentRuntimeWithWebSocketStream`, `InvokeAgentRuntimeCommandShell`, `GetRuntimeProtectedResourceMetadata` are refused | The AWS CLI has no command for them. The unit tests cover the policy statements. |
 | 24 | A throttled exchange maps to a 429 through the gateway | The burst through the gateway reuses cached hop-1 tokens and never exceeds the exchange rate. A burst of 200 requests direct to the token endpoint was not throttled either. |
@@ -200,11 +201,9 @@ check names them:
   three, one for each test-only Runtime, listed as `known-runtime-log-group`.
   The test-only Runtimes are not part of the construct, so their log groups
   stay, stay named `known-runtime-log-group`, and are deleted by hand.
-- Two log groups of an earlier run of the same test were in the account before
-  the run started, named as `earlier-run-log-group` and not counted against the
-  run: the interceptor log groups of the test-only gateways `LteIntegSleep` and
-  `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...` and
-  `/aws/lambda/LteIntegThrow-Interceptor...`).
+- Log groups that were in the account before the run started and belong to an
+  earlier run of the same test are named `earlier-run-log-group` and not
+  counted against the run. The last run found none.
 
 No stack, resource server, client, secret, parameter, Runtime, gateway, function
 or role of the sample was left, and the pool equalled its snapshot from before

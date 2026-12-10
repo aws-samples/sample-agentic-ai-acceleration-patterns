@@ -8,7 +8,7 @@ import {
 
 // The handler keeps its interceptor in module memory, so each test loads a fresh copy of it. The SDK
 // client is loaded in the same isolated registry, so the mock is made there too.
-// Typed loosely: two copies of the Smithy types sit in node_modules, which the stub's generics cannot reconcile.
+// Typed loosely: two copies of the Smithy types sit in node_modules, which the handler's generics cannot reconcile.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let secrets: any;
 let GetSecretValueCommand: typeof import('@aws-sdk/client-secrets-manager').GetSecretValueCommand;

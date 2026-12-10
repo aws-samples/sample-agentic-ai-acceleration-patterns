@@ -108,7 +108,7 @@ async function scenario(): Promise<number> {
     ['10', () => step10Missing(c)], ['11', () => step11DelegationOnly(c)], ['12', () => step12TenantAndScope(c)], ['16', () => step16TokenKinds(c)],
     ['13', async () => {
       c.rec.step('13');
-      c.rec.skip('x-agent-token is absent at the tool (header strip)', 'not built: the demo tool and the demo agent report no header list; the strip is the tool interceptor\'s unit test (U-3) and step 18 finds no x-agent-token in any log');
+      c.rec.skip('x-agent-token is absent at the tool (header strip)', 'not built: the demo tool and the demo agent report no header list; the tool interceptor\'s unit test covers its output, whether the gateway drops a client copy is untested (T-12), and step 18 finds no x-agent-token in any log');
     }],
     ['17', () => step17InterceptorFailure(c)], ['19', () => step19DirectCall(c)], ['20', () => step20Spoofed(c, started)],
     ['21', () => step21SameSession(c)], ['22', () => step22CrossUserReuse(c)], ['23', () => step23Stream(c)], ['15', () => step15Cache(c)], ['26', () => step26Paths(c, started)], ['27', () => step27Conversation(c)],

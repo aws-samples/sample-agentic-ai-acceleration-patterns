@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Smoke helper (U-2 sub-step 2): one tenant and one user on the sample's own
+# Smoke helper: one tenant and one user on the sample's own
 # tenant-identity producer (topology shared-pool), and that user's sign-in
 # token, the way samples/tenant-identity/scripts/demo.sh gets it.
 #

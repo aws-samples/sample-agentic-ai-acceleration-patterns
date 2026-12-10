@@ -75,7 +75,7 @@ export class Ctx {
   /**
    * A sign-in token of user `n` (1 or 2) of a tenant, through the producer's test-aid route. Cached for 60 seconds:
    * an exchanged token lives no longer than its subject, and a hop-1 token made from an old sign-in token expires
-   * within the step (the gateway then answers insufficient_scope, seen in the first full run).
+   * within the step (the gateway then answers insufficient_scope).
    */
   public userToken(t: Tenant, n: 1 | 2 = 1): string {
     const key = `${t}${n}`;

@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 
 /**
- * Steps 14, 15, 17, 18, 20, 22, 24, 26 and 27 of the integration test
- * (design/integration-test.outline.md). Step 19 is in steps-direct.ts.
+ * Steps 14, 15, 17, 18, 20, 22, 24, 26 and 27 of the integration test.
+ * Step 19 is in steps-direct.ts.
  */
 
 import * as fs from 'node:fs';
@@ -179,7 +179,7 @@ export async function step17InterceptorFailure(c: Ctx): Promise<void> {
   }
   await setMode('forward');
   // initialize and tools/list work and reach no tool. Fresh tokens: the mode changes above take minutes, and a hop-1
-  // token lives no longer than the sign-in token it was made from (the second full run saw insufficient_scope here).
+  // token lives no longer than the sign-in token it was made from.
   const freshHop1 = await c.hop1Token(c.userToken('A'), 'analyst', [REPORTS]);
   const freshAgent = await c.agentToken('analyst');
   for (const method of ['initialize', 'tools/list']) {
@@ -265,7 +265,7 @@ export async function step20Spoofed(c: Ctx, sinceMs: number): Promise<void> {
   const names = new Set(lines.flatMap((l) => (l.headers as string[])));
   c.note(`step 20: header names the agent saw: ${[...names].sort().join(' ')}`);
   // The Runtime platform adds `workloadaccesstoken`, `baggage` and its trace headers to every call itself (seen on the
-  // honest call of the first full run), so for those names the check is that the spoofed call shows the same list as the
+  // honest call), so for those names the check is that the spoofed call shows the same list as the
   // honest one: the client's copies were replaced, not added. The agent logs names only, so values are not compared.
   const [honestLine, spoofLine] = lines;
   const list = (l: Record<string, unknown> | undefined): string => ((l?.headers as string[] | undefined) ?? []).join(' ');
@@ -372,7 +372,7 @@ export async function step24Throttle(c: Ctx): Promise<void> {
     return { status: r.status, text: r.error ?? '' };
   });
   c.note(`step 24: burst of 200 direct to the token endpoint: ${JSON.stringify(direct)}`);
-  // Recorded, not asserted: the first full run (2026-12-09, us-west-2) saw 200 concurrent client-credentials requests all answered 200,
+  // Recorded, not asserted: a run on 2026-12-09 (us-west-2) saw 200 concurrent client-credentials requests all answered 200,
   // so the token endpoint's rate for this grant is above that burst. A throttled answer, when one comes, must be a 4xx.
   const serverErrors = Object.entries(direct).filter(([s]) => Number(s) >= 500).reduce((n, [, k]) => n + k, 0);
   c.rec.expect('a burst direct to the token endpoint ends in 200s or throttles, never a 5xx (recorded)', serverErrors === 0, JSON.stringify(direct));
@@ -430,7 +430,7 @@ export async function step27Conversation(c: Ctx): Promise<void> {
     const r = c.curlCall(url, [bearer, 'Content-Type: application/json', ...hs], CALL_REPORTS);
     c.rec.deny(`${name} is refused: invalid conversation id`, r.status === 400 && r.text.includes('invalid conversation id'), c.evidence(r));
   }
-  // A repeated header: the first full run (2026-12-09) saw the gateway hand the interceptor one value, so the call was
+  // A repeated header: a run on 2026-12-09 saw the gateway hand the interceptor one value, so the call was
   // answered 200 and the interceptor's repeated-header refusal (a unit test) is not reachable through the gateway.
   // Recorded: refused, or answered with the caller's own data only.
   const repeated = c.curlCall(url, [bearer, 'Content-Type: application/json', 'X-Conversation-Id: one', 'X-Conversation-Id: two'], CALL_REPORTS);

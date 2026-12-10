@@ -67,7 +67,7 @@ export class LayeredTokenExchange extends Construct {
     const gateway = new ToolGateway(this, 'ToolGateway', { identity, config, toolApi, interceptor });
     const ingress = new AgentIngress(this, 'AgentIngress', { identity, config, toolGateway: gateway });
 
-    // Audit and operations (U-4): alarms, Contributor Insights, saved queries, opt-in per-tenant metrics.
+    // Audit and operations: alarms, Contributor Insights, saved queries, opt-in per-tenant metrics.
     const stack = Stack.of(this);
     const clients = [identity.agentIngressClient, identity.toolIngressClient, identity.targetFallbackClient, ...Object.values(identity.agents)];
     const secrets = clients.map((c) => c.secret);

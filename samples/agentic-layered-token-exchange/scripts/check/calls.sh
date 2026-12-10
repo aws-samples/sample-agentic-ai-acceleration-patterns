@@ -2,8 +2,8 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Calls of the U-2 sub-step 3 deployed check, against the agent gateway of the
-# stack LteCheckU2. Each call prints one line, status and the head of the body,
+# Calls of the deployed check, against the agent gateway of the
+# stack LteCheck. Each call prints one line, status and the head of the body,
 # and appends it to $CHECK_DIR/calls.tsv. Whether the Runtime was invoked is
 # read from its own log with runtime-log.sh, never from the status.
 #
@@ -13,7 +13,7 @@
 #   scripts/check/calls.sh swapped        a hop-1 token as bearer (already exchanged)
 #   scripts/check/calls.sh path           a valid token, an undeclared agent in the path
 #   scripts/check/calls.sh conversation   a valid token, an invalid conversation id
-#   scripts/check/calls.sh tool           a valid token, one tool call (the tool gateway is a stub)
+#   scripts/check/calls.sh tool           a valid token, one tool call (the tool gateway is a placeholder)
 #
 # Never prints a token or a secret.
 
@@ -21,7 +21,7 @@ set -euo pipefail
 MODE="${1:?usage: calls.sh MODE}"
 CHECK_DIR="${CHECK_DIR:-/tmp/lte-check}"
 : "${AWS_REGION:?Set AWS_REGION}"
-STACK=LteCheckU2
+STACK=LteCheck
 HERE="$(dirname "${BASH_SOURCE[0]}")"
 RUN="$(date +%H%M%S)"
 

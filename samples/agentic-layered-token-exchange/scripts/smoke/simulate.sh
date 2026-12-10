@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# U-2 sub-step 2, Q-12: policy-level check of the eight data-plane actions of
+# Smoke deploy: policy-level check of the eight data-plane actions of
 # R-15 on the Runtime and on its endpoint. Reads the deployed resource policy
 # of each resource and evaluates every action with the IAM policy simulator,
 # for a caller with a broad bedrock-agentcore identity policy and for the

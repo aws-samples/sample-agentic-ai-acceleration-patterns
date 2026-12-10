@@ -130,19 +130,6 @@ export function acknowledgeLambdaBasicExecutionRole(scope: IConstruct): void {
 }
 
 /**
- * Acknowledges `AwsSolutions-IAM4` for the placeholder function of the U-1
- * app (`src/main.ts`), which has no log group of its own, so the shared
- * reason of {@link acknowledgeLambdaBasicExecutionRole} would be false for it.
- */
-export function acknowledgePlaceholderFunctionRole(scope: IConstruct): void {
-  acknowledgeGranularFinding(
-    scope,
-    'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',
-    'AWSLambdaBasicExecutionRole allows logs:CreateLogGroup, logs:CreateLogStream and logs:PutLogEvents on every log group in the account. This placeholder owns no log group (Lambda would create one with no retention on the first call, outside the stack), but its handler returns an empty object, writes no line and receives no token, and the stack is only synthesised, never deployed (threat-model T-14, T-22). Accepted until U-5 replaces this file.',
-  );
-}
-
-/**
  * Acknowledges the IAM5 findings on a Runtime execution role: the Runtime log
  * group wildcard and the ECR token action (`ecr:GetAuthorizationToken`, which
  * the ECR API accepts only on `*`).

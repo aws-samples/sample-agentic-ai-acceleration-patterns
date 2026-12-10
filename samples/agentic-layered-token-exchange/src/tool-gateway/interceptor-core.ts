@@ -244,7 +244,8 @@ export function createToolInterceptor(deps: ToolInterceptorDeps): ToolIntercepto
   function allow(body: JsonObject, token: string): ToolInterceptorResult {
     // Only `Authorization` goes on, so `x-agent-token` and the hop-1 token are not forwarded.
     // shortcut: whether the gateway merges these headers into the original ones or
-    // replaces them is untested (plan S-4 and the smoke); both end with the hop-2 token as Authorization.
+    // replaces them is untested for the tool gateway, so a client-sent `x-agent-token` may stay on the
+    // request (threat model T-12); both end with the hop-2 token as Authorization.
     return {
       interceptorOutputVersion: '1.0',
       mcp: { transformedGatewayRequest: { headers: { Authorization: `Bearer ${token}` }, body } },

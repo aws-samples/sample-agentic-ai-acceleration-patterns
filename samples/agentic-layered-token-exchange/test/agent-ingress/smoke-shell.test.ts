@@ -6,7 +6,7 @@ import { Template } from 'aws-cdk-lib/assertions';
 import { AgentGatewayShellStack } from '../../src/agent-ingress/agent-gateway-shell';
 import { attachRuntimeResourcePolicies, CONTROL_PLANE_ACTIONS } from '../../src/agent-ingress/runtime-resource-policy';
 
-// What the U-2 sub-step 2 smoke deploy showed and the shell now builds.
+// What the smoke deploy showed and the shell now builds.
 
 const DISCOVERY = 'https://cognito-idp.us-west-2.amazonaws.com/us-west-2_x/.well-known/openid-configuration';
 
@@ -20,7 +20,7 @@ function build(extra: Record<string, unknown> = {}): Template {
 }
 
 describe('the smoke shell', () => {
-  test('the interceptor permission names the service principal with the gateway as source (Q-11 b)', () => {
+  test('the interceptor permission names the service principal with the gateway as source', () => {
     const template = build();
     template.resourceCountIs('AWS::Lambda::Permission', 1);
     const [permission] = Object.values(template.findResources('AWS::Lambda::Permission'));

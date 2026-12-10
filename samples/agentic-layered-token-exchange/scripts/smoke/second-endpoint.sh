@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# U-2 sub-step 2, review finding: is an endpoint created after the deploy
+# Smoke deploy: is an endpoint created after the deploy
 # covered by the Runtime's resource policy? Invokes the endpoint named `second`
 # (created by hand with create-agent-runtime-endpoint) as the caller's role and
 # as the throwaway role (stack LteSmokeProbe). The Runtime ARN is the same, only

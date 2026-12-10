@@ -1,13 +1,12 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 
-// CDK app of the U-2 sub-step 3 deployed check: one throwaway stack of the full
+// CDK app of the deployed check: one throwaway stack of the full
 // construct on the producer's pool. Not part of the sample's deployment
-// (src/main.ts is). The tool side is still the U-1 stub, so the one tool is a
-// placeholder function and the demo agent's tool gateway URL is the stub's.
+// (src/main.ts is).
 //
-//   npx cdk deploy --app 'npx ts-node -P tsconfig.json --prefer-ts-exts test/check/u2.app.ts' \
-//     -c userPoolId=... -c signInClientId=... -c loginDomain=<host> LteCheckU2
+//   npx cdk deploy --app 'npx ts-node -P tsconfig.json --prefer-ts-exts test/check/stack.app.ts' \
+//     -c userPoolId=... -c signInClientId=... -c loginDomain=<host> LteCheck
 //
 // The login domain is created by scripts/check/domain.sh before the deploy and
 // removed after the destroy, so this check stack does not own it. That differs
@@ -29,7 +28,7 @@ const need = (key: string): string => {
 };
 const env = { account: process.env.CDK_DEFAULT_ACCOUNT, region: process.env.CDK_DEFAULT_REGION };
 
-const stack = new Stack(app, 'LteCheckU2', { env });
+const stack = new Stack(app, 'LteCheck', { env });
 const tool = new LambdaFunction(stack, 'ReportsPlaceholder', {
   runtime: Runtime.NODEJS_24_X,
   handler: 'index.handler',

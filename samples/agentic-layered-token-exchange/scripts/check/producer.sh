@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Deployed check of U-2 sub-step 3: one tenant and one user on the sample's own
+# Deployed check: one tenant and one user on the sample's own
 # tenant-identity producer (topology shared-pool), with the tool scope
 # `tools/reports-read` registered in the producer's scope catalogue, entitled to
 # the tenant and granted to the user, and that user's sign-in token.
@@ -77,7 +77,7 @@ case "$CMD" in
   up)
     RUN_ID="$(date +%s)"
     printf 'Aa1!%s' "$(head -c 24 /dev/urandom | base64 | tr -d '/+=')" >"$CHECK_DIR/password"
-    expect 200 "$(platform PUT "platform/scopes/${SCOPE//\//%2F}" '{"description":"U-2 check scope"}')" PutScope
+    expect 200 "$(platform PUT "platform/scopes/${SCOPE//\//%2F}" '{"description":"deployed check scope"}')" PutScope
     expect 201 "$(platform POST platform/tenants "$(jq -nc --arg n "check-${RUN_ID}" --arg s "$SCOPE" \
       --arg e "success+check-${RUN_ID}@simulator.amazonses.com" '{name: $n, adminEmail: $e, scopes: [$s]}')")" CreateTenant
     TENANT_ID="$(jq -r .tenant.tenantId "$BODY_FILE")"

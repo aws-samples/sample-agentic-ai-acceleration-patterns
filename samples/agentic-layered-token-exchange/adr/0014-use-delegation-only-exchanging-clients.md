@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0014: Use delegation-only exchanging clients
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 

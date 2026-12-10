@@ -4,13 +4,13 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0020: Delete the Runtime log groups with a delete-time custom resource
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Amends: [ADR-0010](./0010-re-implement-the-gateway-wiring-instead-of-importing-it.md)
 - Deciders: Dave Roberts (SA)
 
 ## Context
-The platform creates an agent Runtime's log group on the first log line. The group is named `/aws/bedrock-agentcore/runtimes/<Runtime name>-<10 characters>-DEFAULT`, sits outside the stack, has no retention and survives `cdk destroy`. An earlier end-to-end run listed it as a leftover on 2026-12-09. The 10 characters are part of the Runtime id, which exists only after the Runtime does. The Runtime's role may create the group, so the group may also appear again after a delete if a late line arrives.
+The platform creates an agent Runtime's log group on the first log line. The group is named `/aws/bedrock-agentcore/runtimes/<Runtime name>-<10 characters>-DEFAULT`, sits outside the stack, has no retention and survives `cdk destroy`. It is a leftover after destroy. The 10 characters are part of the Runtime id, which exists only after the Runtime does. The Runtime's role may create the group, so the group may also appear again after a delete if a late line arrives.
 
 Decision drivers: a destroy leaves no log group of the sample; least privilege for the one function that deletes; no circular dependency; a failed cleanup must fail the delete visibly, not hang it.
 

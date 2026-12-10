@@ -21,8 +21,7 @@ export interface ToolGatewayProps {
 }
 
 /**
- * The principal of the interceptor's Lambda permission (spec R-10, open-questions
- * Q-11 (b)).
+ * The principal of the interceptor's Lambda permission (spec R-10).
  *
  * shortcut: the gateway role. It admits any session of that role, which only
  * the gateway assumes, and the interceptor verifies both tokens itself as the
@@ -53,7 +52,7 @@ const PROVIDER_NAME_MAX = 48;
  * its own copy of the fallback client's secret, resolved by CloudFormation from
  * the secret at deploy time, and is removed with the stack.
  *
- * The gateway's built-in exchange is not built (open-questions Q-7).
+ * The gateway's built-in exchange is not built ([ADR-0011](../../adr/0011-run-the-tool-ingress-exchange-in-a-gateway-interceptor.md)).
  */
 export class ToolGateway extends Construct {
   /** MCP endpoint the agent calls. */
@@ -69,7 +68,7 @@ export class ToolGateway extends Construct {
 
     const name = Names.uniqueResourceName(this, { maxLength: 40, separator: '-', allowedSpecialCharacters: '-' }).toLowerCase();
 
-    // Q-11 (a), first pass, as in the agent gateway: the trust names the account and the gateway-name pattern.
+    // As in the agent gateway: the trust names the account and the gateway-name pattern.
     const role = new Role(this, 'Role', {
       assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
         conditions: {
@@ -114,7 +113,7 @@ export class ToolGateway extends Construct {
     acknowledgeGranularFinding(
       role,
       `AwsSolutions-IAM5[Resource::${nagFindingResource(this, workloadIdentityArns)}]`,
-      'The workload identity the gateway creates for itself has an id the service assigns, so it is not known at deploy time. This still allows the gateway role to get an access token for any workload identity in the default directory of this account, not only its own. Accepted: the role is assumable only by the AgentCore service for a gateway of this account whose name starts with this stack\'s prefix, and every token it fetches goes through the one credential provider named in the same policy (threat-model T-21, T-24).',
+      'The workload identity the gateway creates for itself has an id the service assigns, so it is not known at deploy time. This still allows the gateway role to get an access token for any workload identity in the default directory of this account, not only its own. Accepted: the role is assumable only by the AgentCore service for a gateway of this account whose name starts with this stack\'s prefix. The policy does not bind these two actions to the credential provider named beside them, and no test shows whether the service does, so assume the role can fetch workload tokens for any identity in that directory (threat-model T-24).',
     );
     acknowledgeGranularFinding(
       role,

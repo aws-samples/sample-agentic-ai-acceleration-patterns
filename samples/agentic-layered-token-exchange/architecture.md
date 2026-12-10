@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT-0
 # Architecture: Agentic Layered Token Exchange
 
 This document describes the implemented state. The reasons for each choice are
-in [adr/](adr/README.md), the plan it was built from is in
+in [adr/](adr/README.md), the specification is
 [design/agentic-layered-token-exchange.spec.md](design/agentic-layered-token-exchange.spec.md),
 and the threats are in [threat-model.md](threat-model.md). Records are cited
 inline as `(ADR-NNNN)`.
@@ -16,7 +16,7 @@ inline as `(ADR-NNNN)`.
 |---|---|
 | Construct and demo stack | Implemented. |
 | Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
-| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `3609f58`: 194 checks passed, 8 skipped, 0 failed. Deploy 713 s, scenario 1192 s, destroy 1128 s. The pool equalled its snapshot after the run. The documentation commit that records it differs from `3609f58` only by documentation. |
+| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `f69f057`: 194 checks passed, 8 skipped, 0 failed. Deploy 893 s, scenario 1277 s, destroy 1132 s. The teardown was clean, only the log groups of the three test-only Runtimes remained (see integration-test.md), and the pool equalled its snapshot after the run. Only documentation changed after that commit. |
 | Not confirmed live | The secret-read alarm (ADR-0021). The run did not make a read from another principal and watch the alarm. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 
@@ -76,7 +76,7 @@ tenant or with more than one.
 | Agent gateway | AgentCore Gateway, no protocol type, custom JWT authorizer | The door for agents. One Runtime target per declared agent. | ADR-0018 |
 | Agent interceptor | Lambda, request interceptor | Verifies the user token, matches the path exactly, exchanges, derives the session and user ids, builds the outgoing request from an allow-list. | ADR-0008, ADR-0015, ADR-0017 |
 | Agent (demo) | AgentCore Runtime, container, IAM inbound auth | Holds hop-1 and agent tokens for one call, holds no secret, makes no model call. | ADR-0013, ADR-0019 |
-| Runtime resource policy | Runtime and endpoint | Statement A allows the gateway role. Statement B denies every other principal every data-plane action. Statement C, with `sessionOperatorRole` set, denies the operator role every invoke action. | ADR-0019 |
+| Runtime resource policy | Runtime and endpoint | Statement A allows the gateway role. Statement B denies every other principal every data-plane action. Statement C, with `sessionOperatorRole` set, denies the operator role every action on the Runtime except `StopRuntimeSession` and the control-plane list. | ADR-0019 |
 | Tool gateway | AgentCore Gateway (MCP), custom JWT authorizer | The door for tools. One target per tool. | ADR-0011 |
 | Tool interceptor | Lambda, request interceptor | Verifies both tokens, matches the agent, exchanges per tool call, strips `x-agent-token`. | ADR-0008, ADR-0002 |
 | Tools (demo) | API Gateway HTTP API with JWT authorizer, Lambda | Check client, `act`, tenant and exactly one scope. Hold synthetic data for tenants A and B. | ADR-0012 |
@@ -187,8 +187,8 @@ tenant.
 
 | Item | Measured |
 |---|---|
-| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 713 s |
-| Destroy of the same stacks | 1128 s |
+| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 893 s |
+| Destroy of the same stacks | 1132 s |
 | Runtime create | about 3 minutes |
 | Runtime gone after its delete starts | about 5 minutes |
 
@@ -198,5 +198,15 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 
 - The control-plane alarm fired on a hand-made `PutResourcePolicy` call without
   a trail. The secret-read alarm did not fire on a read; its rule state and
-  pattern were fixed afterwards and the live run of `3609f58` did not test it
+  pattern were fixed afterwards and the live run of `f69f057` did not test it
   (ADR-0021).
+- Client values under `WorkloadAccessToken` and `Baggage`, and a client-sent
+  `x-agent-token` at the tool gateway, are not shown to be replaced or dropped
+  (threat model T-26, T-12).
+- Integration step 20 sends JWT-shaped forged values under the custom token
+  headers and the agent logs shapes only, so the step does not show that a
+  client value is replaced. One deployed check with non-JWT forged values did
+  (threat model T-35).
+- The tool gateway role's policy allows the two workload-token actions on every
+  workload identity in the account's default directory, and no test shows
+  whether the service also checks the credential provider (threat model T-24).

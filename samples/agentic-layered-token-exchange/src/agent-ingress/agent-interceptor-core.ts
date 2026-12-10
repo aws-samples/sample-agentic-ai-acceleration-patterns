@@ -74,7 +74,7 @@ export interface InterceptorDeps {
   readonly audit: (line: AuditLine) => void;
 }
 
-/** The gateway's event for a REQUEST interceptor, `http` shape (observed in the U-2 sub-step 2 smoke). */
+/** The gateway's event for a REQUEST interceptor, `http` shape (observed in the smoke deploy). */
 export interface InterceptorEvent {
   readonly http?: {
     readonly gatewayRequest?: {
@@ -227,8 +227,10 @@ export function createInterceptor(deps: InterceptorDeps): (event: InterceptorEve
       }
 
       // (6) The outgoing request, built from scratch as an allow-list. The gateway
-      // merges these headers into the client's (U-2 sub-step 2), so each of the four
-      // is set on every call, and the client's own values for the same names are replaced.
+      // merges these headers into the client's (smoke deploy), so each of the four
+      // is set on every call, and the client's own values for the same names are
+      // replaced. The merge does not remove other client headers: the Runtime's
+      // header allowlist (exactly the two token names) is what drops them.
       const out: Record<string, string> = {};
       for (const name of FORWARDED) {
         const values = headerValues(headers, name);
@@ -245,7 +247,7 @@ export function createInterceptor(deps: InterceptorDeps): (event: InterceptorEve
       return {
         interceptorOutputVersion: '1.0',
         // No `path`: the gateway refused an output that sets one ("Received
-        // invalid response from interceptor", U-2 sub-step 3 deployed check,
+        // invalid response from interceptor", deployed check,
         // 2026-12-09). The gateway keeps the client's path, which step (2)
         // matched exactly against `/<declared agent>/invocations`, so no other
         // path reaches the Runtime.
