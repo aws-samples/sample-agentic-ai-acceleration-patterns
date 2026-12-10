@@ -349,6 +349,10 @@ vendor apportions them by its own rule. The longer account is in
   client's, and the Runtime's header allowlist drops the others. For the tool
   gateway, whether a client-sent `x-agent-token` is dropped is untested; integration
   step 13 is not run (T-12).
+- That the agent never receives the user's token is shown by the interceptor's
+  unit tests, the agent client's scopes and the agent role's permissions, and by
+  the header names the agent sees in step 20. The integration check that scans
+  what the agent receives for the user's token was skipped (T-1).
 - Each gateway role trusts the AgentCore service for any gateway in the account
   whose name starts with the deployment's gateway name prefix. The tool
   interceptor's Lambda permission names the tool gateway role without a source

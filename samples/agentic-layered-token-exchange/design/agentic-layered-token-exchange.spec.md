@@ -164,9 +164,8 @@ never the token. Joining lines on `jti` follows a tool call back to the sign-in.
 
 **P-8. The exchange is rate-limited by Cognito, so the sample caches what it
 can.** `GetDerivedToken` impersonation requests were refused with
-`TooManyRequestsException` at roughly 10 to 14 requests per second in an earlier
-spike run of this sample on a test pool (its date is not recorded, so treat the
-figure as unverified), and whether the limit applies per pool or per account is
+`TooManyRequestsException` at roughly 10 to 14 requests per second in a spike run of this sample on a test pool (its date is not recorded, so
+treat the figure as unverified), and whether the limit applies per pool or per account is
 not established. An exchange per tool call would cap the whole tool-call rate,
 so the tool interceptor caches its tokens per inbound token, agent and scope
 for the token's lifetime, and the agent interceptor caches each agent's
@@ -201,7 +200,7 @@ principal whose identity policy lets it write or delete the Runtime's resource
 policy, or update the Runtime or its endpoint, can reopen the path or swap the
 image, so that permission is as sensitive as reading the client secrets, and the
 sample does not restrict it (T-34). The policy was tested in the smoke deploy
-smoke deploy against two roles (R-15); statement C is checked in integration step 19
+against two roles (R-15); statement C is checked in integration step 19
 ([ADR-0019](../adr/0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)).
 
 ### 2.2 Components
@@ -631,7 +630,7 @@ test shows it (step 22).
 ### 6.3 Cognito behaviour the design relies on
 
 Each row was observed in spike S-1 or S-2 or, for the
-exchange and token-endpoint rows and the throttle row, in earlier spike runs of
+exchange and token-endpoint rows and the throttle row, in spike runs of
 this sample on a test pool whose dates are not recorded. The integration test re-checks the exchange rules, so a Cognito change shows as a
 failed step: steps 3 and 5 (the tenant claim and the claims at the tool), 7
 and 8 (scopes and the audience), 9 (the replay), 11 (delegation only) and 14
@@ -653,7 +652,7 @@ spikes and on step 2 (the readiness poll) and step 24 (the throttle).
 | A user pool can be given an exchange by adding a resource server, an impersonation-only or delegation-only exchanging client (OAuth code flow, secret), an agent client (client credentials) and a managed login domain version 2; removing them leaves the pool as found (a describe of the pool, its clients and its resource servers is identical before and after). An impersonation exchange works without a domain; the agent's actor token and the token endpoint need the domain, ready about 90 s after creation. A host name is not looked up before the domain exists, because a resolver caches the miss | S-2, deploy ordering |
 | A `tenant-identity` `shared-pool` deployment has no managed login domain, no resource server and keeps the exchange flags off on its own client (tenant-identity ADR-0039), so the token endpoint does not exist on it until the demo adds the domain | S-2, §6.4 |
 | Every token carries its own `jti` | P-7 |
-| `GetDerivedToken` impersonation throttles at about 10 to 14 requests per second (P-8: earlier spike, date not recorded). The token endpoint's rate, which every component here calls, is not measured | P-8 |
+| `GetDerivedToken` impersonation throttles at about 10 to 14 requests per second (P-8: a spike, date not recorded). The token endpoint's rate, which every component here calls, is not measured | P-8 |
 | The exchange needs a managed login domain version 2; after a domain update the endpoint can refuse for about a minute | deploy ordering |
 | The token endpoint accepts the client secret in the `Authorization` header (HTTP Basic); the body form is not relied on | R-4, R-5 |
 
