@@ -148,18 +148,19 @@ Last green run:
 |---|---|
 | Date | 2026-12-10 |
 | Region | `us-west-2` |
-| Commit | `3609f58`, the merged tree with the audit and operations changes |
+| Commit | `f69f057`, the tree of this sample; only documentation changed after it |
 | Steps | 194 checks passed, 8 skipped, 0 failed |
-| Deploy of the integ stacks (phase 4) | 713 s |
-| Scenario (phase 5) | 1192 s |
-| Destroy of the integ stacks (phase 6) | 1128 s |
+| Deploy of the integ stacks (phase 4) | 893 s |
+| Scenario (phase 5) | 1277 s |
+| Destroy of the integ stacks (phase 6) | 1132 s |
 | Pool | identical to its snapshot from before the run |
+| Leftovers | none; the teardown was clean |
 
 The run used `INTEG_USE_EXISTING_PRODUCER=1`, because the pool in the test
-account was already deployed and untagged. Later commits removed an unused stub
-module, renamed the deployed check stack and reworded comments, messages and
-acknowledgement reasons, and the integration test has not run on them. The run
-covered the audit and operations changes (the Runtime log group cleanup,
+account was already deployed and untagged. The eight skipped checks are listed
+in the step table of the run (steps 6, 9, 13, 15, 19 (three) and 24): each
+names the reason, such as a call the AWS CLI cannot make or a case that a unit
+test covers. The run covered the audit and operations changes (the Runtime log group cleanup,
 [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
 and the changed interceptors, driver and steps. It did not confirm the
 secret-read alarm of

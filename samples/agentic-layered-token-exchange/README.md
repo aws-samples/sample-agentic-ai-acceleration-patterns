@@ -154,7 +154,7 @@ npx cdk deploy --exclusively LayeredTokenExchangeDemo
 
 Measured in a non-production test account on 2026-12-10 in `us-west-2`: the
 integration test's stacks, which hold the demo stack and three test-only
-gateways and Runtimes, deployed in 713 s and were destroyed in 1128 s. A Runtime
+gateways and Runtimes, deployed in 893 s and were destroyed in 1132 s. A Runtime
 takes about 3 minutes to create. The demo stack alone was not timed.
 
 ### Teardown
@@ -232,8 +232,8 @@ leave the deleting state.
 `AWS_REGION=us-west-2 INTEG_EXPECTED_ACCOUNT=<test account id> npx projen integ`
 deploys a `tenant-identity` deployment of its own and the sample, runs 27 steps
 against the live gateways, Runtimes and tools, and removes everything. The last
-full run took about 51 minutes for its three timed phases (713 s to deploy, 1192 s
-for the steps and 1128 s to destroy), plus the producer deployment. Its cost was
+full run took about 55 minutes for its three timed phases (893 s to deploy, 1277 s
+for the steps and 1132 s to destroy), plus the producer deployment. Its cost was
 not metered. What it stands up, its
 steps, its knobs and its test-only shortcuts are in
 [integration-test.md](integration-test.md).

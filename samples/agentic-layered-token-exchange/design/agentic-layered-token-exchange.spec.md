@@ -794,7 +794,7 @@ equally.
 
 **Deploy and destroy time** (S-5 and S-6, 2026-12-08 and 2026-12-09, created with
 the AWS SDK, not with CDK. The CDK deploy of the integration test's six stacks
-took 713 s and the destroy 1128 s on 2026-12-10, see integration-test.md):
+took 893 s and the destroy 1132 s on 2026-12-10, see integration-test.md):
 
 | Step | Measured |
 |---|---|

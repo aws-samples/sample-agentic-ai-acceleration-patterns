@@ -16,7 +16,7 @@ inline as `(ADR-NNNN)`.
 |---|---|
 | Construct and demo stack | Implemented. |
 | Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
-| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `3609f58`: 194 checks passed, 8 skipped, 0 failed. Deploy 713 s, scenario 1192 s, destroy 1128 s. The pool equalled its snapshot after the run. Later commits removed an unused stub module, renamed the deployed check stack and reworded comments, messages and acknowledgement reasons, and the integration test has not run on them. |
+| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `f69f057`: 194 checks passed, 8 skipped, 0 failed. Deploy 893 s, scenario 1277 s, destroy 1132 s. The teardown was clean, no leftovers, and the pool equalled its snapshot after the run. Only documentation changed after that commit. |
 | Not confirmed live | The secret-read alarm (ADR-0021). The run did not make a read from another principal and watch the alarm. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 
@@ -187,8 +187,8 @@ tenant.
 
 | Item | Measured |
 |---|---|
-| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 713 s |
-| Destroy of the same stacks | 1128 s |
+| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 893 s |
+| Destroy of the same stacks | 1132 s |
 | Runtime create | about 3 minutes |
 | Runtime gone after its delete starts | about 5 minutes |
 
@@ -198,7 +198,7 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 
 - The control-plane alarm fired on a hand-made `PutResourcePolicy` call without
   a trail. The secret-read alarm did not fire on a read; its rule state and
-  pattern were fixed afterwards and the live run of `3609f58` did not test it
+  pattern were fixed afterwards and the live run of `f69f057` did not test it
   (ADR-0021).
 - Client values under `WorkloadAccessToken` and `Baggage`, and a client-sent
   `x-agent-token` at the tool gateway, are not shown to be replaced or dropped
