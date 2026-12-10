@@ -6,6 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Proposed
 - Date: 2026-12-09
+- Amends: [ADR-0010](./0010-re-implement-the-gateway-wiring-instead-of-importing-it.md)
 - Deciders: Dave Roberts (SA)
 
 ## Context

@@ -71,7 +71,6 @@ RUN_ID="${INTEG_RUN_ID:-$(date +%m%d%H%M%S)}"
 export INTEG_DIR="$HERE/.integ/$RUN_ID"
 mkdir -p "$INTEG_DIR"
 chmod 700 "$HERE/.integ" "$INTEG_DIR"
-printf '%s' "$RUN_ID" >.integ/current
 STATE="$INTEG_DIR/state"
 touch "$STATE"
 mark() { printf '%s\n' "$1" >>"$STATE"; }
@@ -308,6 +307,8 @@ case "$MODE" in
     : >"$TIMES"
     # The exit trap starts after the precheck: a run that stops there owns nothing yet, and must not destroy what another run left.
     phase_precheck
+    # Only a run that passed the precheck becomes the one a bare `cleanup` acts on.
+    printf '%s' "$RUN_ID" >.integ/current
     trap on_exit EXIT
     phase_producer
     phase_setup
