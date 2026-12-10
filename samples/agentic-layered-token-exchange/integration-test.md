@@ -148,17 +148,23 @@ Last green run:
 |---|---|
 | Date | 2026-12-10 |
 | Region | `us-west-2` |
-| Steps | 193 checks passed, 8 skipped, 0 failed |
-| Deploy of the integ stacks (phase 4) | 714 s |
-| Scenario (phase 5) | 1186 s |
-| Destroy of the integ stacks (phase 6) | 1042 s |
+| Commit | `3609f58`, the merged tree with the audit and operations changes |
+| Steps | 194 checks passed, 8 skipped, 0 failed |
+| Deploy of the integ stacks (phase 4) | 713 s |
+| Scenario (phase 5) | 1192 s |
+| Destroy of the integ stacks (phase 6) | 1128 s |
+| Pool | identical to its snapshot from before the run |
 
-The alarms, Contributor Insights, and the Runtime log group cleanup
-([ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md),
-[ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md))
-have no live evidence in the figures above. The tree builds and passes its unit
-tests (see [architecture.md](architecture.md#status)). Run `npx projen integ`
-once on your tree and record the result before you rely on the figures above.
+The run used `INTEG_USE_EXISTING_PRODUCER=1`, because the pool in the test
+account was already deployed and untagged. Later commits removed an unused stub
+module, renamed the deployed check stack and reworded comments, messages and
+acknowledgement reasons, and the integration test has not run on them. The run
+covered the audit and operations changes (the Runtime
+log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
+and the changed interceptors, driver and steps. It did not confirm the
+secret-read alarm of
+[ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md);
+that one stays open (see [docs/runbook.md](docs/runbook.md)).
 
 The producer deployment, the tenant onboarding and the 60 s wait for the
 scope catalogue are not in the two timings. Step 23 takes 150 s and step 15
@@ -191,14 +197,15 @@ check names them:
 - The platform creates a log group for each Runtime under
   `/aws/bedrock-agentcore/runtimes/`, outside the stack. The construct deletes
   the log groups of its own Runtimes at destroy (ADR-0020), and the driver fails
-  the run when a log group of the two demo agents survives. The three test-only
-  Runtimes are not part of the construct, so their log groups stay, are listed
-  as `known-runtime-log-group`, and are deleted by hand.
-- Log groups of a previous run of the same test that are in the account before
-  a run starts are named `earlier-run-log-group` and not counted against the
-  run, for example the interceptor log groups of the test-only gateways
-  `LteIntegSleep` and `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...`
-  and `/aws/lambda/LteIntegThrow-Interceptor...`).
+  the run when a log group of the two demo agents survives. The last run left
+  three, one for each test-only Runtime, listed as `known-runtime-log-group`.
+  The test-only Runtimes are not part of the construct, so their log groups
+  stay, stay named `known-runtime-log-group`, and are deleted by hand.
+- Two log groups of an earlier run of the same test were in the account before
+  the run started, named as `earlier-run-log-group` and not counted against the
+  run: the interceptor log groups of the test-only gateways `LteIntegSleep` and
+  `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...` and
+  `/aws/lambda/LteIntegThrow-Interceptor...`).
 
 No stack, resource server, client, secret, parameter, Runtime, gateway, function
 or role of the sample was left, and the pool equalled its snapshot from before

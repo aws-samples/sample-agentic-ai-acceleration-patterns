@@ -3,7 +3,7 @@
 
 import { canonicalJson } from '../shared/canonical-json';
 import { countMicros, formatMicros, parseQuantity, parseValue } from '../shared/decimal';
-import type { EnrichedUsageEvent } from '../shared/usage-event';
+import { type EnrichedUsageEvent, periodOf } from '../shared/usage-event';
 
 /**
  * The recount rule (spec §4.9, ADR-0003): a pure function from one hour's
@@ -18,6 +18,8 @@ export interface MeterVersion {
   readonly meterId: string;
   readonly version: number;
   readonly rule: SumRule;
+  /** The aggregate period in minutes (spec §4.1, ADR-0009). */
+  readonly periodMinutes: number;
 }
 
 /** An existing record of the hour, as the table holds it (spec §4.7). */
@@ -25,6 +27,8 @@ export interface ExistingRecord {
   readonly tenantId: string;
   readonly applicationId: string;
   readonly meterId: string;
+  /** The period key of the record (spec §4.7). */
+  readonly period: string;
   readonly seq: number;
   readonly quantity: string;
 }
@@ -35,7 +39,8 @@ export interface NewRecord {
   readonly applicationId: string;
   readonly meterId: string;
   readonly meterVersion: number;
-  readonly hour: string;
+  readonly period: string;
+  readonly periodMinutes: number;
   readonly seq: number;
   readonly kind: 'HOURLY' | 'ADJUSTMENT';
   readonly quantity: string;
@@ -89,35 +94,41 @@ export function total(rule: SumRule, events: ReadonlyArray<EnrichedUsageEvent>):
   }
 }
 
-const groupKey = (tenantId: string, applicationId: string, meterId: string): string =>
-  `${tenantId}\u0000${applicationId}\u0000${meterId}`;
+const groupKey = (tenantId: string, applicationId: string, meterId: string, period: string): string =>
+  `${tenantId}\u0000${applicationId}\u0000${meterId}\u0000${period}`;
 
 /**
- * The records to write for one hour (spec §4.9 step 3): for each group, the
- * difference between its total and the sum of its existing records, as
- * `HOURLY` (seq 0) when none exists, else `ADJUSTMENT`. A group whose meter
- * has no version in effect at the hour is skipped; ingest refused those.
+ * The records to write for one hour (spec §4.9 step 3): for each group
+ * (tenant, application, meter, period), the difference between its total
+ * and the sum of its existing records, as `HOURLY` (seq 0) when none
+ * exists, else `ADJUSTMENT`. A group whose meter has no version in effect at
+ * the hour is skipped; ingest refused those. The period is the meter
+ * version's `periodMinutes` slice that holds the event's `time`.
  */
 export function recountHour(
-  hour: string,
   events: Iterable<EnrichedUsageEvent>,
   existing: ReadonlyArray<ExistingRecord>,
   meterAt: (meterId: string) => MeterVersion | undefined,
 ): NewRecord[] {
-  const groups = new Map<string, EnrichedUsageEvent[]>();
+  const groups = new Map<string, { period: string; events: EnrichedUsageEvent[] }>();
   for (const event of dedupe(events)) {
-    const key = groupKey(event.tenantId, event.applicationId, event.meterId);
+    const meter = meterAt(event.meterId);
+    if (meter === undefined) {
+      continue;
+    }
+    const period = periodOf(event.time, meter.periodMinutes);
+    const key = groupKey(event.tenantId, event.applicationId, event.meterId, period);
     const list = groups.get(key);
     if (list === undefined) {
-      groups.set(key, [event]);
+      groups.set(key, { period, events: [event] });
     } else {
-      list.push(event);
+      list.events.push(event);
     }
   }
 
   const written = new Map<string, { sum: bigint; nextSeq: number }>();
   for (const record of existing) {
-    const key = groupKey(record.tenantId, record.applicationId, record.meterId);
+    const key = groupKey(record.tenantId, record.applicationId, record.meterId, record.period);
     const current = written.get(key) ?? { sum: 0n, nextSeq: 0 };
     written.set(key, {
       sum: current.sum + parseQuantity(record.quantity),
@@ -127,12 +138,9 @@ export function recountHour(
 
   const out: NewRecord[] = [];
   for (const key of [...groups.keys()].sort()) {
-    const group = groups.get(key)!;
+    const { period, events: group } = groups.get(key)!;
     const { tenantId, applicationId, meterId } = group[0];
-    const meter = meterAt(meterId);
-    if (meter === undefined) {
-      continue;
-    }
+    const meter = meterAt(meterId)!;
     const groupTotal = total(meter.rule, group);
     const prior = written.get(key);
     if (prior === undefined) {
@@ -141,7 +149,8 @@ export function recountHour(
         applicationId,
         meterId,
         meterVersion: meter.version,
-        hour,
+        period,
+        periodMinutes: meter.periodMinutes,
         seq: 0,
         kind: 'HOURLY',
         quantity: formatMicros(groupTotal),
@@ -159,7 +168,8 @@ export function recountHour(
       applicationId,
       meterId,
       meterVersion: meter.version,
-      hour,
+      period,
+      periodMinutes: meter.periodMinutes,
       seq: prior.nextSeq,
       kind: 'ADJUSTMENT',
       quantity: formatMicros(difference),

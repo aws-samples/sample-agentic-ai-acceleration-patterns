@@ -71,7 +71,7 @@ registrations and usage in it, and the destroy removes all of them.
 | Step | Checks |
 |---|---|
 | Registrations | `PutEmitter` is `ACTIVE` and idempotent; a moved emitter is 409 `PLACEMENT_MISMATCH`; an operator cannot register (resource policy); two tenants bound; a bad `billingAccount` is 400 |
-| Meters and sinks | a backdated `SUM` meter; a second create is 409 `ALREADY_EXISTS`; an `S3_EXPORT` sink; an `HTTP` sink that maps `billingAccount`, pointed at an endpoint that refuses; the test receiver refuses an unsigned call at the function URL (403 `AccessDenied`); an `AWS_IAM` sink to the receiver, with a repeated query key (`?tag=a&tag=b`) so a later `SENT` proves the signature covers it; an `AWS_IAM` sink to a host that is not a function URL or API Gateway is a 400; an `HTTP` sink with a secret outside the fleet prefix is a 400 |
+| Meters and sinks | a backdated `SUM` meter; a second create is 409 `ALREADY_EXISTS`; the default period is 60 minutes, a period of 7 is a 400, and a 1-minute meter is created; an `S3_EXPORT` sink; an `HTTP` sink that maps `billingAccount`, pointed at an endpoint that refuses; the test receiver refuses an unsigned call at the function URL (403 `AccessDenied`); an `AWS_IAM` sink to the receiver, with a repeated query key (`?tag=a&tag=b`) so a later `SENT` proves the signature covers it; an `AWS_IAM` sink to a host that is not a function URL or API Gateway is a 400; an `HTTP` sink with a secret outside the fleet prefix is a 400 |
 | Ingest | one batch judged event by event: four `ACCEPTED`, `TENANT_NOT_BOUND`, `UNKNOWN_METER`, `BAD_SHAPE`; an unchanged resend is `ACCEPTED`; a caller that is not an emitter role gets 403 |
 | Raw-stream reader | `BUS` only: the `stream: raw` `UsageSubscriber` receives the four accepted events; its dead-letter queue stays empty |
 | The count | after the hour closes and its grace passes: tenant-a counted once per event id (15.5), with its billing account; tenant-b counted without one; the hour `COUNTED` |
@@ -84,6 +84,7 @@ registrations and usage in it, and the destroy removes all of them.
 | Failed alarm | the `DeliveriesFailed` alarm goes to `ALARM` |
 | Late event | a late event in the counted hour gives an `ADJUSTMENT` of 2, total 17.5, seq 0 unchanged |
 | Re-admission | a meter backdated over the refused event; `StartReadmission` re-admits it; it is counted; the reader filter keeps that meter off the queue |
+| Sub-hour period | a 1-minute meter: three events in two minutes give two `HOURLY` records, one per period, each keyed by its period with the hour, its own total and its own `recordId` (ADR-0009) |
 | Readers and offboarding | a reader reads usage and not meters; `DeleteTenantBinding` closes with the control-plane ids from its headers; a second delete and a delete of a missing binding succeed |
 | Deployment-role exemption | `scripts/integ.sh` updates the stack with `rawRetentionDays=401`; the lifecycle change passes the raw bucket's configuration deny (spec §3.5) |
 
@@ -95,10 +96,11 @@ about 75; the steps after the count take about 20 minutes; deploy and
 destroy take about 7 together (about 4 and 3). Cost is well under one US
 dollar a run.
 
-Last green runs, 2026-11-19, eu-central-1: `BUS` passed all 56 checks
-(deploy 224 s, test 60 minutes, lifecycle update 100 s, delete 182 s)
-and `DIRECT` all 54 (deploy 233 s, test 80 minutes, delete 182 s); the
-two raw-stream reader checks run only on `BUS`. Coverage and the
+Last green run, 2026-12-10, eu-west-1, on the `BUS` path: all 63 checks
+(deploy 232 s, test 60 minutes, delete 170 s). The last `DIRECT` run,
+2026-11-19, eu-central-1, passed all 54 checks of that date (deploy
+233 s, test 80 minutes, delete 182 s); the two raw-stream reader checks
+run only on `BUS`. Coverage and the
 unit-test count are in the [`architecture.md`](architecture.md) status
 block.
 

@@ -25,6 +25,7 @@ import { log } from '../shared/logger';
 import { METRIC, type Metrics } from '../shared/metrics';
 import { chunk, isConditionFailure, withRetry } from '../shared/retry';
 import { iso, MINUTE_MS } from '../shared/time';
+import { storedPeriod, storedPeriodMinutes } from '../shared/usage-event';
 
 export const USAGE_SOURCE = 'metering.usage';
 export const USAGE_DETAIL_TYPE = 'UsageRecorded';
@@ -54,6 +55,8 @@ export function usageRecordedDetail(record: UsageRecordItem): Record<string, unk
     meterVersion: record.meterVersion,
     unit: record.unit,
     hour: record.hour,
+    period: storedPeriod(record),
+    periodMinutes: storedPeriodMinutes(record),
     seq: record.seq,
     quantity: record.quantity,
     total: record.total,

@@ -18,7 +18,7 @@ import { apiError, isModelledError } from './errors';
 import { errorResponse, lowercaseHeaders } from './http';
 import { getJob, jobOut, listJobs, startIngestRedrive, startReadmission, startRecount, startResendBlocked, startSinkRedrive } from './jobs';
 import { createMeter, deleteMeter, getMeter, listMeters, meterOut, updateMeter } from './meters';
-import { getHour, listHours, readUsage, recordOut } from './reads';
+import { getPeriod, listPeriods, readUsage, recordOut } from './reads';
 import {
   bindingOut,
   deleteEmitter,
@@ -86,6 +86,7 @@ export function createAdminService(deps: AdminDeps, lists: CallerLists): TenantU
             meterId: input.meterId!,
             unit: input.unit!,
             rule: input.rule as SumRule,
+            periodMinutes: input.periodMinutes,
             allowedApplications: input.allowedApplications,
             effectiveFrom: input.effectiveFrom,
           }),
@@ -103,6 +104,7 @@ export function createAdminService(deps: AdminDeps, lists: CallerLists): TenantU
             meterId: input.meterId!,
             unit: input.unit,
             rule: input.rule as SumRule | undefined,
+            periodMinutes: input.periodMinutes,
             allowedApplications: input.allowedApplications,
           }),
         ),
@@ -235,8 +237,8 @@ export function createAdminService(deps: AdminDeps, lists: CallerLists): TenantU
         return { records: out.records.map(recordOut), nextToken: out.nextToken };
       }),
 
-    GetHour: async (input, ctx) => g('GetHour', ctx, async () => ({ hourSummary: await getHour(deps, input.hour!) })),
-    ListHours: async (input, ctx) => g('ListHours', ctx, async () => listHours(deps, input.nextToken, input.maxResults)),
+    GetPeriod: async (input, ctx) => g('GetPeriod', ctx, async () => ({ periodSummary: await getPeriod(deps, input.period!) })),
+    ListPeriods: async (input, ctx) => g('ListPeriods', ctx, async () => listPeriods(deps, input.nextToken, input.maxResults)),
 
     StartRecount: async (input, ctx) =>
       g('StartRecount', ctx, async () => ({ job: jobOut(await startRecount(deps, ctx, input.from!, input.to!)) })),
