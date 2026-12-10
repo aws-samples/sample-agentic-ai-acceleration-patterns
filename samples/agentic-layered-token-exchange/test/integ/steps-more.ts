@@ -265,10 +265,17 @@ export async function step20Spoofed(c: Ctx, sinceMs: number): Promise<void> {
   c.rec.expect('both calls arrive with the session id the interceptor derived (one microVM)', lines.length >= 2, `${lines.length} lines with the derived session id`);
   const names = new Set(lines.flatMap((l) => (l.headers as string[])));
   c.note(`step 20: header names the agent saw: ${[...names].sort().join(' ')}`);
-  for (const forbidden of ['workloadaccesstoken', 'baggage', 'x-conversation-id', 'x-user-token', 'x-agent-token', 'custom-user-token']) {
+  // The Runtime platform adds `workloadaccesstoken`, `baggage` and its trace headers to every call itself (seen on the
+  // honest call of the first full run), so for those names the check is that the spoofed call shows the same list as the
+  // honest one: the client's copies were replaced, not added. The agent logs names only, so values are not compared.
+  const [honestLine, spoofLine] = lines;
+  const list = (l: Record<string, unknown> | undefined): string => ((l?.headers as string[] | undefined) ?? []).join(' ');
+  c.rec.deny('the spoofed call shows the agent the same header names as the honest call', honestLine !== undefined && list(honestLine) === list(spoofLine),
+    list(honestLine) === list(spoofLine) ? 'same list' : `honest: ${list(honestLine)} / spoofed: ${list(spoofLine)}`);
+  for (const forbidden of ['x-conversation-id', 'x-user-token', 'x-agent-token', 'custom-user-token', 'x-amz-integ-test']) {
     c.rec.deny(`the agent never sees the client header ${forbidden}`, !names.has(forbidden), names.has(forbidden) ? 'SEEN' : 'absent');
   }
-  c.rec.deny('the agent never sees a client X-Amz-* header', ![...names].some((n) => n.startsWith('x-amz-') && !n.startsWith('x-amzn-bedrock-agentcore-runtime-')), 'checked the list');
+  c.rec.deny('the agent never sees a client X-Amz-* header', ![...names].some((n) => n.startsWith('x-amz-')), 'checked the list');
   const tokens = lines.map((l) => [l.userToken, l.agentToken] as Array<{ count: number; jwtShape: boolean }>);
   c.rec.expect('each token header arrived once and JWT-shaped', tokens.length > 0 && tokens.every(([u, a]) => u.count === 1 && u.jwtShape && a.count === 1 && a.jwtShape), `${tokens.length} lines`);
 }

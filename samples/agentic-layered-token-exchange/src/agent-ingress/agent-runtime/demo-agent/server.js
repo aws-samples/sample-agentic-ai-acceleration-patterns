@@ -33,7 +33,10 @@ const MAX_STREAM_INTERVAL_MS = 10000;
 const session = { id: null, calls: 0 };
 function countCall() {
   session.calls += 1;
-  if (session.id === null) session.id = crypto.randomUUID();
+  // Node caches entropy for randomUUID, and a microVM restored from the snapshot starts with the same cache, so
+  // the first full integration run saw one id in two sessions. The id skips the cache and adds the first call's
+  // high-resolution time, which differs between microVMs.
+  if (session.id === null) session.id = `${crypto.randomUUID({ disableEntropyCache: true })}-${process.hrtime.bigint().toString(36)}`;
 }
 const JWT_SHAPE = /[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g;
 const IS_JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;

@@ -164,7 +164,11 @@ export class Ctx {
     if (bearer !== null) headers.Authorization = `Bearer ${bearer}`;
     if (agentToken !== null) headers['x-agent-token'] = agentToken;
     const method = options.method ?? 'tools/call';
-    const params = method === 'tools/call' ? { name: toolNaming(tool).listedNames.at(-1), arguments: options.arguments ?? {} } : {};
+    const params = method === 'tools/call'
+      ? { name: toolNaming(tool).listedNames.at(-1), arguments: options.arguments ?? {} }
+      : method === 'initialize'
+        ? { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'lte-integ', version: '1.0.0' } }
+        : {};
     const started = Date.now();
     const r = await http(options.url ?? this.h.demo.toolGatewayUrl, {
       headers, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), timeoutMs: 60_000,

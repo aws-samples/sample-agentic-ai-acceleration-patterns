@@ -54,7 +54,7 @@ describe('the session report', () => {
     }
     expect(seen.map((s) => s.calls)).toEqual([1, 2, 3]);
     expect(new Set(seen.map((s) => s.id)).size).toBe(1);
-    expect(seen[0].id).toMatch(/^[0-9a-f-]{36}$/);
+    expect(seen[0].id).toMatch(/^[0-9a-f-]{36}-[0-9a-z]+$/);
   });
 
   test('a second session (a fresh process) has another id and starts at 1', async () => {
