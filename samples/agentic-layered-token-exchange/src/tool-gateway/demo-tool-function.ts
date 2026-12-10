@@ -30,12 +30,23 @@ export const LAMBDA_DEFAULTS: NodejsFunctionProps = {
  * owns its log group, with retention, removed on destroy.
  */
 export class DemoToolFunction extends NodejsFunction {
-  public constructor(scope: Construct, id: string, props: { readonly name: 'reports_read' | 'billing_read' }) {
+  public constructor(scope: Construct, id: string, props: {
+    readonly name: 'reports_read' | 'billing_read';
+    /**
+     * The tenant ids that hold the records of tenants `A` and `B`. A
+     * tenant-identity tenant id is a ULID, so the demo names the two ids it
+     * onboards. Without it the records are keyed `A` and `B`.
+     */
+    readonly tenantIds?: { readonly A: string; readonly B: string };
+  }) {
     super(scope, id, {
       ...LAMBDA_DEFAULTS,
       entry: entryPoint('tool.handler'),
       memorySize: 128,
-      environment: { TOOL_NAME: props.name },
+      environment: {
+        TOOL_NAME: props.name,
+        ...(props.tenantIds === undefined ? {} : { DEMO_TENANT_IDS: JSON.stringify(props.tenantIds) }),
+      },
       logGroup: new LogGroup(scope, `${id}Logs`, { retention: RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
     });
     acknowledgeLambdaBasicExecutionRole(this);
