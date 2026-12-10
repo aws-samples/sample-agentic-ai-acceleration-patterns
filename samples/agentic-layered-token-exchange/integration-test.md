@@ -159,8 +159,8 @@ The run used `INTEG_USE_EXISTING_PRODUCER=1`, because the pool in the test
 account was already deployed and untagged. Later commits removed an unused stub
 module, renamed the deployed check stack and reworded comments, messages and
 acknowledgement reasons, and the integration test has not run on them. The run
-covered the audit and operations changes (the Runtime
-log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
+covered the audit and operations changes (the Runtime log group cleanup,
+[ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
 and the changed interceptors, driver and steps. It did not confirm the
 secret-read alarm of
 [ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md);

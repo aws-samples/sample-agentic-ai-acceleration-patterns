@@ -113,7 +113,7 @@ export class ToolGateway extends Construct {
     acknowledgeGranularFinding(
       role,
       `AwsSolutions-IAM5[Resource::${nagFindingResource(this, workloadIdentityArns)}]`,
-      'The workload identity the gateway creates for itself has an id the service assigns, so it is not known at deploy time. This still allows the gateway role to get an access token for any workload identity in the default directory of this account, not only its own. Accepted: the role is assumable only by the AgentCore service for a gateway of this account whose name starts with this stack\'s prefix. IAM does not tie these two actions to the credential provider named in the same policy, so the role can fetch workload tokens for any identity in that directory (threat-model T-24).',
+      'The workload identity the gateway creates for itself has an id the service assigns, so it is not known at deploy time. This still allows the gateway role to get an access token for any workload identity in the default directory of this account, not only its own. Accepted: the role is assumable only by the AgentCore service for a gateway of this account whose name starts with this stack\'s prefix. The policy does not bind these two actions to the credential provider named beside them, and no test shows whether the service does, so assume the role can fetch workload tokens for any identity in that directory (threat-model T-24).',
     );
     acknowledgeGranularFinding(
       role,
