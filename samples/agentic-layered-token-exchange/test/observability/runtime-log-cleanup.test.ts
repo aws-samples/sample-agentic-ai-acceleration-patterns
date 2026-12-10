@@ -96,7 +96,7 @@ describe('RuntimeLogCleanup function', () => {
     const lost = await run('Create', [], undefined, 5);
     expect(lost.attempts).toBe(3);
     expect(lost.answers).toHaveLength(0);
-  });
+  }, 20_000); // the function waits 1 s and 2 s between tries, in real time
 
   it('answers FAILED at once on another error, so the stack does not wait an hour', async () => {
     const { answers } = await run('Delete', ['/aws/bedrock-agentcore/runtimes/Rt_abc-XyZ123-DEFAULT'], 'AccessDeniedException');

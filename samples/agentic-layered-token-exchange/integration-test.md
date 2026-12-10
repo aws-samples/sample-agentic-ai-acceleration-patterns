@@ -135,7 +135,7 @@ the threat model cite them.
 | 21 | Same-session counter | The session counter is 1, 2, 3 for one user and conversation. Another user, another tenant and another conversation id each start at 1. |
 | 22 | Cross-user session reuse | On a test-only Runtime, the same session with another user id, or with none, is `AccessDeniedException`. |
 | 23 | 150 second stream | 30 events arrive on schedule through the gateway with the request interceptor and IAM outbound auth. |
-| 24 | Throttle | A burst of 60 calls through the agent gateway gets no 5xx other than 502 (the answer when Cognito or the agent fails, which a throttle can cause and which the specification maps separately). A burst of 200 requests at the token endpoint gets 200s or throttles and never a 5xx, and the next calls succeed. |
+| 24 | Throttle | A burst of 60 calls through the agent gateway gets no 5xx other than 502 (the specification's answer when Cognito or the agent fails; a throttle maps to 429). A burst of 200 requests at the token endpoint gets 200s or throttles and never a 5xx, and the next calls succeed. |
 | 25 | Teardown | Destroy of the stacks and the producer, offboarding, and the leftover check. |
 | 26 | Path variants | Case, dot segments, encoded characters, extra segments and an undeclared name are refused or delivered to the analyst only. No variant reaches the auditor's Runtime. |
 | 27 | Conversation id and session burst | Valid ids work and the absent header means `default`. A 65-character id, a space, a slash and an empty value are refused with `invalid conversation id`. Twenty new ids in sequence all get 200. |
@@ -155,11 +155,11 @@ Last green run:
 | Destroy of the integ stacks (phase 6) | 1042 s |
 
 That run was made on the commit that holds the demo stack and the integration
-test, before the audit and operations changes and before later changes to the
-interceptors, the driver and steps 14, 17, 19 and 27 (alarms, Contributor Insights,
+test. The audit and operations changes (alarms, Contributor Insights,
 the Runtime log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md)
 and [ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md))
-were merged into this branch. The merged tree builds and passes its unit tests
+were merged into this branch after it, and the interceptors, the driver and
+steps 14, 17, 19 and 27 changed after it too. The merged tree builds and passes its unit tests
 (see [architecture.md](architecture.md#status)), and has not run the live test
 again. Run `npx projen integ` once on the merged tree and record the result
 before you rely on the figures above.
