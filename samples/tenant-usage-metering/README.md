@@ -277,8 +277,8 @@ for numbers the usage records already hold exactly
 
 **Costs.** Everything is pooled, so nothing is tagged per tenant. Each
 usage record carries `eventCount`, the accepted and deduplicated events of
-one tenant, application and meter in one hour. A tenant's cost is its
-share of the hour's accepted events times the per-event costs (API
+one tenant, application and meter in one period (an hour for the default
+period). A tenant's cost is its share of the accepted events times the per-event costs (API
 Gateway, ingest Lambda, the ingest bus, Firehose, S3, the recounter), plus
 its share of records times the per-record costs (table writes, the usage
 bus, sink deliveries), plus an equal split of the fixed costs (the
