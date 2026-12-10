@@ -348,7 +348,9 @@ vendor apportions them by its own rule. The longer account is in
   replaced (T-26). The agent gateway merges the interceptor's headers into the
   client's, and the Runtime's header allowlist drops the others. For the tool
   gateway, whether a client-sent `x-agent-token` is dropped is untested; integration
-  step 13 is not run (T-12).
+  step 13 is not run (T-12). Step 20 sends JWT-shaped forged values under the
+  custom token headers, so it does not show that a client value is replaced
+  (T-35).
 - That the agent never receives the user's token is shown by the interceptor's
   unit tests, the agent client's scopes and the agent role's permissions, and by
   the header names the agent sees in step 20. The integration check that scans
@@ -358,7 +360,8 @@ vendor apportions them by its own rule. The longer account is in
   interceptor's Lambda permission names the tool gateway role without a source
   ARN, so another gateway with that name prefix can invoke it. The two signed
   tokens an event must carry limit what a forged event does. No test tried another
-  role against the trust (T-24, T-29).
+  role against the trust (T-24, T-29). The tool gateway role can fetch workload
+  tokens for any workload identity in the account's default directory (T-24).
 - The two exchanging clients have the OAuth code flow enabled, with a callback on
   a reserved example domain, because the exchange was exercised only with that
   flow (ADR-0014). No sign-in page is built for them and redeeming a code needs

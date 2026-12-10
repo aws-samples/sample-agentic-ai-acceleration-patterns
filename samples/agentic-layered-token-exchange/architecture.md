@@ -203,3 +203,10 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 - Client values under `WorkloadAccessToken` and `Baggage`, and a client-sent
   `x-agent-token` at the tool gateway, are not shown to be replaced or dropped
   (threat model T-26, T-12).
+- Integration step 20 sends JWT-shaped forged values under the custom token
+  headers and the agent logs shapes only, so the step does not show that a
+  client value is replaced. One deployed check with non-JWT forged values did
+  (threat model T-35).
+- The tool gateway role's policy allows the two workload-token actions on every
+  workload identity in the account's default directory, and no test shows
+  whether the service also checks the credential provider (threat model T-24).

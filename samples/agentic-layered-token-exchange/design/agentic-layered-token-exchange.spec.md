@@ -167,17 +167,18 @@ can.** `GetDerivedToken` impersonation requests were refused with
 `TooManyRequestsException` at roughly 10 to 14 requests per second in a
 spike run of this sample on a test pool (its date is not recorded, so treat
 the figure as unverified), and whether the limit applies per pool or per
-account is not established. An exchange per tool call would cap the whole tool-call rate,
-so the tool interceptor caches its tokens per inbound token, agent and scope
-for the token's lifetime, and the agent interceptor caches each agent's
-client-credentials token until shortly before it expires ([ADR-0002](../adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md)).
+account is not established. An exchange per tool call would cap the whole
+tool-call rate, so the tool interceptor caches its tokens per inbound token,
+agent and scope for the token's lifetime, and the agent interceptor caches each
+agent's client-credentials token until shortly before it expires
+([ADR-0002](../adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md)).
 The agent interceptor makes a new hop-1 token for every call it forwards, so
 the tool interceptor's cache helps only repeated calls to one tool inside one
 agent call. A call costs one exchange at the agent gateway and one exchange per
 distinct tool it calls, plus one agent-token request when the agent's cached
 token is missing. Every component calls the token endpoint; the rate of that
-endpoint is not measured (integration step 24 did not reach it). The agent gateway has no
-rate limit of its own (§8).
+endpoint is not measured (integration step 24 did not reach it). The agent
+gateway has no rate limit of its own (§8).
 
 **P-9. Each entrance takes one kind of token.** The agent gateway's authorizer
 admits only tokens from the declared sign-in clients; the agent interceptor
