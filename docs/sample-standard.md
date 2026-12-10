@@ -195,8 +195,8 @@ number" conflict on merge, two names do not. `adr/README.md` is the index, a
 table of title (linked to `<name>.md`), status, date, and an Amends /
 Amended by column when any record has one, sorted by date with the newest
 first (same date: by title), updated in the same commit as the record it
-lists. An index that already has a Number column keeps it and its order
-(oldest first); new rows go at the end with a blank number.
+lists. An index that already has a Number (or `#`) column keeps it and its
+order (oldest first); new rows go at the end with a blank number.
 
 Each record uses this template:
 
@@ -265,8 +265,9 @@ that implements them. A change to the file, construct or contract a record
 decides updates, amends or supersedes that record in the same pull request.
 
 Cite a record by a link to its file: `adr/<name>.md` from `architecture.md`,
-`threat-model.md` and the README; `../adr/<name>.md` from a sample's specification
-(`[use-one-shared-codebuild-project](../adr/use-one-shared-codebuild-project.md)`);
+`threat-model.md` and the README; `../adr/<name>.md` from a sample's
+specification, for example
+`[use-one-shared-codebuild-project](../adr/use-one-shared-codebuild-project.md)`;
 `../stress/adr/<name>.md` from the specs in `docs/` that the stress test's
 records belong to. In code comments cite the path from the repository root
 (`// see samples/<sample>/adr/use-one-shared-codebuild-project.md`), in commit
