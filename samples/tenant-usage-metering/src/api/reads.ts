@@ -14,7 +14,7 @@ import { DEFAULT_PAGE_SIZE, decodeToken, encodeToken } from './pagination';
 import { getItem } from '../shared/db';
 import type { HourItem, UsageRecordItem } from '../shared/items';
 import { keys, PENDING, PENDING_HOURS_INDEX } from '../shared/keys';
-import { DEFAULT_PERIOD_MINUTES } from '../shared/usage-event';
+import { storedPeriod, storedPeriodMinutes, usageSortRange } from '../shared/usage-event';
 import type { PeriodSummary, UsageRecord } from '../smithy/metering/typescript-ssdk-codegen/src';
 
 export function recordOut(item: UsageRecordItem): UsageRecord {
@@ -26,8 +26,8 @@ export function recordOut(item: UsageRecordItem): UsageRecord {
     meterId: item.meterId,
     meterVersion: item.meterVersion,
     hour: item.hour,
-    period: item.period ?? item.hour,
-    periodMinutes: item.periodMinutes ?? DEFAULT_PERIOD_MINUTES,
+    period: storedPeriod(item),
+    periodMinutes: storedPeriodMinutes(item),
     seq: item.seq,
     revision: item.revision,
     quantity: item.quantity,
@@ -59,6 +59,7 @@ export async function readUsage(
   input: { tenantId: string; applicationId: string; meterId?: string; from: string; to: string; nextToken?: string; maxResults?: number },
 ): Promise<{ records: UsageRecordItem[]; nextToken?: string }> {
   checkRange(input.from, input.to);
+  const range = usageSortRange(input.from, input.to);
   const query = `Usage#${input.tenantId}#${input.applicationId}#${input.meterId ?? '*'}#${input.from}#${input.to}`;
   const page = await deps.db.send(
     new QueryCommand({
@@ -67,8 +68,8 @@ export async function readUsage(
       ...(input.meterId !== undefined ? { FilterExpression: 'meterId = :m' } : {}),
       ExpressionAttributeValues: {
         ':pk': keys.usagePk(input.tenantId, input.applicationId),
-        ':from': input.from,
-        ':to': `${input.to}~`,
+        ':from': range.from,
+        ':to': range.to,
         ...(input.meterId !== undefined ? { ':m': input.meterId } : {}),
       },
       Limit: input.maxResults ?? DEFAULT_PAGE_SIZE,

@@ -986,6 +986,8 @@ list PeriodSummaryList {
     member: PeriodSummary
 }
 
+/// Reads one counted period. The path value is an hour key, the unit the
+/// recount counts, even for a meter with a shorter period.
 @readonly
 @http(method: "GET", uri: "/periods/{period}")
 operation GetPeriod {

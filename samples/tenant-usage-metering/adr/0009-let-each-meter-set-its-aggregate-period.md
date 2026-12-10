@@ -49,6 +49,8 @@ Easier: mixed billing cadences in one deployment; no migration. Harder: a
 1-minute meter writes up to 60 records per tenant and hour, so sink,
 outbox and cost figures scale with it; the README lists the multiplier.
 Periods longer than an hour need a new decision (spec §7, item 3).
-Follow-ups: a `pure.test.ts` case per period length, a recount test that
-shows a 15-minute meter and an hourly meter in one hour, and an integ step
-that reads a sub-hour record back.
+Held in place by tests: `test/period.test.ts` pins the period key of
+every allowed length, the key and record id of a 60-minute meter, the
+reading of a record stored before periods existed, and the usage sort
+range; `test/recount.test.ts` pins a 15-minute meter and an hourly meter
+in one hour; the integ run reads a sub-hour record back.

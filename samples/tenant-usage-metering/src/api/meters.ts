@@ -17,7 +17,7 @@ import { getItem, meterVersions } from '../shared/db';
 import type { MeterCurrentItem, MeterVersionItem } from '../shared/items';
 import { keys, LIST_BY_TYPE_INDEX } from '../shared/keys';
 import { addHours, hourSpan, iso, isHourKey, nextWholeHour } from '../shared/time';
-import { DEFAULT_PERIOD_MINUTES, hourOf, isPeriodMinutes, PERIOD_MINUTES } from '../shared/usage-event';
+import { DEFAULT_PERIOD_MINUTES, hourOf, isPeriodMinutes, PERIOD_MINUTES, storedPeriodMinutes } from '../shared/usage-event';
 import type { MeterVersion } from '../smithy/metering/typescript-ssdk-codegen/src';
 
 export function meterOut(item: MeterVersionItem): MeterVersion {
@@ -26,7 +26,7 @@ export function meterOut(item: MeterVersionItem): MeterVersion {
     version: item.version,
     unit: item.unit,
     rule: item.rule,
-    periodMinutes: item.periodMinutes ?? DEFAULT_PERIOD_MINUTES,
+    periodMinutes: storedPeriodMinutes(item),
     allowedApplications: item.allowedApplications,
     effectiveFrom: item.effectiveFrom,
     status: item.status,
@@ -168,7 +168,7 @@ export async function updateMeter(
     version: head.latest + 1,
     unit: input.unit ?? latest.unit,
     rule: input.rule ?? latest.rule,
-    periodMinutes: periodMinutesOf(input.periodMinutes, latest.periodMinutes ?? DEFAULT_PERIOD_MINUTES),
+    periodMinutes: periodMinutesOf(input.periodMinutes, storedPeriodMinutes(latest)),
     allowedApplications: input.allowedApplications === undefined ? latest.allowedApplications : applications(input.allowedApplications),
     effectiveFrom: nextWholeHour(nowMs),
     // An update writes an ACTIVE version, so it also brings back a retired meter.

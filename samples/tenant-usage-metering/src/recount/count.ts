@@ -26,7 +26,7 @@ import { log } from '../shared/logger';
 import { METRIC, type Metrics } from '../shared/metrics';
 import { cancellationCodes, chunk, isConditionFailure, mapLimit, withRetry } from '../shared/retry';
 import { iso, MINUTE_MS } from '../shared/time';
-import { DEFAULT_PERIOD_MINUTES, type EnrichedUsageEvent, hourEndMs } from '../shared/usage-event';
+import { type EnrichedUsageEvent, hourEndMs, storedPeriod, storedPeriodMinutes } from '../shared/usage-event';
 
 /** A lease outlives the execution's 25-minute timeout (spec §4.5). */
 export const LEASE_MS = 30 * MINUTE_MS;
@@ -182,7 +182,7 @@ export class Recount {
           tenantId,
           applicationId,
           meterId: item.meterId,
-          period: item.period ?? item.hour,
+          period: storedPeriod(item),
           seq: item.seq,
           quantity: item.quantity,
         })),
@@ -194,7 +194,7 @@ export class Recount {
       if (version === undefined) {
         return undefined;
       }
-      return { meterId, version: version.version, rule: version.rule, periodMinutes: version.periodMinutes ?? DEFAULT_PERIOD_MINUTES };
+      return { meterId, version: version.version, rule: version.rule, periodMinutes: storedPeriodMinutes(version) };
     });
     if (fresh.length === 0) {
       return [];

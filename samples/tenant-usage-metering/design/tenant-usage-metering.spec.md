@@ -507,6 +507,10 @@ a binding to another emitter lands in a new item, and the old one stays
 
 ### 4.5 Hour
 
+The hour is the unit the recount counts and closes, whatever a meter's
+period. The status API shows it as `/periods/{period}`, and its `period`
+is always an hour key (ADR-0009).
+
 `PK=HOUR#<YYYY-MM-DDTHH>`, `SK=META`, and a counter item
 `PK=HOUR#<YYYY-MM-DDTHH>`, `SK=GEN` that holds only `generation`, so the
 object tracker never writes the item the recount's fence checks.

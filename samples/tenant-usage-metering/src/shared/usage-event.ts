@@ -77,12 +77,36 @@ export function isPeriodMinutes(value: unknown): value is number {
  * `YYYY-MM-DDTHH:MM` for a shorter period.
  */
 export function periodOf(time: string | Date, periodMinutes: number): string {
+  if (!isPeriodMinutes(periodMinutes)) {
+    throw new RangeError(`periodMinutes must be one of ${PERIOD_MINUTES.join(', ')}`);
+  }
   const iso = (typeof time === 'string' ? new Date(time) : time).toISOString();
   if (periodMinutes >= 60) {
     return iso.slice(0, 13);
   }
   const minute = Number(iso.slice(14, 16));
   return `${iso.slice(0, 14)}${String(minute - (minute % periodMinutes)).padStart(2, '0')}`;
+}
+
+/**
+ * The period key of a stored record. A record written before periods were
+ * configurable has no `period`; its key is its hour (spec §4.7, ADR-0009).
+ */
+export function storedPeriod(item: { period?: string; hour: string }): string {
+  return item.period ?? item.hour;
+}
+
+/** The period length of a stored record or meter version; one written before periods existed is an hour. */
+export function storedPeriodMinutes(item: { periodMinutes?: number }): number {
+  return item.periodMinutes ?? DEFAULT_PERIOD_MINUTES;
+}
+
+/**
+ * The sort-key range that holds every period record of the hours `from` to
+ * `to`. A period key continues its hour key with `:` or `#`, both below `~`.
+ */
+export function usageSortRange(from: string, to: string): { from: string; to: string } {
+  return { from, to: `${to}~` };
 }
 
 /** The end of an hour key, in epoch ms. */
