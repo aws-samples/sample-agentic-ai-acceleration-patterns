@@ -164,7 +164,8 @@ export async function step17InterceptorFailure(c: Ctx): Promise<void> {
   const fn = c.h.testOnly.interceptorFunction;
   const setMode = async (mode: string): Promise<void> => {
     awsJson(['lambda', 'update-function-configuration', '--function-name', fn, '--environment', `Variables={MODE=${mode}}`]);
-    awsTry(['lambda', 'wait', 'function-updated', '--function-name', fn]);
+    const waited = awsTry(['lambda', 'wait', 'function-updated', '--function-name', fn]);
+    if (!waited.ok) throw new Error(`the test-only interceptor did not reach the updated state: ${brief(waited.stderr, 100)}`);
   };
   const toolControl = await c.toolCall(hop1, agent, 'reports_read');
   c.rec.control('an honest call through the sample\'s own tool gateway works', hasData(toolControl.text, 'A'), c.evidence(toolControl));
@@ -406,7 +407,7 @@ export async function step26Paths(c: Ctx, sinceMs: number): Promise<void> {
     c.rec.deny(`${name} is refused, or delivered to the analyst only`, refused || (r.status === 200 && hasData(r.text, 'A')), c.evidence(r));
   }
   await c.settleLogs(45);
-  const auditor = c.runtimeLines(c.h.demo.agents.auditor.runtimeArn, Math.min(sinceMs, t1));
+  const auditor = c.runtimeLines(c.h.demo.agents.auditor.runtimeArn, Math.max(sinceMs, t1 - 5_000));
   c.rec.deny('no variant reached the auditor\'s Runtime', auditor.length === 0, `${auditor.length} invocation lines at the auditor`);
 }
 

@@ -38,7 +38,7 @@ aws cloudwatch describe-alarms --state-value ALARM --query "MetricAlarms[?contai
 | A client secret was read by a principal other than the two interceptor roles | CloudTrail `GetSecretValue` through EventBridge | [Control-plane alarm](#control-plane-alarm) |
 | The resource policy of a Runtime was written or deleted, or a Runtime or endpoint updated | CloudTrail through EventBridge | [Control-plane alarm](#control-plane-alarm) |
 
-The audit lines are in the log groups named by the stack output `AuditLogGroups` (the construct's `auditLogGroupNames`). Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. Contributor Insights shows the top tenants by exchanges and by refusals.
+The audit lines are in the log groups named by the stack output `AuditLogGroups` (the construct's `auditLogGroupNames`). Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. The queries cover the two interceptors' log groups, so they walk a token from the agent ingress to the tool ingress. The tool's own line (hop `tool`) is in the log group of the tool function, which the construct does not know; run the same query on that group too, or add it to the saved query. Contributor Insights shows the top tenants by exchanges and by refusals.
 
 ## Runtime stuck in or slow to leave the deleting state
 

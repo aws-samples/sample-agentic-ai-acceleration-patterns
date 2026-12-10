@@ -117,6 +117,8 @@ done
 
 step "2 deploy the demo stack (a few minutes: the Runtimes take about three)"
 START="$(date +%s)"
+existing="$(aws cloudformation describe-stacks --stack-name "$STACK" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true)"
+[[ -z "$existing" || "$existing" == DELETE_COMPLETE ]] || fail "stack ${STACK} exists already: destroy it first, the demo destroys what it deploys"
 DEPLOYED=1
 npx cdk deploy --exclusively --require-approval never "$STACK"
 echo "deploy took $(( $(date +%s) - START )) s"

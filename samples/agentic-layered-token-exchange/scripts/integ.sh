@@ -134,9 +134,10 @@ phase_producer() {
     [[ -d ../tenant-identity/node_modules ]] || fail "../tenant-identity has no node_modules: install it there, then rerun"
     local t0
     t0="$(now)"
+    # Owned before the deploy, so a failed deploy is destroyed and listed by the exit trap.
+    echo owned >"$INTEG_DIR/producer-mode"
     ( cd ../tenant-identity && npx cdk deploy --exclusively "$PRODUCER_STACK" --context topology=shared-pool --require-approval never --tags owner=layered-token-exchange ) || fail "the producer deploy failed"
     echo "PRODUCER_DEPLOY_SECONDS=$(( $(now) - t0 ))" >>"$TIMES"
-    echo owned >"$INTEG_DIR/producer-mode"
   fi
   mark producer
 }
@@ -304,9 +305,10 @@ on_exit() {
 
 case "$MODE" in
   run)
-    trap on_exit EXIT
     : >"$TIMES"
+    # The exit trap starts after the precheck: a run that stops there owns nothing yet, and must not destroy what another run left.
     phase_precheck
+    trap on_exit EXIT
     phase_producer
     phase_setup
     phase_deploy

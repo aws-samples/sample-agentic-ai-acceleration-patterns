@@ -24,8 +24,12 @@ export async function step2Deploy(c: Ctx): Promise<void> {
   c.rec.step('2');
   const agent = 'analyst';
   await until('the token endpoint answers', 180_000, 5_000, async () => {
-    const r = await tokenRequest(c.tokenEndpoint, c.agentClient(agent), { grant_type: 'client_credentials', scope: 'agent/invoke' });
-    return r.status === 200;
+    try {
+      const r = await tokenRequest(c.tokenEndpoint, c.agentClient(agent), { grant_type: 'client_credentials', scope: 'agent/invoke' });
+      return r.status === 200;
+    } catch {
+      return false; // a network error while the domain is still coming up: poll again
+    }
   });
   c.rec.pass('the token endpoint answers (readiness poll)');
   const arns: Record<string, string> = {

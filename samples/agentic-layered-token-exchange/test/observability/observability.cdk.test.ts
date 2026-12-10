@@ -87,7 +87,7 @@ describe('Observability', () => {
     template.hasResourceProperties('AWS::Logs::QueryDefinition', { QueryString: FOLLOW_USER_QUERY, Parameters: [Match.objectLike({ Name: 'user' })] });
   });
 
-  it('uses only audit line keys in the saved queries, and the follow query walks a call from the sign-in token to the tool', () => {
+  it('uses only audit line keys in the saved queries, and the follow filter joins the hops of a call on the token identifier (sample lines; the saved query reads the two interceptor log groups only)', () => {
     for (const query of [FOLLOW_TOKEN_QUERY, FOLLOW_USER_QUERY]) {
       const fieldList = /^fields (.+)$/m.exec(query)![1].split(',').map((f) => f.trim()).filter((f) => f !== '@timestamp');
       for (const field of fieldList) expect(AUDIT_KEYS as readonly string[]).toContain(field);
