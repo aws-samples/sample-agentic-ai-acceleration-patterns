@@ -20,7 +20,7 @@ SPDX-License-Identifier: MIT-0
 > update through the raw bucket's configuration deny. The two paths differ
 > only before the raw store; the `BUS` run is on the current code. A
 > delete leaves only the CDK provider log groups (§11). Unit tests:
-> 189.
+> 205.
 > **Not exercised live:** `StartRecount` (it uses the same table actions
 > as `SINK_REDRIVE` and `RESEND_BLOCKED`, which are), `StartIngestRedrive`
 > with messages in the queue,

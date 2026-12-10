@@ -31,7 +31,7 @@ service TenantUsageMeteringService {
         Sink
         Emitter
         TenantBinding
-        MeteringHour
+        MeteringPeriod
         Job
     ]
     errors: [
@@ -138,6 +138,9 @@ structure MeterVersion {
     @required
     rule: SumRule
 
+    @required
+    periodMinutes: PeriodMinutes
+
     allowedApplications: ApplicationIdList
 
     @required
@@ -174,6 +177,9 @@ operation CreateMeter {
 
         @required
         rule: SumRule
+
+        /// Defaults to 60.
+        periodMinutes: PeriodMinutes
 
         allowedApplications: ApplicationIdList
 
@@ -228,6 +234,9 @@ operation UpdateMeter {
         unit: MeterUnit
 
         rule: SumRule
+
+        /// Absent keeps the current value.
+        periodMinutes: PeriodMinutes
 
         allowedApplications: ApplicationIdList
     }
@@ -816,8 +825,16 @@ structure UsageRecord {
     @required
     meterVersion: Integer
 
+    /// The hour that holds the period.
     @required
     hour: Hour
+
+    /// The start of the period; equal to `hour` for a 60-minute period.
+    @required
+    period: Period
+
+    @required
+    periodMinutes: PeriodMinutes
 
     @required
     seq: Integer
@@ -933,23 +950,26 @@ operation ListUsage {
 }
 
 // ---------------------------------------------------------------------------
-// Hours (spec §4.5)
+// Periods (spec §4.5)
 // ---------------------------------------------------------------------------
 
-resource MeteringHour {
+/// The unit the recount counts, tracks and closes. Its key is an hour key
+/// (`YYYY-MM-DDTHH`), the 60-minute period; a shorter period of a meter is
+/// counted inside its hour (spec §4.1, ADR-0009).
+resource MeteringPeriod {
     identifiers: {
-        hour: Hour
+        period: Hour
     }
-    read: GetHour
-    list: ListHours
+    read: GetPeriod
+    list: ListPeriods
 }
 
-structure HourSummary {
+structure PeriodSummary {
     @required
-    hour: Hour
+    period: Hour
 
     @required
-    status: HourStatus
+    status: PeriodStatus
 
     /// Below 2^53 (JavaScript safe integers).
     @required
@@ -963,32 +983,35 @@ structure HourSummary {
     attempts: Integer
 }
 
-list HourSummaryList {
-    member: HourSummary
+list PeriodSummaryList {
+    member: PeriodSummary
 }
 
+/// Reads one counted period. The path value is an hour key, the unit the
+/// recount counts, even for a meter with a shorter period.
 @readonly
-@http(method: "GET", uri: "/hours/{hour}")
-operation GetHour {
+@http(method: "GET", uri: "/periods/{period}")
+operation GetPeriod {
     input := {
         @required
         @httpLabel
-        hour: Hour
+        period: Hour
     }
     output := {
         @required
-        hourSummary: HourSummary
+        periodSummary: PeriodSummary
     }
     errors: [
         ResourceNotFoundException
     ]
 }
 
-/// The hours that are not `CLOSED`.
+/// The periods that are not `CLOSED`. Each is an hour key, the unit the
+/// recount counts, even for a meter with a shorter period.
 @readonly
-@paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "hours")
-@http(method: "GET", uri: "/hours")
-operation ListHours {
+@paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "periods")
+@http(method: "GET", uri: "/periods")
+operation ListPeriods {
     input := {
         @httpQuery("nextToken")
         nextToken: PaginationToken
@@ -998,7 +1021,7 @@ operation ListHours {
     }
     output := {
         @required
-        hours: HourSummaryList
+        periods: PeriodSummaryList
 
         nextToken: PaginationToken
     }

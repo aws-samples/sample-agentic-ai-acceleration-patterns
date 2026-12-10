@@ -5,6 +5,7 @@
 - Status: Accepted
 - Date: 2026-11-18
 - Deciders: Dave Roberts (SA)
+- Amended by: [0009-let-each-meter-set-its-aggregate-period](0009-let-each-meter-set-its-aggregate-period.md)
 
 ## Context
 Duplicates come from many places: an emitter's retry, the ingest bus
@@ -67,3 +68,8 @@ difference from the records already written, as an `ADJUSTMENT` (P-7).
   records come too late for it (spec §1.1).
 - The recount is bounded by how many objects an hour holds; the
   distributed map is a seam, measured by the stress plan.
+
+Note 2026-12-09: amended by ADR-0009. It keeps the recount from the raw
+store and the dedupe key, but groups each hour's totals by a per-meter
+period (`periodMinutes`) inside the hour, instead of one total per meter
+per hour.
