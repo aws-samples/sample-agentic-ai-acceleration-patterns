@@ -38,7 +38,13 @@ aws cloudwatch describe-alarms --state-value ALARM --query "MetricAlarms[?contai
 | A client secret was read by a principal other than the two interceptor roles | CloudTrail `GetSecretValue` through EventBridge | [Control-plane alarm](#control-plane-alarm) |
 | The resource policy of a Runtime was written or deleted, or a Runtime or endpoint updated | CloudTrail through EventBridge | [Control-plane alarm](#control-plane-alarm) |
 
-The audit lines are in the log groups named by the stack output `AuditLogGroups` (the construct's `auditLogGroupNames`). Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. The queries cover the two interceptors' log groups, so they walk a token from the agent ingress to the tool ingress. The tool's own line (hop `tool`) is in the log group of the tool function, which the construct does not know; run the same query on that group too, or add it to the saved query. Contributor Insights shows the top tenants by exchanges and by refusals.
+The audit lines are in the log groups named by `auditLogGroupNames` in the published parameter. Read them with:
+
+```bash
+aws ssm get-parameter --name /application-plane/shared/token-exchange/layered --query Parameter.Value --output text | jq -r '.auditLogGroupNames[]'
+```
+
+The list is, in order: the agent interceptor's group, the tool interceptor's group and the tool API's group. Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. The queries cover the two interceptors' log groups, so they walk a token from the agent ingress to the tool ingress. The tool's own line (hop `tool`) is in the tool API's group; run the same query on that group too, or add it to the saved query. Contributor Insights shows the top tenants by exchanges and by refusals.
 
 ## Runtime stuck in or slow to leave the deleting state
 
@@ -78,7 +84,7 @@ aws logs start-query --log-group-names "$AGENT_AUDIT_GROUP" "$TOOL_AUDIT_GROUP" 
 aws logs get-query-results --query-id "$QUERY_ID" --query "results[]" --output json
 ```
 
-`AGENT_AUDIT_GROUP` and `TOOL_AUDIT_GROUP` are the two names in the `AuditLogGroups` output; `QUERY_ID` is the id the first call printed.
+`AGENT_AUDIT_GROUP` and `TOOL_AUDIT_GROUP` are the first two names of `auditLogGroupNames` (the command above); `QUERY_ID` is the id the first call printed.
 
 What to change, in this order:
 
@@ -102,7 +108,7 @@ aws cloudformation list-stack-resources --stack-name "$STACK_NAME" --query "Stac
 aws logs filter-log-events --log-group-name "$AUDIT_GROUP" --start-time "$(( ($(date +%s) - 900) * 1000 ))" --filter-pattern '{ $.decision = "refused" }' --query "events[].message" --output text
 ```
 
-`AUDIT_GROUP` is one of the two `AuditLogGroups` values. Read the `reason` of each line:
+`AUDIT_GROUP` is one of the first two `auditLogGroupNames` values. Read the `reason` of each line:
 
 | Reason | Meaning | Change |
 |---|---|---|
