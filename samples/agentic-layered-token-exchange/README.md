@@ -154,7 +154,7 @@ npx cdk deploy --exclusively LayeredTokenExchangeDemo
 
 Measured in a non-production test account on 2026-12-10 in `us-west-2`: the
 integration test's stacks, which hold the demo stack and three test-only
-gateways and Runtimes, deployed in 714 s and were destroyed in 1042 s. A Runtime
+gateways and Runtimes, deployed in 713 s and were destroyed in 1128 s. A Runtime
 takes about 3 minutes to create. The demo stack alone was not timed.
 
 ### Teardown
@@ -232,8 +232,8 @@ leave the deleting state.
 `AWS_REGION=us-west-2 INTEG_EXPECTED_ACCOUNT=<test account id> npx projen integ`
 deploys a `tenant-identity` deployment of its own and the sample, runs 27 steps
 against the live gateways, Runtimes and tools, and removes everything. The last
-full run took about 49 minutes for its three timed phases (714 s to deploy, 1186 s
-for the steps and 1042 s to destroy), plus the producer deployment. Its cost was
+full run took about 51 minutes for its three timed phases (713 s to deploy, 1192 s
+for the steps and 1128 s to destroy), plus the producer deployment. Its cost was
 not metered. What it stands up, its
 steps, its knobs and its test-only shortcuts are in
 [integration-test.md](integration-test.md).
@@ -336,9 +336,8 @@ vendor apportions them by its own rule. The longer account is in
   trail. The secret-read alarm did not fire on a read; its rule state and pattern
   were fixed afterwards and not yet run live
   ([ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md)).
-- Verified in `us-west-2` only. The audit and operations parts, and later changes
-  to the interceptors and the driver, were made after the last live integration
-  run, and eight checks of that run were skipped
+- Verified in `us-west-2` only. Eight checks of the last live integration run
+  were skipped
   ([integration-test.md](integration-test.md#known-items-of-the-last-run)).
 - The three test-only Runtimes of the integration test leave their platform log
   groups behind, and the driver does not delete them.

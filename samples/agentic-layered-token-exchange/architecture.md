@@ -16,8 +16,8 @@ inline as `(ADR-NNNN)`.
 |---|---|
 | Construct and demo stack | Implemented. |
 | Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
-| Integration test | Last green run 2026-12-10, `us-west-2`, commit `25ee8fa`: 193 checks passed, 8 skipped, 0 failed. Deploy 714 s, scenario 1186 s, destroy 1042 s. |
-| Not yet run live | The audit and operations parts (alarms, Contributor Insights, saved queries, Runtime log group cleanup) were merged after that run, and the interceptors, the driver, the demo script and steps 14, 17, 19 and 27 changed after it. The integration test has not run on this tree, so the figures above describe the earlier commit. |
+| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `3609f58`: 194 checks passed, 8 skipped, 0 failed. Deploy 713 s, scenario 1192 s, destroy 1128 s. The pool equalled its snapshot after the run. The documentation commit that records it differs from `3609f58` only by documentation. |
+| Not confirmed live | The secret-read alarm (ADR-0021). The run did not make a read from another principal and watch the alarm. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 
 What the run covered, and the eight skipped checks, are in
@@ -187,8 +187,8 @@ tenant.
 
 | Item | Measured |
 |---|---|
-| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 714 s |
-| Destroy of the same stacks | 1042 s |
+| Deploy of the integ stacks (demo stack, three test-only gateways and Runtimes) | 713 s |
+| Destroy of the same stacks | 1128 s |
 | Runtime create | about 3 minutes |
 | Runtime gone after its delete starts | about 5 minutes |
 
@@ -196,8 +196,7 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 
 ## Known gaps in this document
 
-- The audit and operations parts are verified by unit and template tests and not
-  yet by a live run (see Status).
 - The control-plane alarm fired on a hand-made `PutResourcePolicy` call without
   a trail. The secret-read alarm did not fire on a read; its rule state and
-  pattern were fixed afterwards and not yet run live (ADR-0021).
+  pattern were fixed afterwards and the live run of `3609f58` did not test it
+  (ADR-0021).
