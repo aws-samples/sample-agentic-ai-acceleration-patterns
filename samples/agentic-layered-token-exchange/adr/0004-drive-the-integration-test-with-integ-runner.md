@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0004: Drive the integration test with integ-runner
 
-- Status: Proposed
+- Status: Superseded by [ADR-0022](./0022-drive-the-integration-test-with-the-cdk-cli.md)
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 

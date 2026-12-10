@@ -80,9 +80,10 @@ export interface LayeredTokenExchangeProps {
    */
   readonly tokenCacheCutoffSeconds?: number;
   /**
-   * Per-tenant CloudWatch metrics (ADR-0007). Not
-   * yet wired: the synth warning, the metrics and the test arrive in U-4, and
-   * the prop has no effect until then.
+   * Per-tenant CloudWatch metrics (ADR-0007). On, each interceptor writes an
+   * embedded-metric line (Exchanges, Refusals, dimensions `tenant` and `hop`)
+   * after the audit line, and synth warns about the cost: custom metrics grow
+   * with the tenants. Off, the Contributor Insights rules give the top tenants.
    * @default false
    */
   readonly perTenantMetrics?: boolean;

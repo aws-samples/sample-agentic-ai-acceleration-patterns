@@ -189,6 +189,15 @@
         }
       ]
     },
+    "integ": {
+      "name": "integ",
+      "description": "Run the integration test in $AWS_REGION (deploys stacks to the current AWS account; see scripts/integ.sh)",
+      "steps": [
+        {
+          "exec": "bash scripts/integ.sh"
+        }
+      ]
+    },
     "package": {
       "name": "package",
       "description": "Creates the distribution package"

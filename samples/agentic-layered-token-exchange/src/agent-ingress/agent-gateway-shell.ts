@@ -2,11 +2,12 @@
 // SPDX-License-Identifier: MIT-0
 
 import * as path from 'node:path';
-import { ArnFormat, Duration, Names, Stack, StackProps } from 'aws-cdk-lib';
+import { ArnFormat, Duration, Names, RemovalPolicy, Stack, StackProps } from 'aws-cdk-lib';
 import { CfnRuntime } from 'aws-cdk-lib/aws-bedrockagentcore';
 import { DockerImageAsset, Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import { IRole, PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Code, Function as LambdaFunction, Runtime } from 'aws-cdk-lib/aws-lambda';
+import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { AgentGateway } from './agent-gateway';
 import { runtimeProps } from './runtime-props';
@@ -101,6 +102,8 @@ export class AgentGatewayShellStack extends Stack {
       handler: 'index.handler',
       code: Code.fromInline(props.testInterceptor?.code ?? PLACEHOLDER_INTERCEPTOR),
       timeout: props.testInterceptor?.timeout,
+      // Owned by the stack, so its destroy removes the function's log group too.
+      logGroup: new LogGroup(this, 'InterceptorLogs', { retention: RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY }),
     });
 
     // linux/arm64, COPY-only: it builds on an amd64 host.

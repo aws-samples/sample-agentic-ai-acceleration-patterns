@@ -17,7 +17,8 @@ Evidence labels. S-1 and S-2 are spikes on a throwaway pool (§6.3). S-5 and S-6
 are spikes on the agent gateway (2026-12-08 and 2026-12-09, a non-production
 test account, one Region, resources created with the AWS SDK, not with CDK or
 CloudFormation). The U-2 sub-step 2 smoke (2026-12-09, us-west-2) deployed the
-agent gateway shell through CDK. "Documented" means stated on an AWS documentation page on the
+agent gateway shell through CDK. The integration test (2026-12-10, us-west-2,
+[integration-test.md](../integration-test.md)) deployed the whole sample through CDK. "Documented" means stated on an AWS documentation page on the
 date given and not tested here. A statement that no spike tested is marked
 *untested*.
 
@@ -173,7 +174,7 @@ the tool interceptor's cache helps only repeated calls to one tool inside one
 agent call. A call costs one exchange at the agent gateway and one exchange per
 distinct tool it calls, plus one agent-token request when the agent's cached
 token is missing. Every component calls the token endpoint; the rate of that
-endpoint is not measured (checkpoint S-4, plan U-3). The agent gateway has no
+endpoint is not measured (checkpoint S-4; integration step 24 did not reach it). The agent gateway has no
 rate limit of its own (§8).
 
 **P-9. Each entrance takes one kind of token.** The agent gateway's authorizer
@@ -198,7 +199,7 @@ principal whose identity policy lets it write or delete the Runtime's resource
 policy, or update the Runtime or its endpoint, can reopen the path or swap the
 image, so that permission is as sensitive as reading the client secrets, and the
 sample does not restrict it (T-34). The policy was tested in the U-2 sub-step 2
-smoke deploy against two roles (R-15); statement C is untested until step 19
+smoke deploy against two roles (R-15); statement C is checked in integration step 19
 ([ADR-0019](../adr/0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md)).
 
 ### 2.2 Components
@@ -340,7 +341,7 @@ Who holds which secret:
 | `accessTokenValidity` | no | 5 minutes | validity of the agent-ingress and tool-ingress clients' access tokens; the issued token lives until the earlier of the subject's expiry and this. A call is also bounded by the agent token's remaining life, which is at most 5 minutes (§4), so a value above 5 minutes does not lengthen one agent call |
 | `tokenCache` | no | on | the tool interceptor's cache (P-8) |
 | `tokenCacheCutoffSeconds` | no | 60 | how long before `exp` a cached token is dropped, and the least life a cached agent token must have to be handed on; below both `accessTokenValidity` and the agent token's 5 minutes (validated at synth); a test sets a larger value, still below 300, to see an eviction without a long wait |
-| `perTenantMetrics` | no | off | per-tenant CloudWatch metrics ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md)); declared now, and the synth warning, metric and test arrive in U-4 |
+| `perTenantMetrics` | no | off | per-tenant CloudWatch metrics ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md)); on, the interceptors also write per-tenant embedded metrics (exchanges and refusals by tenant and hop) and synth warns about the cost |
 | `sessionOperatorRole` | no | unset | an IAM role that the resource policy denies every invoke action (R-15, statement C); the runbook's stop-a-session row uses it. The operator's identity policy must grant `StopRuntimeSession` and nothing else on the Runtime; that requirement is documentation only, because the deployer supplies the role and the construct neither sees nor checks its policy (no synth warning). Synth refuses the gateway role itself. Setting the prop and deploying is the break-glass; no principal is added by hand to the invoke path |
 
 The Cognito quotas page (read 2026-12-09) lists 50 scopes per app client and 100
@@ -769,7 +770,7 @@ is marked.
 
 **Observability.** `tenant` is a field in every audit line and every component's
 structured log, read from the verified claim. Per-tenant EMF metrics (exchanges,
-refusals, exchange latency) are off by default ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md));
+refusals) are off by default ([ADR-0007](../adr/0007-make-per-tenant-metrics-opt-in.md));
 with them off, the same figures are top-level log fields that a Contributor
 Insights rule keys on. Written with `process.stdout.write`, not `console.log`, so
 the fields are top-level under the Lambda JSON log format. No log, trace or
@@ -780,14 +781,15 @@ headers.
 billed to the pool, not to a tenant. The sample counts exchanges per tenant (the
 `tenant` field on every `exchanged` line) and documents the attribution formula:
 tenant exchanges times the pool's per-request price, with cache hits not counted.
-The request price is not asserted in this specification; the README states it
-with its date. The unattributable remainder is the agents' client-credentials
+The request price is not asserted in this specification or in the README;
+take the current price from the Amazon Cognito pricing page. The unattributable remainder is the agents' client-credentials
 requests, made by the agent interceptor for the agent, which it logs per
 tenant too, and the fixed costs (gateways, secrets, log retention), apportioned
 equally.
 
 **Deploy and destroy time** (S-5 and S-6, 2026-12-08 and 2026-12-09, created with
-the AWS SDK, not with CDK; a CDK deploy adds stack create time and is *untested*):
+the AWS SDK, not with CDK. The CDK deploy of the integration test's six stacks
+took 713 s and the destroy 1128 s on 2026-12-10, see integration-test.md):
 
 | Step | Measured |
 |---|---|
@@ -841,22 +843,22 @@ gateway without an interceptor, and IAM outbound auth.
   reopen the path or swap the image, so that permission is as sensitive as
   reading the client secrets, and the sample does not restrict it (T-34). The
   README's hardening checklist restricts those actions to the deployment role,
-  and plan U-4 plans an alarm on those events for every principal, with no
-  exclusion, so a deploy raises it (the runbook row says so). That the session
+  and an alarm on those events for every principal, with no exclusion, is
+  built, so a deploy raises it (the runbook row says so). That the session
   operator role's identity policy grants `StopRuntimeSession` and nothing else
   is documentation only: the construct does not see the role's policy.
 - **Direct invocation of the interceptors.** A principal that can invoke an
   interceptor function can obtain tokens through it (R-14). The sample builds
   no alarm for it, because invocations are Lambda data events; the README's
   hardening checklist says only the gateway may hold `lambda:InvokeFunction`.
-- **Untested** (no spike ran it): a CDK or CloudFormation deploy of any of
-  this; plain header names in the Runtime allowlist; the user id header when
+- **Untested** (no spike or integration step ran it): plain header names in the Runtime allowlist; the user id header when
   `allowedRequestHeaders` is set without it; the Region question
   (open-questions Q-1); the path variants of R-14 step 2, a query string or a
   qualifier reaching the Runtime, and whether the interceptor's output can set
   the path; the principal
   form of the interceptors' Lambda permissions; statements B and C of R-15,
-  the endpoint ARN, a non-Admin role and the six other data-plane actions;
+  the endpoint ARN, a non-Admin role and the six other data-plane actions
+  (integration step 19 ran those that the AWS CLI can call);
   the header allow-list of R-14 as a whole, and whether the Runtime needs a
   `content-length`; the digest form of the user id header and the platform's
   limits on that header's length and characters; the oversized-body behaviour
@@ -870,8 +872,8 @@ gateway without an interceptor, and IAM outbound auth.
 - **The second hop.** The agent holds no client secret; the second hop
   runs in the tool interceptor. S-6 did not test this arrangement: there the
   agent made the second exchange itself, with a tool-client secret, so the
-  design's second hop (R-10) has no spike of this sample behind it until the
-  U-3b smoke.
+  design's second hop (R-10) is first run in the integration test (steps 4, 5
+  and 7).
 
 Open points are in `design/open-questions.md` with a recommendation each. The
 owner answers them before the unit that needs them (`design/plan.md`).

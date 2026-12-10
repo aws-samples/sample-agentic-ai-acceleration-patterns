@@ -14,6 +14,7 @@
 
 'use strict';
 
+const crypto = require('node:crypto');
 const http = require('node:http');
 
 const USER_TOKEN = 'x-amzn-bedrock-agentcore-runtime-custom-user-token';
@@ -23,6 +24,20 @@ const USER_ID = 'x-amzn-bedrock-agentcore-runtime-user-id';
 
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_CALLS = 20;
+const MAX_STREAM_EVENTS = 60;
+const MAX_STREAM_INTERVAL_MS = 10000;
+
+// Per-session state, for the tests (integration step 21). A Runtime session is one
+// microVM, so the id made at the first request is the session's. An id made at import
+// would be the same in every microVM: the image is snapshotted before any session (S-6).
+const session = { id: null, calls: 0 };
+function countCall() {
+  session.calls += 1;
+  // Node caches entropy for randomUUID, and a microVM restored from the snapshot starts with the same cache, so
+  // the first full integration run saw one id in two sessions. The id skips the cache and adds the first call's
+  // high-resolution time, which differs between microVMs.
+  if (session.id === null) session.id = `${crypto.randomUUID({ disableEntropyCache: true })}-${process.hrtime.bigint().toString(36)}`;
+}
 const JWT_SHAPE = /[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g;
 const IS_JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/;
 
@@ -79,6 +94,14 @@ function parseCalls(text, tools) {
   } catch {
     return { error: 'the body is not JSON' };
   }
+  // Test mode: a stream of events on a schedule (integration step 23). It calls no tool.
+  if (body && body.stream !== undefined) {
+    const { events, intervalMs } = body.stream || {};
+    if (!Number.isInteger(events) || events < 1 || events > MAX_STREAM_EVENTS || !Number.isInteger(intervalMs) || intervalMs < 0 || intervalMs > MAX_STREAM_INTERVAL_MS) {
+      return { error: `stream needs events from 1 to ${MAX_STREAM_EVENTS} and intervalMs from 0 to ${MAX_STREAM_INTERVAL_MS}` };
+    }
+    return { stream: { events, intervalMs } };
+  }
   const calls = body && body.calls;
   if (!Array.isArray(calls) || calls.length > MAX_CALLS) return { error: `calls must be a list of at most ${MAX_CALLS}` };
   for (const call of calls) {
@@ -88,7 +111,27 @@ function parseCalls(text, tools) {
       return { error: 'arguments must be an object' };
     }
   }
-  return { calls };
+  return { calls, report: body.report };
+}
+
+/**
+ * Test mode: the events of a stream, one every `intervalMs`, as one JSON object
+ * per line, then the end of the response (integration step 23).
+ */
+function streamEvents(res, stream) {
+  res.writeHead(200, { 'content-type': 'application/x-ndjson' });
+  const started = Date.now();
+  let sent = 0;
+  let timer;
+  // A client that hangs up stops the timers.
+  res.on('close', () => clearTimeout(timer));
+  const tick = () => {
+    sent += 1;
+    res.write(`${JSON.stringify({ event: sent, atMs: Date.now() - started })}\n`);
+    if (sent >= stream.events) res.end();
+    else timer = setTimeout(tick, stream.intervalMs);
+  };
+  timer = setTimeout(tick, stream.intervalMs);
 }
 
 async function callTool(options, call, userToken, agentToken) {
@@ -132,6 +175,7 @@ function createHandler(options) {
       return;
     }
     if (req.method === 'POST' && req.url === '/invocations') {
+      countCall();
       process.stdout.write(`${JSON.stringify({ event: 'invocation', ...describeRequest(req) })}\n`);
       const userToken = singleToken(req, USER_TOKEN);
       const agentToken = singleToken(req, AGENT_TOKEN);
@@ -149,9 +193,11 @@ function createHandler(options) {
           if (tooBig) return send(res, 400, { error: 'the body is too large' }, tokens);
           const parsed = parseCalls(Buffer.concat(chunks).toString('utf8'), options.tools);
           if (parsed.error !== undefined) return send(res, 400, { error: parsed.error }, tokens);
+          if (parsed.stream !== undefined) return streamEvents(res, parsed.stream);
           const results = [];
           for (const call of parsed.calls) results.push(await callTool(options, call, userToken, agentToken));
-          return send(res, 200, { results }, tokens);
+          // `report: "session"` adds the session's id and call counter to the answer (a test mode).
+          return send(res, 200, parsed.report === 'session' ? { results, session: { id: session.id, calls: session.calls } } : { results }, tokens);
         } catch {
           // Never a rejection that stops the process, and never the error text (it could hold a value).
           return send(res, 500, { error: 'internal error' }, tokens);

@@ -8,6 +8,7 @@ import { DockerImageAsset, Platform } from 'aws-cdk-lib/aws-ecr-assets';
 import { PolicyStatement, Role, ServicePrincipal } from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
 import { runtimeProps } from './runtime-props';
+import { RuntimeLogCleanup } from '../observability/runtime-log-cleanup';
 import { ResolvedConfig } from '../props';
 import { acknowledgeRuntimeRoleFindings } from '../shared/nag';
 import { toolNaming } from '../tool-gateway/tool-naming';
@@ -39,6 +40,7 @@ export class DemoAgents extends Construct {
       platform: Platform.LINUX_ARM64,
     });
 
+    const cleanup = new RuntimeLogCleanup(this, 'LogCleanup');
     const runtimes: Record<string, CfnRuntime> = {};
     for (const agent of props.config.agents) {
       const holder = new Construct(this, `Agent-${agent.name}`);
@@ -58,8 +60,9 @@ export class DemoAgents extends Construct {
       }));
       acknowledgeRuntimeRoleFindings(role, runtimeLogGroups);
 
+      const runtimeName = Names.uniqueResourceName(holder, { maxLength: 48, separator: '_', allowedSpecialCharacters: '_' });
       const runtime = new CfnRuntime(holder, 'Runtime', runtimeProps({
-        name: Names.uniqueResourceName(holder, { maxLength: 48, separator: '_', allowedSpecialCharacters: '_' }),
+        name: runtimeName,
         containerUri: image.imageUri,
         roleArn: role.roleArn,
         description: `Demo agent ${agent.name}`,
@@ -70,6 +73,8 @@ export class DemoAgents extends Construct {
         },
       }));
       runtime.node.addDependency(role);
+      // The platform creates the Runtime's log group outside the stack; remove it on delete (adr/0020).
+      cleanup.protect(runtimeName, runtime);
       runtimes[agent.name] = runtime;
     }
     this.runtimes = runtimes;

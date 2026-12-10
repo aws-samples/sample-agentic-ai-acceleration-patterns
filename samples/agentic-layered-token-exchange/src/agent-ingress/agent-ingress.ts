@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: MIT-0
 
 import { Names } from 'aws-cdk-lib';
+import { IFunction } from 'aws-cdk-lib/aws-lambda';
+import { LogGroup } from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { AgentGateway } from './agent-gateway';
 import { AgentInterceptor } from './agent-interceptor';
@@ -31,6 +33,10 @@ export class AgentIngress extends Construct {
   public readonly auditLogGroupNames: readonly string[];
   /** ARN of each agent's Runtime, by agent name. */
   public readonly runtimeArns: Readonly<Record<string, string>>;
+  public readonly gatewayArn: string;
+  /** The agent interceptor and its audit log group, for the alarms. */
+  public readonly interceptorFunction: IFunction;
+  public readonly interceptorLogGroup: LogGroup;
 
   public constructor(scope: Construct, id: string, props: AgentIngressProps) {
     super(scope, id);
@@ -63,5 +69,8 @@ export class AgentIngress extends Construct {
     this.url = gateway.url;
     this.auditLogGroupNames = [interceptor.logGroup.logGroupName];
     this.runtimeArns = runtimeArns;
+    this.gatewayArn = gateway.gatewayArn;
+    this.interceptorFunction = interceptor.function;
+    this.interceptorLogGroup = interceptor.logGroup;
   }
 }
