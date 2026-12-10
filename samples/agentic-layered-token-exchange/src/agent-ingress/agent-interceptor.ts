@@ -61,6 +61,8 @@ export class AgentInterceptor extends Construct {
         AGENTS: Stack.of(this).toJsonString(agents),
         TOKEN_CACHE: String(config.tokenCache),
         TOKEN_CACHE_CUTOFF_SECONDS: String(config.tokenCacheCutoffSeconds),
+        // Set only when on, so the environment of a deployment that does not use it does not change.
+        ...(config.perTenantMetrics ? { PER_TENANT_METRICS: 'true' } : {}),
       },
       bundling: { minify: true, sourceMap: false, target: 'node24' },
     });

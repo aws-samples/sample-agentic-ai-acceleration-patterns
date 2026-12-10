@@ -28,3 +28,5 @@ reused. A record cites another as `ADR-NNNN` with a link to its file.
 | [0017](./0017-pass-the-exchanged-token-and-the-agent-token-in-custom-headers.md) | Pass the exchanged token and the agent token in custom headers | Proposed | 2026-12-09 |
 | [0018](./0018-put-the-agent-door-on-an-agentcore-gateway-with-a-request-interceptor.md) | Put the agent door on an AgentCore Gateway with a request interceptor | Proposed | 2026-12-09 |
 | [0019](./0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) | Use IAM inbound auth on the Runtime with a gateway-only policy | Proposed | 2026-12-09 |
+| [0020](./0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md) | Delete the Runtime log groups with a delete-time custom resource | Proposed | 2026-12-09 |
+| [0021](./0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md) | Raise operations alarms from metrics and event rules, without actions | Proposed | 2026-12-09 |
