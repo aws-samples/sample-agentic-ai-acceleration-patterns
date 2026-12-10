@@ -81,6 +81,11 @@ mode 0600, a command line or a log group**.
   they created, and removes their temp files, whichever step failed.
   `integ.sh` then lists every leftover by name and exits non-zero when there is
   one. `integ.sh cleanup [run id]` runs the same teardown after an interruption.
+- **Log groups go with their stacks.** Every log group the run writes to is
+  owned by a stack, so the destroy removes it; the scripts delete no log group
+  themselves. The one exception is the log group the Runtime platform creates
+  for each Runtime outside any stack: the leftover check names each one as a
+  known item, and an operator removes it until the construct owns that group.
 - **Only what a run created is removed.** The stacks are named `LteInteg*` and
   tagged `owner=layered-token-exchange` and `run-id`; the demo tenants have the
   fixed ids above; the producer is destroyed only when the run deployed it and

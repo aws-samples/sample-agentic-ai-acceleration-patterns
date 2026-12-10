@@ -7,7 +7,7 @@
 #   1 onboard   two demo tenants with one user each, and the tool scopes, on a tenant-identity shared-pool deployment
 #   2 deploy    the demo stack (managed login domain, the construct, two agents, two tools)
 #   3 call      tenant A and tenant B call the analyst agent: each gets its own report and never the other's
-#   4 refuse    the analyst may not read billing; a call with an agent token as bearer is refused
+#   4 refuse    the analyst agent may not read billing: the answer holds no billing data
 #   5 clean up  the stack, the tenants and the scopes, also when a step failed
 #
 #   AWS_REGION=us-west-2 DEMO_EXPECTED_ACCOUNT=<account id> scripts/demo.sh

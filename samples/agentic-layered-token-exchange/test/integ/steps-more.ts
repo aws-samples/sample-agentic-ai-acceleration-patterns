@@ -182,9 +182,12 @@ export async function step17InterceptorFailure(c: Ctx): Promise<void> {
     c.rec.deny(`tool gateway: an interceptor that ${mode === 'throw' ? 'throws' : 'times out'} ends with an error and no tool output`, !hasData(r.text, 'A') && (r.status >= 400 || r.text.includes('error')), c.evidence(r));
   }
   await setMode('forward');
-  // initialize and tools/list work and reach no tool.
+  // initialize and tools/list work and reach no tool. Fresh tokens: the mode changes above take minutes, and a hop-1
+  // token lives no longer than the sign-in token it was made from (the second full run saw insufficient_scope here).
+  const freshHop1 = await c.hop1Token(c.userToken('A'), 'analyst', [REPORTS]);
+  const freshAgent = await c.agentToken('analyst');
   for (const method of ['initialize', 'tools/list']) {
-    const r = await c.toolCall(hop1, agent, 'reports_read', { method });
+    const r = await c.toolCall(freshHop1, freshAgent, 'reports_read', { method });
     c.rec.expect(`${method} on the sample's own tool gateway answers`, r.status === 200 && !hasData(r.text, 'A'), c.evidence(r));
   }
 }
