@@ -44,7 +44,7 @@ The audit lines are in the log groups named by `auditLogGroupNames` in the publi
 aws ssm get-parameter --name /application-plane/shared/token-exchange/layered --query Parameter.Value --output text | jq -r '.auditLogGroupNames[]'
 ```
 
-The list is, in order: the agent interceptor's group, the tool interceptor's group and the tool API's group. Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. The queries cover the two interceptors' log groups, so they walk a token from the agent ingress to the tool ingress. The tool's own line (hop `tool`) is in the tool API's group; run the same query on that group too, or add it to the saved query. Contributor Insights shows the top tenants by exchanges and by refusals.
+In the commands of this runbook, `AGENT_AUDIT_GROUP` is the first name and `TOOL_AUDIT_GROUP` the second. The list is, in order: the agent interceptor's group, the tool interceptor's group and the tool API's group (its HTTP access log, with identifiers only and no audit lines). Two saved Logs Insights queries are in the console under Logs Insights, Queries, named `<stack name>/follow-a-token` and `<stack name>/follow-a-user`. The queries cover the two interceptors' log groups, so they walk a token from the agent ingress to the tool ingress. The tool's own line (hop `tool`) is written by the tool function and is in that function's log group, which is not in the published parameter (the demo stack's `toolLogGroupNames` holds them); run the same query on that group too, or add it to the saved query. Contributor Insights shows the top tenants by exchanges and by refusals.
 
 ## Runtime stuck in or slow to leave the deleting state
 
@@ -84,7 +84,7 @@ aws logs start-query --log-group-names "$AGENT_AUDIT_GROUP" "$TOOL_AUDIT_GROUP" 
 aws logs get-query-results --query-id "$QUERY_ID" --query "results[]" --output json
 ```
 
-`AGENT_AUDIT_GROUP` and `TOOL_AUDIT_GROUP` are the first two names of `auditLogGroupNames` (the command above); `QUERY_ID` is the id the first call printed.
+`AGENT_AUDIT_GROUP` and `TOOL_AUDIT_GROUP` are the first two names of `auditLogGroupNames` (the `aws ssm get-parameter` command at the top of this runbook); `QUERY_ID` is the id the first call printed.
 
 What to change, in this order:
 
