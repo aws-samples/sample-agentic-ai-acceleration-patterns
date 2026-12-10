@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Prints a log of the deployed check's stack LteCheckU2: the demo agent's own
+# Prints a log of the deployed check's stack LteCheck: the demo agent's own
 # Runtime log (the invocation lines, evidence that the Runtime was invoked) or
 # the interceptor's log (the audit lines).
 #
@@ -15,7 +15,7 @@ set -euo pipefail
 WHICH="${1:?usage: logs.sh runtime|interceptor [MINUTES]}"
 MINUTES="${2:-30}"
 : "${AWS_REGION:?Set AWS_REGION}"
-STACK=LteCheckU2
+STACK=LteCheck
 START_MS="$(( ($(date +%s) - MINUTES * 60) * 1000 ))"
 
 case "$WHICH" in

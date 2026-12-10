@@ -61,7 +61,7 @@ export const STOP_SESSION_ACTION = `${PREFIX}:StopRuntimeSession`;
  * deny to them.
  *
  * Read from the Service Authorization Reference on 2026-12-09 and tested in
- * the U-2 sub-step 2 smoke: a deploy, an update and a teardown work under B.
+ * the smoke deploy: a deploy, an update and a teardown work under B.
  */
 export const CONTROL_PLANE_ACTIONS: readonly string[] = [
   `${PREFIX}:GetAgentRuntime`,
@@ -106,7 +106,7 @@ export interface RuntimeResourcePolicyJson {
 
 /** The ARN of a Runtime's `DEFAULT` endpoint, the one the agent gateway calls. */
 export function defaultEndpointArn(runtimeArn: string): string {
-  // Accepted by the service as a resource policy target (U-2 sub-step 2 smoke).
+  // Accepted by the service as a resource policy target (smoke deploy).
   return `${runtimeArn}/runtime-endpoint/DEFAULT`;
 }
 

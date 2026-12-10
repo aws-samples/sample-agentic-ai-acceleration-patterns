@@ -124,7 +124,7 @@ the threat model cite them.
 | 10 | Missing pieces | No `x-agent-token` gives `missing token`. A token without `act` is refused. |
 | 11 | Delegation only | Both exchanging clients refuse an exchange with no actor token. |
 | 12 | Tenant and scope checks | Tenant A's token gets none of tenant B's data. A user without the billing scope is refused at the agent gateway. An undeclared agent is refused. |
-| 13 | Header strip | Not run, see Known items. |
+| 13 | Header strip | Not run, see Known items. Whether a client-sent `x-agent-token` is dropped at the tool gateway is not shown (threat model T-12). |
 | 14 | Audit join | The audit lines join on `jti` from the tool back to the user's token. Refusals are logged at the agent ingress and the tool ingress. The `agent-ingress` line carries the session hash and never the conversation id. |
 | 15 | Cache | Thirty tool calls make one to three exchanges at the tool interceptor (one per execution environment) and the rest are served from the cache. A cached entry is dropped 30 seconds after issue (the integ app's 270 second cutoff on a 300 second token); after a 40 second wait the next call makes a new exchange. The check shows that eviction happens, not that it happens at 30 seconds. |
 | 16 | Token kinds | Hop-1, hop-2, agent, fallback-client and sign-in tokens are each refused at the entrances that do not take them, and a hop-1 token sent straight to a tool's HTTP API is 403. |
@@ -148,21 +148,17 @@ Last green run:
 |---|---|
 | Date | 2026-12-10 |
 | Region | `us-west-2` |
-| Commit | `25ee8fa`, the fifth full run |
 | Steps | 193 checks passed, 8 skipped, 0 failed |
 | Deploy of the integ stacks (phase 4) | 714 s |
 | Scenario (phase 5) | 1186 s |
 | Destroy of the integ stacks (phase 6) | 1042 s |
 
-That run was made on the commit that holds the demo stack and the integration
-test. The audit and operations changes (alarms, Contributor Insights,
-the Runtime log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md)
-and [ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md))
-were merged into this branch after it, and the interceptors, the driver and
-steps 14, 17, 19 and 27 changed after it too. The merged tree builds and passes its unit tests
-(see [architecture.md](architecture.md#status)), and has not run the live test
-again. Run `npx projen integ` once on the merged tree and record the result
-before you rely on the figures above.
+The alarms, Contributor Insights, and the Runtime log group cleanup
+([ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md),
+[ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md))
+have no live evidence in the figures above. The tree builds and passes its unit
+tests (see [architecture.md](architecture.md#status)). Run `npx projen integ`
+once on your tree and record the result before you rely on the figures above.
 
 The producer deployment, the tenant onboarding and the 60 s wait for the
 scope catalogue are not in the two timings. Step 23 takes 150 s and step 15
@@ -184,7 +180,7 @@ Eight checks were skipped (six rows: the step 19 row holds three checks), each w
 |---|---|---|
 | 6 | The agent never sees a JWT with the user's `jti` (echo build control) | The test-only echo build of the agent is not built. Step 20 covers the header shapes. |
 | 9 | An expired agent token with a warm cache is refused | A signed, expired token cannot be minted. A unit test of the tool interceptor covers it. |
-| 13 | `x-agent-token` is absent at the tool | The demo tool and the demo agent report no header list. The tool interceptor's unit test covers the strip, and step 18 finds no `x-agent-token` in any log. |
+| 13 | `x-agent-token` is absent at the tool | The demo tool and the demo agent report no header list. The tool interceptor's unit test shows that it leaves `x-agent-token` out of the headers it returns, and step 18 finds no `x-agent-token` in any log. Whether the gateway drops a client-sent copy is not tested: this is a gap, not a verified strip (T-12). |
 | 15 | The agent's token is requested once across two calls | A client-credentials request writes no audit line, so the count cannot be read from the logs. |
 | 19 | `InvokeAgentRuntimeWithWebSocketStream`, `InvokeAgentRuntimeCommandShell`, `GetRuntimeProtectedResourceMetadata` are refused | The AWS CLI has no command for them. The unit tests cover the policy statements. |
 | 24 | A throttled exchange maps to a 429 through the gateway | The burst through the gateway reuses cached hop-1 tokens and never exceeds the exchange rate. A burst of 200 requests direct to the token endpoint was not throttled either. |
@@ -193,19 +189,16 @@ The teardown leaves log groups that the stacks do not own, and the leftover
 check names them:
 
 - The platform creates a log group for each Runtime under
-  `/aws/bedrock-agentcore/runtimes/`, outside the stack. The last run had five,
-  one for each of the two agents and the three test-only Runtimes, listed as
-  `known-runtime-log-group`, and the driver deletes none. The construct now
-  deletes the log groups of its own Runtimes at destroy (ADR-0020), which that
-  run did not have, and the driver now fails the run when a log group of the
-  two demo agents survives. The three test-only Runtimes are not part of the
-  construct, so their log groups stay, stay named `known-runtime-log-group`, and
-  are deleted by hand.
-- Two log groups of an earlier run of the same test were in the account before
-  the run started, named as `earlier-run-log-group` and not counted against the
-  run: the interceptor log groups of the test-only gateways `LteIntegSleep` and
-  `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...` and
-  `/aws/lambda/LteIntegThrow-Interceptor...`).
+  `/aws/bedrock-agentcore/runtimes/`, outside the stack. The construct deletes
+  the log groups of its own Runtimes at destroy (ADR-0020), and the driver fails
+  the run when a log group of the two demo agents survives. The three test-only
+  Runtimes are not part of the construct, so their log groups stay, are listed
+  as `known-runtime-log-group`, and are deleted by hand.
+- Log groups of a previous run of the same test that are in the account before
+  a run starts are named `earlier-run-log-group` and not counted against the
+  run, for example the interceptor log groups of the test-only gateways
+  `LteIntegSleep` and `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...`
+  and `/aws/lambda/LteIntegThrow-Interceptor...`).
 
 No stack, resource server, client, secret, parameter, Runtime, gateway, function
 or role of the sample was left, and the pool equalled its snapshot from before

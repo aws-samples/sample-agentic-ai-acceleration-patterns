@@ -78,11 +78,10 @@ export class AgentGateway extends Construct {
       throw new Error(`AgentGateway name '${props.name}': letters, digits and single hyphens, at most ${MAX_NAME_LENGTH} characters`);
     }
 
-    // Open-questions Q-11 (a): the role must exist before the gateway, and the
-    // gateway's ARN is not known until it does. The trust names the account and
-    // a fixed gateway-name pattern, in one template; the U-2 sub-step 2 smoke
-    // showed the gateway assumes the role (open-questions Q-11). An exact-ARN
-    // second pass is not built.
+    // The role must exist before the gateway, and the gateway's ARN is not
+    // known until it does. The trust names the account and a fixed
+    // gateway-name pattern, in one template; the smoke deploy showed the
+    // gateway assumes the role. An exact-ARN second pass is not built.
     this.role = props.role ?? new Role(this, 'Role', {
       assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
         conditions: {
@@ -136,8 +135,8 @@ export class AgentGateway extends Construct {
     });
     this.gateway.node.addDependency(this.role);
 
-    // Q-11 (b): the interceptor's resource permission names the AgentCore
-    // service principal with the gateway as source (first form tried). It is
+    // The interceptor's resource permission names the AgentCore
+    // service principal with the gateway as source. It is
     // created after the gateway and nothing in the gateway depends on it, so
     // the template has no cycle. The gateway depends on the function through
     // its ARN only: a dependency on the whole function construct would include

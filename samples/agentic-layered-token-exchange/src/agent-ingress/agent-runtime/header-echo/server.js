@@ -1,11 +1,11 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 
-// The placeholder Runtime of U-2 sub-step 1: a header-echo and logging image.
+// The placeholder Runtime of the smoke deploy: a header-echo and logging image.
 // Per call it logs, as one JSON line, the names of the headers it received and
 // the session id, and answers with the same two facts. It never logs or returns
 // a header value other than the session id, so a token that reaches it is not
-// written anywhere. The demo agent of U-2 sub-step 3 replaces it.
+// written anywhere. The demo agent replaces it in the construct.
 
 'use strict';
 

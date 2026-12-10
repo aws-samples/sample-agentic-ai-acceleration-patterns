@@ -113,7 +113,7 @@ describe('secrets', () => {
   });
 });
 
-describe('the stub sub-constructs synthesise', () => {
+describe('the sub-constructs synthesise', () => {
   const { tx, template } = synth();
 
   test('each owns one audit log group with retention, removed on destroy', () => {

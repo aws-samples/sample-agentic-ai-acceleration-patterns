@@ -76,7 +76,7 @@ export interface StepRow {
  * Collects the rows of the step table. A check records PASS or FAIL and the run
  * goes on; only set-up that later steps cannot do without calls `fatal`. A deny
  * check is written with {@link Recorder.deny}, which fails when its positive
- * control did not pass in the same step (integration test outline, "Shape").
+ * control did not pass in the same step.
  */
 export class Recorder {
   public readonly rows: StepRow[] = [];

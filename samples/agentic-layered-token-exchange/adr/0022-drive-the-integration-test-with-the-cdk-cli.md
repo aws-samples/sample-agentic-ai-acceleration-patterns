@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0022: Drive the integration test with the CDK CLI
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-10
 - Deciders: Dave Roberts (SA)
 - Supersedes: [ADR-0004](./0004-drive-the-integration-test-with-integ-runner.md)

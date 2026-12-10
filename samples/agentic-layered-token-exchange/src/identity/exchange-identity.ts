@@ -57,7 +57,12 @@ export interface ExchangeIdentityProps {
   readonly config: ResolvedConfig;
 }
 
-/** The OAuth code flow needs a callback URL to be enabled; nobody signs in through it. */
+/**
+ * The OAuth code flow needs a callback URL to be enabled. The client takes part
+ * in the exchange through that flow and no sign-in page is built for it; nothing
+ * enforces that no one uses it, and redeeming a code needs the client secret
+ * (ADR-0014).
+ */
 const CALLBACK_URL = 'https://example.com/callback';
 /** The agents' own tokens live 5 minutes, the shortest Cognito allows (spec R-3). */
 const AGENT_TOKEN_VALIDITY = Duration.minutes(5);

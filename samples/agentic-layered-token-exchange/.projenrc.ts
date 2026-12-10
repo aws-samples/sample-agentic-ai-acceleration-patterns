@@ -45,15 +45,12 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     '@smithy/server-apigateway@0.3.3',
     // One copy with @aws-sdk/client-secrets-manager's own (^4.21.0), so aws-sdk-client-mock types line up.
     '@smithy/types@4.21.0',
-    // Runtime clients of the components U-2 and U-3 fill in. The units that
-    // follow U-1 do not add dependencies: everything they need is here. Token
-    // verification is src/shared/verify-token.ts (node:crypto, no library).
+    // Token verification is src/shared/verify-token.ts (node:crypto, no library).
     'cdk-nag@3.0.2', // AwsSolutionsChecks at synth; constructs carry their own reasoned suppressions
     `@aws-sdk/client-secrets-manager@${sdk}`, // client secrets at run time (spec R-3 to R-5, R-13)
     // No Lambda client: the gateway invokes the agent interceptor and the
     // Runtime itself, so no component of the sample invokes a function or a
-    // Runtime from code. Whether the Runtime image build adds a dependency is
-    // decided in U-2 sub-step 3.
+    // Runtime from code. The Runtime image build adds no dependency.
   ],
   devDeps: [
     '@types/node@24.19.2',
@@ -101,7 +98,7 @@ project.gitignore.exclude('cdk.integ.out/');
 project.gitignore.exclude('cdk.context.json');
 project.gitignore.exclude('.holmes/');
 project.gitignore.exclude('.ash/ash_output/');
-// The U-0 spike scripts in scripts/spikes/ are Python.
+// The spike scripts in scripts/spikes/ are Python.
 project.gitignore.exclude('__pycache__/');
 
 // Regenerate the SSDK and the OpenAPI document from the model before every compile.

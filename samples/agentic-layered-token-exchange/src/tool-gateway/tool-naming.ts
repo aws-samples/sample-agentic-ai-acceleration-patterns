@@ -5,7 +5,7 @@
  * How a declared tool name becomes a gateway target and an MCP tool name.
  *
  * A target name is letters, digits and single hyphens (the AgentCore reference,
- * the same rule as the agent gateway's, open-questions Q-10). A tool name may
+ * the same rule as the agent gateway's). A tool name may
  * hold underscores and dots (`ToolDeclaration.name`), so the target is the tool
  * name with every other run of characters turned into one hyphen.
  *

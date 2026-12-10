@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0010: Re-implement the gateway wiring instead of importing it
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Amended by: [ADR-0020](./0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md)
 - Deciders: Dave Roberts (SA)
@@ -28,6 +28,6 @@ A gateway with a custom JWT authorizer, one REQUEST interceptor and one target p
 Option 3. The sample declares no dependency on `agentic-runtime-isolation`, shares no imports with it, and copies the log-group ownership and drain pattern of the sibling samples: `tenant-identity` ADR-0024 (one log drain) and `agentic-runtime-isolation` ADR-0019 (teardown leaves no log group). The copy is in `src/shared/log-drain.ts`. The README says how the two differ: that sample mints its own signed token from an entitlement store, and this one uses Cognito as the issuer with `act` per hop and grants in scopes.
 
 ## Consequences
-A fix to the drain pattern in one sample is applied to the other by hand. The decision is held in place by the sample's `.projenrc.ts` (it declares no dependency on `agentic-runtime-isolation`, checked in the U-6 review) and by integration step 25 (the leftover check finds no orphaned log group after destroy). Revisit if the repository extracts the drain into a shared package. Known limitation: the platform creates each demo agent's Runtime log group (`/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`) outside the stack, with no retention, and destroy leaves it behind; the stack owns and drains the tool API's access log group only, and the Runtime role's log grant stays a wildcard because the Runtime id does not exist before the role.
+A fix to the drain pattern in one sample is applied to the other by hand. The decision is held in place by the sample's `.projenrc.ts` (it declares no dependency on `agentic-runtime-isolation`) and by integration step 25 (the leftover check finds no orphaned log group after destroy). Revisit if the repository extracts the drain into a shared package. Known limitation: the platform creates each demo agent's Runtime log group (`/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`) outside the stack, with no retention, and destroy leaves it behind; the stack owns and drains the tool API's access log group only, and the Runtime role's log grant stays a wildcard because the Runtime id does not exist before the role.
 
 Note, 2026-12-10: [ADR-0020](./0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md) deletes the Runtimes' log groups at destroy, so destroy no longer leaves them behind for the demo stack's agents.

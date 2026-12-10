@@ -5,7 +5,7 @@ SPDX-License-Identifier: MIT-0
 # Architecture: Agentic Layered Token Exchange
 
 This document describes the implemented state. The reasons for each choice are
-in [adr/](adr/README.md), the plan it was built from is in
+in [adr/](adr/README.md), the specification is
 [design/agentic-layered-token-exchange.spec.md](design/agentic-layered-token-exchange.spec.md),
 and the threats are in [threat-model.md](threat-model.md). Records are cited
 inline as `(ADR-NNNN)`.
@@ -15,9 +15,9 @@ inline as `(ADR-NNNN)`.
 | Item | State |
 |---|---|
 | Construct and demo stack | Implemented. |
-| Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
-| Integration test | Last green run 2026-12-10, `us-west-2`, commit `25ee8fa`: 193 checks passed, 8 skipped, 0 failed. Deploy 714 s, scenario 1186 s, destroy 1042 s. |
-| Not yet run live | The audit and operations parts (alarms, Contributor Insights, saved queries, Runtime log group cleanup) were merged after that run, and the interceptors, the driver, the demo script and steps 14, 17, 19 and 27 changed after it. The integration test has not run on this tree, so the figures above describe the earlier commit. |
+| Unit tests and build | `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
+| Integration test | Last live run 2026-12-10, `us-west-2`: 193 checks passed, 8 skipped, 0 failed. Deploy 714 s, scenario 1186 s, destroy 1042 s. |
+| Not run live | The alarms, Contributor Insights, saved queries and the Runtime log group cleanup have no live evidence. The secret-read alarm is not confirmed live. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 
 What the run covered, and the eight skipped checks, are in
@@ -76,7 +76,7 @@ tenant or with more than one.
 | Agent gateway | AgentCore Gateway, no protocol type, custom JWT authorizer | The door for agents. One Runtime target per declared agent. | ADR-0018 |
 | Agent interceptor | Lambda, request interceptor | Verifies the user token, matches the path exactly, exchanges, derives the session and user ids, builds the outgoing request from an allow-list. | ADR-0008, ADR-0015, ADR-0017 |
 | Agent (demo) | AgentCore Runtime, container, IAM inbound auth | Holds hop-1 and agent tokens for one call, holds no secret, makes no model call. | ADR-0013, ADR-0019 |
-| Runtime resource policy | Runtime and endpoint | Statement A allows the gateway role. Statement B denies every other principal every data-plane action. Statement C, with `sessionOperatorRole` set, denies the operator role every invoke action. | ADR-0019 |
+| Runtime resource policy | Runtime and endpoint | Statement A allows the gateway role. Statement B denies every other principal every data-plane action. Statement C, with `sessionOperatorRole` set, denies the operator role every action on the Runtime except `StopRuntimeSession` and the control-plane list. | ADR-0019 |
 | Tool gateway | AgentCore Gateway (MCP), custom JWT authorizer | The door for tools. One target per tool. | ADR-0011 |
 | Tool interceptor | Lambda, request interceptor | Verifies both tokens, matches the agent, exchanges per tool call, strips `x-agent-token`. | ADR-0008, ADR-0002 |
 | Tools (demo) | API Gateway HTTP API with JWT authorizer, Lambda | Check client, `act`, tenant and exactly one scope. Hold synthetic data for tenants A and B. | ADR-0012 |
@@ -197,7 +197,10 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 ## Known gaps in this document
 
 - The audit and operations parts are verified by unit and template tests and not
-  yet by a live run (see Status).
-- The control-plane alarm fired on a hand-made `PutResourcePolicy` call without
-  a trail. The secret-read alarm did not fire on a read; its rule state and
-  pattern were fixed afterwards and not yet run live (ADR-0021).
+  by a live run (see Status).
+- The control-plane alarm fires on a hand-made `PutResourcePolicy` call when
+  the account has no trail of its own. The secret-read alarm has not been
+  confirmed on a read (ADR-0021).
+- Client values under `WorkloadAccessToken` and `Baggage`, and a client-sent
+  `x-agent-token` at the tool gateway, are not shown to be replaced or dropped
+  (threat model T-26, T-12).

@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# U-2 sub-step 2, Q-10: which agent names the gateway accepts as a target
+# Smoke deploy: which agent names the gateway accepts as a target
 # name. Creates one target per candidate name on the shell's gateway, prints
 # the service's answer, and removes each target it created.
 #

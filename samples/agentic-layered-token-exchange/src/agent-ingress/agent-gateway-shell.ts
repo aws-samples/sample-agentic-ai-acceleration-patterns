@@ -18,13 +18,12 @@ import { acknowledgeRuntimeRoleFindings } from '../shared/nag';
  * Placeholder REQUEST interceptor of the shell. It forwards `content-type` and
  * `accept` and nothing else, plus a fixed session id of 33 or more characters
  * and a fixed user id, so a call through the gateway reaches the placeholder
- * Runtime. It checks no token: the shell is for the smoke deploy of U-2
- * sub-step 2 and is never a deployment. The real interceptor (R-14) replaces
- * it in sub-step 3.
+ * Runtime. It checks no token: the shell is for the smoke deploy and is never
+ * a deployment. The real interceptor (R-14) takes its place in the construct.
  *
  * shortcut: the output shape (`http.transformedGatewayRequest`, its version
- * field) follows spec R-14 and was accepted by the gateway in the U-2 sub-step 2
- * smoke (2026-12-09); the smoke app is test/smoke/shell.app.ts.
+ * field) follows spec R-14 and was accepted by the gateway in the smoke deploy
+ * (2026-12-09); the smoke app is test/smoke/shell.app.ts.
  */
 const PLACEHOLDER_INTERCEPTOR = `
 function shape(value, depth) {
@@ -82,8 +81,8 @@ export interface AgentGatewayShellProps extends StackProps {
 }
 
 /**
- * The shell stack of U-2 sub-step 1: the smallest stack made of the sample's own
- * parts, for the timed smoke deploy of sub-step 2. A gateway role, an agent
+ * The shell stack: the smallest stack made of the sample's own
+ * parts, for the timed smoke deploy. A gateway role, an agent
  * gateway with its JWT authorizer, a placeholder interceptor, one Runtime with
  * the header-echo placeholder image, the Runtime resource policy and one target.
  * It is not part of the construct `LayeredTokenExchange`; its app is
@@ -113,7 +112,7 @@ export class AgentGatewayShellStack extends Stack {
     });
 
     // The platform's execution permissions for a Runtime: image pull and logs.
-    // shortcut: the list is fixed in U-2 sub-step 3 (spec R-8).
+    // shortcut: the list is the one of the demo agent's Runtime role (spec R-8).
     const runtimeRole = new Role(this, 'RuntimeRole', {
       assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
         conditions: { StringEquals: { 'aws:SourceAccount': this.account } },

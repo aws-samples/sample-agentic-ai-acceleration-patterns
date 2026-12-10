@@ -2,8 +2,8 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Timed deploy or teardown of the deployed check's one stack, LteCheckU2
-# (test/check/u2.app.ts).
+# Timed deploy or teardown of the deployed check's one stack, LteCheck
+# (test/check/stack.app.ts).
 #
 #   scripts/check/stack.sh deploy
 #   scripts/check/stack.sh destroy
@@ -18,7 +18,7 @@ CHECK_DIR="${CHECK_DIR:-/tmp/lte-check}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$HERE" || exit 2
 
-APP='npx ts-node -P tsconfig.json --prefer-ts-exts test/check/u2.app.ts'
+APP='npx ts-node -P tsconfig.json --prefer-ts-exts test/check/stack.app.ts'
 POOL="$(jq -r .userPoolId "$CHECK_DIR/context.json")"
 CLIENT="$(jq -r .appClientId "$CHECK_DIR/context.json")"
 DOMAIN="$(cat "$CHECK_DIR/domain")"
@@ -30,11 +30,11 @@ start="$(date +%s)"
 case "$MODE" in
   deploy)
     npx cdk deploy --app "$APP" -c "userPoolId=${POOL}" -c "signInClientId=${CLIENT}" -c "loginDomain=${DOMAIN}" \
-      --require-approval never --outputs-file "$CHECK_DIR/outputs.json" LteCheckU2
+      --require-approval never --outputs-file "$CHECK_DIR/outputs.json" LteCheck
     ;;
   destroy)
     npx cdk destroy --app "$APP" -c "userPoolId=${POOL}" -c "signInClientId=${CLIENT}" -c "loginDomain=${DOMAIN}" \
-      --force LteCheckU2
+      --force LteCheck
     ;;
   *)
     echo "usage: stack.sh deploy|destroy" >&2

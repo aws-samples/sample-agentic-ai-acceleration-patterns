@@ -91,8 +91,8 @@ export interface ExchangeClientOptions {
 /**
  * OAuth `error` values that mean "slow down", besides HTTP 429.
  * shortcut: the token endpoint's throttle answer is not documented (spec P-8
- * measured the SDK's `TooManyRequestsException`); checkpoint S-4 in U-3
- * records the real status and code, and this set follows it.
+ * measured the SDK's `TooManyRequestsException`); the real status and code
+ * are not recorded, so this set covers the likely values.
  */
 const THROTTLE_ERRORS = new Set(['too_many_requests', 'toomanyrequestsexception', 'slow_down', 'temporarily_unavailable']);
 

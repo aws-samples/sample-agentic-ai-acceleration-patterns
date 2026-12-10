@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 /**
- * Steps 2 to 12 and 16 of the integration test (design/integration-test.outline.md).
+ * Steps 2 to 12 and 16 of the integration test.
  * Each step is a function of the shared context; a deny check records a refusal
  * only when a positive control of the same step passed.
  */
@@ -170,7 +170,7 @@ export async function step9ReplayForgery(c: Ctx): Promise<void> {
   c.rec.deny('a valid token of the target fallback client in x-agent-token is refused: invalid agent token', refusedAtTool(fb.text, 'invalid agent token'), c.evidence(fb));
   const si = await c.toolCall(hop1, user, 'reports_read');
   c.rec.deny('a sign-in token in x-agent-token is refused: invalid agent token', refusedAtTool(si.text, 'invalid agent token'), c.evidence(si));
-  c.rec.skip('an expired agent token with a warm cache is refused', 'a signed expired token cannot be minted; the expiry case is a U-3 unit test');
+  c.rec.skip('an expired agent token with a warm cache is refused', 'a signed expired token cannot be minted; the expiry case is a unit test');
 }
 
 export async function step10Missing(c: Ctx): Promise<void> {

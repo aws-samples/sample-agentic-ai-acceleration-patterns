@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0009: Publish one JSON parameter
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 

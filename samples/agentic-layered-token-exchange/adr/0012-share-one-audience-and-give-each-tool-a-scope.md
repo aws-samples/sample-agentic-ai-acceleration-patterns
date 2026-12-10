@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0012: Share one audience and give each tool its own scope
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 - Deciders: Dave Roberts (SA)
 

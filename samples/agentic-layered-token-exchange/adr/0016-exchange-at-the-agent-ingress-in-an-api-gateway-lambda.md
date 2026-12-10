@@ -11,7 +11,7 @@ SPDX-License-Identifier: MIT-0
 ## Context
 The first exchange must happen where the user's token enters the agent platform and before the agent runs. The component that does it holds the user's token for the length of the call and the exchanging client's secret. Cognito's `GetDerivedToken` API and the token endpoint both serve the exchange; every component of this sample calls the token endpoint. An actor token for the agent comes from a client-credentials grant on the agent's own client. The actor token is a plain bearer token with no proof of possession.
 
-Who holds each agent's client secret decides who can speak as that agent: whoever holds it can make a token that names the agent. The question is answered in the agent interceptor's favour (open-questions Q-2, closed).
+Who holds each agent's client secret decides who can speak as that agent: whoever holds it can make a token that names the agent. The question is answered in the agent interceptor's favour.
 
 Decision drivers: the user's token must stay at the ingress (P-1); a token must not be accepted at an entrance it was not made for (P-9); the number of components that can speak as an agent should be small.
 

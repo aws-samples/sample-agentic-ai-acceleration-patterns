@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Driver of the U-2 sub-step 2 smoke: calls an agent gateway of the smoke app
+# Driver of the smoke deploy: calls an agent gateway of the smoke app
 # and records, per call, the status, the time and the session id it carried.
 # Whether the Runtime was invoked is read from the Runtime's own log with
 # scripts/smoke/runtime-log.sh, never from the status alone.

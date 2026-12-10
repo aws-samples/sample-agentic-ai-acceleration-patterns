@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0020: Delete the Runtime log groups with a delete-time custom resource
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Amends: [ADR-0010](./0010-re-implement-the-gateway-wiring-instead-of-importing-it.md)
 - Deciders: Dave Roberts (SA)

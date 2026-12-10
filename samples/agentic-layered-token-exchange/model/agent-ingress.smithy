@@ -32,7 +32,7 @@ service AgentIngressService {
 
 /// The name of a declared agent: lower-case letters and digits in words
 /// separated by single hyphens, starting with a letter, at most 32 characters.
-/// It is also the agent gateway's target name (open-questions Q-10).
+/// It is also the agent gateway's target name.
 @length(min: 1, max: 32)
 @pattern("^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
 string AgentName

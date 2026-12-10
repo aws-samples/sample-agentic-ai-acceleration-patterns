@@ -45,8 +45,8 @@ export class DemoAgents extends Construct {
     for (const agent of props.config.agents) {
       const holder = new Construct(this, `Agent-${agent.name}`);
 
-      // The platform's execution permissions for a Runtime, as the sub-step 2
-      // smoke deployed them: image pull and logs. Nothing else.
+      // The platform's execution permissions for a Runtime, as the smoke
+      // deployed them: image pull and logs. Nothing else.
       const role = new Role(holder, 'Role', {
         assumedBy: new ServicePrincipal('bedrock-agentcore.amazonaws.com', {
           conditions: { StringEquals: { 'aws:SourceAccount': stack.account } },

@@ -5,8 +5,8 @@ import { createPublicKey, KeyObject, verify } from 'node:crypto';
 import { Claims } from './types';
 
 /**
- * The Cognito JWT verifier that the agent interceptor (U-2) and the tool
- * interceptor (U-3) share, so there is one implementation of the checks.
+ * The Cognito JWT verifier that the agent interceptor and the tool
+ * interceptor share, so there is one implementation of the checks.
  *
  * Rules:
  * - RS256 only: `alg` none, HS* and every other value are refused before the

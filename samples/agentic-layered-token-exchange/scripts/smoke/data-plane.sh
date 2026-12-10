@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# U-2 sub-step 2, Q-12: what statement B of the Runtime resource policy
+# Smoke deploy: what statement B of the Runtime resource policy
 # refuses. Calls the data-plane actions the AWS CLI and a signed request can
 # make against the shell's Runtime, as the caller's own role and as a throwaway
 # role with a broad bedrock-agentcore identity policy (stack LteSmokeProbe),

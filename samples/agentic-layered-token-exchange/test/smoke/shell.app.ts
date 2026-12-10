@@ -1,7 +1,7 @@
 // Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 // SPDX-License-Identifier: MIT-0
 
-// CDK app of the U-2 sub-step 2 smoke. Not part of the sample's deployment
+// CDK app of the smoke deploy. Not part of the sample's deployment
 // (src/main.ts is). Three gateway stacks, all from AgentGatewayShellStack, and
 // an opt-in probe role:
 //

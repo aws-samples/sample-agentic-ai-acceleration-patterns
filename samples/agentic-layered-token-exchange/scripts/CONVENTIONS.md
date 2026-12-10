@@ -8,7 +8,7 @@ Conventions for the scripts of this sample: `demo.sh` (one walk through the
 primary flow), `integ.sh` (the driver of the integration test) and the
 TypeScript run it starts (`test/integ/run.ts`). The threat model cites this file
 for entry M-8 (a client secret never leaks into a log, an environment value or
-the terminal) and the plan cites it for the first script. What these scripts
+the terminal). What these scripts
 print lands in the operator's terminal and in any job log that captures it. A
 script on this path handles user access tokens, hop-1 and hop-2 tokens, agent
 tokens, client secrets and SigV4 credentials, so the rule that governs all the

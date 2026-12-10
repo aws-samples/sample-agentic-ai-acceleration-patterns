@@ -1,6 +1,6 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
-"""Helpers shared by the U-0 spikes. Test code, not part of the sample.
+"""Helpers shared by the design spikes. Test code, not part of the sample.
 
 Everything a spike adds carries one run prefix (``lte-spike-<run id>``) and is
 removed at the end. Ids come from the environment, from STS or from the

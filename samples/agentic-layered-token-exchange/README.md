@@ -88,7 +88,7 @@ The components, roles, data model and workflows are described in
    exchanges the hop-1 token for a token with the one scope that tool needs. It
    removes the agent's token header and logs one audit line.
 5. The tool checks the client, `act`, the tenant and the scope, answers, and
-   logs one audit line. No log holds a token or a secret.
+   logs one audit line. No log of this sample holds a token or a secret.
 
 The audit lines of one call join on `jti` back to the user's sign-in token. The
 cache in the tool interceptor helps only repeated calls to one tool inside one
@@ -297,11 +297,13 @@ vendor apportions them by its own rule. The longer account is in
   The tenant is the verified `tenant_id` claim, never a request field.
 - Trust boundaries: the agent never holds the user's token or a client secret.
   Only the gateway role can invoke an agent's Runtime (a resource policy that
-  denies every other principal every data-plane action). A tool accepts only the
+  denies every other principal every data-plane action; an optional session
+  operator role may stop a session and nothing else). A tool accepts only the
   tool-ingress client's token with `act`, the right tenant and exactly one scope.
   Each interceptor's role reads only its own secrets.
 - Data: the sample stores no tenant data. The demo tools hold synthetic records.
-  Secrets are in AWS Secrets Manager, and no log holds a token or a secret.
+  Secrets are in AWS Secrets Manager, and no log of this sample holds a token or
+  a secret. The platform's own Runtime logs list header names.
 - Threats and mitigations: [threat-model.md](threat-model.md).
 
 ## Known limitations
@@ -332,14 +334,38 @@ vendor apportions them by its own rule. The longer account is in
   nothing else on the Runtime) is documentation only. The construct neither checks
   nor warns.
 - A session lasts at most 8 hours and 15 minutes idle by default.
-- The control-plane alarm fired on a hand-made `PutResourcePolicy` call without a
-  trail. The secret-read alarm did not fire on a read; its rule state and pattern
-  were fixed afterwards and not yet run live
+- The control-plane alarm fires on a hand-made `PutResourcePolicy` call when the
+  account has no trail of its own. The secret-read alarm has not been confirmed
+  on a read
   ([ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md)).
-- Verified in `us-west-2` only. The audit and operations parts, and later changes
-  to the interceptors and the driver, were made after the last live integration
-  run, and eight checks of that run were skipped
+- Verified in `us-west-2` only. The alarms and the Runtime log group cleanup have
+  no live evidence, and eight checks of the last live run were skipped
   ([integration-test.md](integration-test.md#known-items-of-the-last-run)).
+- Header injection is shown by header name only. Integration step 20 shows that
+  the agent sees no client `Authorization`, `X-Conversation-Id` or `X-Amz-*`
+  header and the same names as on an honest call, but the agent logs names, so a
+  client value under `WorkloadAccessToken` or `Baggage` is not shown to be
+  replaced (T-26). The agent gateway merges the interceptor's headers into the
+  client's, and the Runtime's header allowlist drops the others. For the tool
+  gateway, whether a client-sent `x-agent-token` is dropped is untested; integration
+  step 13 is not run (T-12).
+- Each gateway role trusts the AgentCore service for any gateway in the account
+  whose name starts with the deployment's gateway name prefix. The tool
+  interceptor's Lambda permission names the tool gateway role without a source
+  ARN, so another gateway with that name prefix can invoke it. The two signed
+  tokens an event must carry limit what a forged event does. No test tried another
+  role against the trust (T-24, T-29).
+- The two exchanging clients have the OAuth code flow enabled, with a callback on
+  a reserved example domain, because the exchange was exercised only with that
+  flow (ADR-0014). No sign-in page is built for them and redeeming a code needs
+  the client secret, but nothing enforces that no one uses the flow.
+- `initialize` and `tools/list` requests reach the tool gateway with the client's
+  own headers, because the tool interceptor passes them on unchanged (specification
+  §2.3, R-10). No test shows what the gateway does with those headers.
+- The demo agent has two test modes, `stream` (holds a response open for up to
+  600 seconds) and `report: "session"` (returns the session id and call counter).
+  Any user who passes the gateway can use them. A real agent does not carry them
+  (T-36).
 - The three test-only Runtimes of the integration test leave their platform log
   groups behind, and the driver does not delete them.
 
@@ -350,7 +376,7 @@ What to add before you use the pattern in production.
 - [ ] Keep the list of impersonation clients in the pool short (T-15, ADR-0014).
 - [ ] Restrict each interceptor role to its own secrets by name, and alarm on
       secret reads by any other principal (T-19; the sample's alarm is built and
-      not yet confirmed live).
+      not confirmed live).
 - [ ] Restrict the resource-policy, Runtime-update and endpoint-update actions on
       the agent Runtimes to the deployment role. That permission is as sensitive as
       reading the client secrets (T-34).

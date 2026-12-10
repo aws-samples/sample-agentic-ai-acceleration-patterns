@@ -4,7 +4,7 @@ SPDX-License-Identifier: MIT-0
 -->
 # ADR-0017: Pass the exchanged token and the agent token in custom headers
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-09
 - Deciders: Dave Roberts (SA)
 
@@ -22,7 +22,7 @@ Header names with the prefix `X-Amzn-Bedrock-AgentCore-Runtime-Custom-`: `...-Us
 Cons: the tool interceptor would need every agent's secret to produce an actor token, and could not check that the caller is the agent the token was issued to (the agent match, [ADR-0008](./0008-match-the-agent-before-exchanging.md)).
 
 ## Decision
-Option 2. Plain header names were not tried, so the documented prefix is used (open-questions Q-9). The header values are never logged.
+Option 2. Plain header names were not tried, so the documented prefix is used. The header values are never logged.
 
 ## Consequences
-The Runtime's request header allowlist holds exactly two entries, the two token names; the session id header is not on the list and arrived in S-6. The agent calls the tool gateway with the hop-1 token as bearer and the agent token in `x-agent-token`. A token in a header can reach a log through request logging, so no gateway request log, trace or access log records headers (integration step 18). An agent that keeps the tokens across calls, or returns them, defeats the five-minute bound (spec §8, threat T-33); a model-driven agent is out of scope. The decision is held in place by integration steps 6 and 20 and the U-2 unit tests of the outgoing request. Revisit if plain header names work, or if the platform passes a signed identity of the caller to the agent.
+The Runtime's request header allowlist holds exactly two entries, the two token names; the session id header is not on the list and arrived in S-6. The agent calls the tool gateway with the hop-1 token as bearer and the agent token in `x-agent-token`. A token in a header can reach a log through request logging, so no gateway request log, trace or access log records headers (integration step 18). An agent that keeps the tokens across calls, or returns them, defeats the five-minute bound (spec §8, threat T-33); a model-driven agent is out of scope. The decision is held in place by integration steps 6 and 20 and the unit tests of the outgoing request. Revisit if plain header names work, or if the platform passes a signed identity of the caller to the agent.
