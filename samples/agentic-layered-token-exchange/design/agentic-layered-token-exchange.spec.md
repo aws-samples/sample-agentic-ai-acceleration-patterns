@@ -164,9 +164,10 @@ never the token. Joining lines on `jti` follows a tool call back to the sign-in.
 
 **P-8. The exchange is rate-limited by Cognito, so the sample caches what it
 can.** `GetDerivedToken` impersonation requests were refused with
-`TooManyRequestsException` at roughly 10 to 14 requests per second in a spike run of this sample on a test pool (its date is not recorded, so
-treat the figure as unverified), and whether the limit applies per pool or per account is
-not established. An exchange per tool call would cap the whole tool-call rate,
+`TooManyRequestsException` at roughly 10 to 14 requests per second in a
+spike run of this sample on a test pool (its date is not recorded, so treat
+the figure as unverified), and whether the limit applies per pool or per
+account is not established. An exchange per tool call would cap the whole tool-call rate,
 so the tool interceptor caches its tokens per inbound token, agent and scope
 for the token's lifetime, and the agent interceptor caches each agent's
 client-credentials token until shortly before it expires ([ADR-0002](../adr/0002-cache-exchanged-tokens-per-user-agent-and-scope.md)).
