@@ -235,6 +235,7 @@ operation UpdateMeter {
 
         rule: SumRule
 
+        /// Absent keeps the current value.
         periodMinutes: PeriodMinutes
 
         allowedApplications: ApplicationIdList
@@ -1005,9 +1006,8 @@ operation GetPeriod {
     ]
 }
 
-/// The periods that are not `CLOSED`.
-/// Lists counted periods. Each is an hour key, the unit the recount counts,
-/// even for a meter with a shorter period.
+/// The periods that are not `CLOSED`. Each is an hour key, the unit the
+/// recount counts, even for a meter with a shorter period.
 @readonly
 @paginated(inputToken: "nextToken", outputToken: "nextToken", pageSize: "maxResults", items: "periods")
 @http(method: "GET", uri: "/periods")

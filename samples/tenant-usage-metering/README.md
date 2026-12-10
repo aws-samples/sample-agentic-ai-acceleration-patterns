@@ -265,7 +265,7 @@ account is known.
 
 **Per tenant.** The service's output is per-tenant usage: every event in
 the raw and error stores carries its `tenantId`, and `GetUsage` and
-`ListUsage` return records per tenant, application, meter and hour. Logs
+`ListUsage` return records per tenant, application, meter and period. Logs
 are JSON with an allow-list of fields
 ([`src/shared/logger.ts`](src/shared/logger.ts)); `tenantId` is on it, but
 log lines name the emitter, application, meter, sink, hour or job, since a

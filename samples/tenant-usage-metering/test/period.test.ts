@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: MIT-0
 
 import { createHash } from 'crypto';
+import type { AdminDeps } from '../src/api/deps';
 import { meterOut, periodMinutesOf } from '../src/api/meters';
-import { recordOut } from '../src/api/reads';
+import { readUsage, recordOut } from '../src/api/reads';
 import { usageRecordedDetail } from '../src/publisher/publisher';
 import { type ExistingRecord, type MeterVersion, recountHour } from '../src/recount/rule';
 import type { MeterVersionItem, UsageRecordItem } from '../src/shared/items';
@@ -107,6 +108,15 @@ describe('meter period (spec §4.1, ADR-0009)', () => {
     }
     expect('2026-11-18T14#m#0000' <= range.to).toBe(false);
     expect('2026-11-18T11:59#m#0000' >= range.from).toBe(false);
+  });
+
+  test('readUsage queries from the first hour to the end of the last hour, sub-hour keys included', async () => {
+    const sent: Array<{ input: Record<string, unknown> }> = [];
+    const db = { send: async (command: { input: Record<string, unknown> }) => { sent.push(command); return { Items: [] }; } };
+    const deps = { db, config: { tableName: 'T' } } as unknown as AdminDeps;
+    await readUsage(deps, { tenantId: 't', applicationId: 'a', from: '2026-11-18T12', to: '2026-11-18T13' });
+    const values = sent[0].input.ExpressionAttributeValues as Record<string, string>;
+    expect([values[':from'], values[':to']]).toEqual(['2026-11-18T12', '2026-11-18T13~']);
   });
 
   test('a shorter period sorts between its hour and the next', () => {

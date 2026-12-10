@@ -69,6 +69,7 @@ difference from the records already written, as an `ADJUSTMENT` (P-7).
 - The recount is bounded by how many objects an hour holds; the
   distributed map is a seam, measured by the stress plan.
 
-Note 2026-12-09: amended by ADR-0009. It keeps the recount from the raw store and the
-dedupe key, but groups each hour's totals by a per-meter period
-(`periodMinutes`) inside the hour, instead of one total per meter per hour.
+Note 2026-12-09: amended by ADR-0009. It keeps the recount from the raw
+store and the dedupe key, but groups each hour's totals by a per-meter
+period (`periodMinutes`) inside the hour, instead of one total per meter
+per hour.
