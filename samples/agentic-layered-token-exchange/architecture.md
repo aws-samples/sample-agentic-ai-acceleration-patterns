@@ -16,7 +16,7 @@ inline as `(ADR-NNNN)`.
 |---|---|
 | Construct and demo stack | Implemented. |
 | Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
-| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `f69f057`: 194 checks passed, 8 skipped, 0 failed. Deploy 893 s, scenario 1277 s, destroy 1132 s. The teardown was clean, no leftovers, and the pool equalled its snapshot after the run. Only documentation changed after that commit. |
+| Integration test | Verified by a live run on 2026-12-10 in `us-west-2`, commit `f69f057`: 194 checks passed, 8 skipped, 0 failed. Deploy 893 s, scenario 1277 s, destroy 1132 s. The teardown was clean, only the log groups of the three test-only Runtimes remained (see integration-test.md), and the pool equalled its snapshot after the run. Only documentation changed after that commit. |
 | Not confirmed live | The secret-read alarm (ADR-0021). The run did not make a read from another principal and watch the alarm. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 

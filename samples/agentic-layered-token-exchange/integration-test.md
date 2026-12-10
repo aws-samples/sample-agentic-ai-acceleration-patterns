@@ -154,13 +154,12 @@ Last green run:
 | Scenario (phase 5) | 1277 s |
 | Destroy of the integ stacks (phase 6) | 1132 s |
 | Pool | identical to its snapshot from before the run |
-| Leftovers | none; the teardown was clean |
+| Leftovers | the log groups of the three test-only Runtimes (known, see below); no stack or other resource. The teardown was clean |
 
 The run used `INTEG_USE_EXISTING_PRODUCER=1`, because the pool in the test
 account was already deployed and untagged. The eight skipped checks are listed
-in the step table of the run (steps 6, 9, 13, 15, 19 (three) and 24): each
-names the reason, such as a call the AWS CLI cannot make or a case that a unit
-test covers. The run covered the audit and operations changes (the Runtime log group cleanup,
+under "Known items of the last run" below (steps 6, 9, 13, 15, 19 (three) and
+24). The run covered the audit and operations changes (the Runtime log group cleanup,
 [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md))
 and the changed interceptors, driver and steps. It did not confirm the
 secret-read alarm of
@@ -202,11 +201,9 @@ check names them:
   three, one for each test-only Runtime, listed as `known-runtime-log-group`.
   The test-only Runtimes are not part of the construct, so their log groups
   stay, stay named `known-runtime-log-group`, and are deleted by hand.
-- Two log groups of an earlier run of the same test were in the account before
-  the run started, named as `earlier-run-log-group` and not counted against the
-  run: the interceptor log groups of the test-only gateways `LteIntegSleep` and
-  `LteIntegThrow` (`/aws/lambda/LteIntegSleep-Interceptor...` and
-  `/aws/lambda/LteIntegThrow-Interceptor...`).
+- Log groups that were in the account before the run started and belong to an
+  earlier run of the same test are named `earlier-run-log-group` and not
+  counted against the run. The last run found none.
 
 No stack, resource server, client, secret, parameter, Runtime, gateway, function
 or role of the sample was left, and the pool equalled its snapshot from before
