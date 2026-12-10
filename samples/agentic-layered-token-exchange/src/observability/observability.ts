@@ -179,8 +179,14 @@ export class Observability extends Construct {
 
     // EventBridge rules on CloudTrail management events, each with an alarm on
     // the rule's own TriggeredRules metric.
-    const eventAlarm = (id: string, description: string, pattern: events.EventPattern): void => {
+    // readEvents: EventBridge delivers read-only management events (Get, List,
+    // Describe) only to a rule in this state, and only when a trail records
+    // them (ADR-0021).
+    const eventAlarm = (id: string, description: string, pattern: events.EventPattern, readEvents = false): void => {
       const r = new events.Rule(this, `${id}Rule`, { description, eventPattern: pattern });
+      if (readEvents) {
+        (r.node.defaultChild as events.CfnRule).state = 'ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS';
+      }
       alarm(id, description, new cloudwatch.Metric({
         namespace: 'AWS/Events', metricName: 'TriggeredRules', dimensionsMap: { RuleName: r.ruleName }, statistic: 'Sum', period: Duration.minutes(5),
       }), 1);
@@ -195,9 +201,15 @@ export class Observability extends Construct {
           eventName: ['GetSecretValue'],
           // A caller names a secret by its name or by its ARN.
           requestParameters: { secretId: [{ prefix: secretPrefix }, { wildcard: `arn:*:secret:${secretPrefix}*` }] },
-          userIdentity: { sessionContext: { sessionIssuer: { arn: [{ 'anything-but': props.secretReaderRoleArns }] } } },
+          // Two branches: a role session other than the interceptor roles, or
+          // a caller with no role session (an IAM user or the root user).
+          // anything-but alone does not match when sessionIssuer is absent.
+          $or: [
+            { userIdentity: { sessionContext: { sessionIssuer: { arn: [{ 'anything-but': props.secretReaderRoleArns }] } } } },
+            { userIdentity: { type: ['IAMUser', 'Root'] } },
+          ],
         },
-      });
+      } as events.EventPattern, true);
     eventAlarm('ControlPlane',
       'The resource policy of an agent Runtime was written or deleted, or a Runtime or its endpoint was updated, by any principal; a deploy raises it too (runbook: control-plane alarm, threat-model T-34).',
       {

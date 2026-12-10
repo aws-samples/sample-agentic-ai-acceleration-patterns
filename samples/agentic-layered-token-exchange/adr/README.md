@@ -12,7 +12,7 @@ reused. A record cites another as `ADR-NNNN` with a link to its file.
 | [0001](./0001-accept-one-token-kind-at-each-entrance.md) | Accept one token kind at each entrance | Proposed | 2026-12-08 |
 | [0002](./0002-cache-exchanged-tokens-per-user-agent-and-scope.md) | Cache exchanged tokens per user, agent and scope | Proposed | 2026-12-08 |
 | [0003](./0003-consume-a-pool-and-add-the-exchange-resources-to-it.md) | Consume a pool and add the exchange resources to it | Proposed | 2026-12-08 |
-| [0004](./0004-drive-the-integration-test-with-integ-runner.md) | Drive the integration test with integ-runner | Proposed | 2026-12-08 |
+| [0004](./0004-drive-the-integration-test-with-integ-runner.md) | Drive the integration test with integ-runner | Superseded by [0022](./0022-drive-the-integration-test-with-the-cdk-cli.md) | 2026-12-08 |
 | [0005](./0005-exchange-the-token-at-every-isolation-boundary.md) | Exchange the token at every isolation boundary | Proposed | 2026-12-08 |
 | [0006](./0006-join-audit-lines-on-the-token-identifier.md) | Join audit lines on the token identifier | Proposed | 2026-12-08 |
 | [0007](./0007-make-per-tenant-metrics-opt-in.md) | Make per-tenant metrics opt-in | Proposed | 2026-12-08 |
@@ -30,3 +30,4 @@ reused. A record cites another as `ADR-NNNN` with a link to its file.
 | [0019](./0019-use-iam-inbound-auth-on-the-runtime-with-a-gateway-only-policy.md) | Use IAM inbound auth on the Runtime with a gateway-only policy | Proposed | 2026-12-09 |
 | [0020](./0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md) | Delete the Runtime log groups with a delete-time custom resource | Proposed | 2026-12-09 |
 | [0021](./0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md) | Raise operations alarms from metrics and event rules, without actions | Proposed | 2026-12-09 |
+| [0022](./0022-drive-the-integration-test-with-the-cdk-cli.md) | Drive the integration test with the CDK CLI | Proposed | 2026-12-10 |

@@ -198,6 +198,6 @@ Measured on 2026-12-10 in `us-west-2`, in a non-production test account.
 
 - The audit and operations parts are verified by unit and template tests and not
   yet by a live run (see Status).
-- The alarms on CloudTrail events (secret reads, resource policy writes) depend
-  on management events reaching EventBridge in the account. No run has shown that
-  they fire.
+- The control-plane alarm fired on a hand-made `PutResourcePolicy` call without
+  a trail. The secret-read alarm did not fire on a read; its rule state and
+  pattern were fixed afterwards and not yet run live (ADR-0021).

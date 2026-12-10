@@ -4,13 +4,13 @@ SPDX-License-Identifier: MIT-0
 -->
 # Runbook
 
-What to do when an alarm of the sample fires or an operation needs a human. Each row names its signal, how to look, what to change and how to see that it worked. The values below are those of the sample's test deployment: stack `LteE2E` in `us-west-2`. Use your own stack name and Region.
+What to do when an alarm of the sample fires or an operation needs a human. Each row names its signal, how to look, what to change and how to see that it worked. The values below are those of the demo deployment: stack `LayeredTokenExchangeDemo` in `us-west-2`. Use your own stack name and Region.
 
 All commands run from a shell with credentials for the account that holds the stack. They need `jq` and the AWS CLI.
 
 ```bash
 export AWS_REGION=us-west-2
-export STACK_NAME=LteE2E
+export STACK_NAME=LayeredTokenExchangeDemo
 ```
 
 ## Alarms and where to see them
@@ -193,7 +193,7 @@ For a secret read, `lookup-events` with `AttributeKey=EventName,AttributeValue=G
 Known limitation, tested on 2026-12-09 in a test account in `us-west-2` that had no trail of its own ([ADR-0021](../adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md)):
 
 - **The write events reach EventBridge.** A `PutResourcePolicy` call made by hand raised the control-plane alarm in the same five-minute period. That alarm needs no trail.
-- **The read event did not.** A `GetSecretValue` call on one of the stack's secrets is in CloudTrail event history (`lookup-events` shows it), but the secret-read rule did not match it in the 20 minutes after, so the secret-read alarm does not fire there. EventBridge receives read-only management events from CloudTrail only when a trail records them. To get this alarm, create a trail that logs read and write management events in the Region and test it with one `get-secret-value` call from a role other than the two interceptor roles. Until then rely on `lookup-events` for `GetSecretValue`.
+- **The read event did not.** A `GetSecretValue` call on one of the stack's secrets is in CloudTrail event history (`lookup-events` shows it), but the secret-read rule did not match it in the 20 minutes after, so the secret-read alarm did not fire there. The rule had the default state, and EventBridge delivers read-only management events only to a rule in the state `ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS`. The rule now has that state and also matches an IAM user or the root user; this has not been run live yet. To confirm it, make one `get-secret-value` call from a principal other than the two interceptor roles and watch the alarm. If it still does not fire, create a trail that logs read and write management events in the Region and test again. Until it is confirmed, rely on `lookup-events` for `GetSecretValue`.
 
 ## Cost alarm
 

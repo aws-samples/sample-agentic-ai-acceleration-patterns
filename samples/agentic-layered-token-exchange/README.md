@@ -330,9 +330,10 @@ vendor apportions them by its own rule. The longer account is in
   nothing else on the Runtime) is documentation only. The construct neither checks
   nor warns.
 - A session lasts at most 8 hours and 15 minutes idle by default.
-- The alarms on CloudTrail events (secret reads, resource policy writes) depend on
-  management events reaching EventBridge in your account. No run has shown that
-  they fire.
+- The control-plane alarm fired on a hand-made `PutResourcePolicy` call without a
+  trail. The secret-read alarm did not fire on a read; its rule state and pattern
+  were fixed afterwards and not yet run live
+  ([ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md)).
 - Verified in `us-west-2` only. The audit and operations parts were merged after
   the last live integration run, and eight checks of that run were skipped
   ([integration-test.md](integration-test.md#known-items-of-the-last-run)).
@@ -345,7 +346,8 @@ What to add before you use the pattern in production.
 
 - [ ] Keep the list of impersonation clients in the pool short (T-15, ADR-0014).
 - [ ] Restrict each interceptor role to its own secrets by name, and alarm on
-      secret reads by any other principal (T-19).
+      secret reads by any other principal (T-19; the sample's alarm is built and
+      not yet confirmed live).
 - [ ] Restrict the resource-policy, Runtime-update and endpoint-update actions on
       the agent Runtimes to the deployment role. That permission is as sensitive as
       reading the client secrets (T-34).

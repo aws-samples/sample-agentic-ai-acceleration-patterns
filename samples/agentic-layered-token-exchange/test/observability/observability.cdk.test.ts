@@ -24,7 +24,8 @@ describe('Observability', () => {
     const bodies = rules.map((r) => JSON.stringify(r.Properties.RuleBody).replace(/\\/g, ''));
     expect(bodies.some((b) => b.includes('"Keys":["$.tenant"]') && b.includes('exchanged'))).toBe(true);
     expect(bodies.some((b) => b.includes('"Keys":["$.tenant","$.reason"]') && b.includes('refused'))).toBe(true);
-    for (const body of bodies) expect((body.match(/AuditLogs|Logs/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // Each rule names the two audit log groups, each as a reference to the group.
+    for (const body of bodies) expect((body.match(/"Ref":/g) ?? []).length).toBeGreaterThanOrEqual(2);
   });
 
   it('has an alarm for interceptor errors and duration, throttling, cost, secret reads and the control plane', () => {
@@ -53,7 +54,15 @@ describe('Observability', () => {
     const rules = Object.values(template.findResources('AWS::Events::Rule')) as { Properties: { EventPattern: { detail: Record<string, any> } } }[];
     const rule = rules.find((r) => r.Properties.EventPattern.detail.eventSource?.[0] === 'secretsmanager.amazonaws.com')!;
     expect(rule.Properties.EventPattern.detail.eventName).toEqual(['GetSecretValue']);
-    expect(rule.Properties.EventPattern.detail.userIdentity.sessionContext.sessionIssuer.arn[0]['anything-but']).toHaveLength(2);
+    const branches = rule.Properties.EventPattern.detail.$or as Record<string, any>[];
+    expect(branches).toHaveLength(2);
+    expect(branches[0].userIdentity.sessionContext.sessionIssuer.arn[0]['anything-but']).toHaveLength(2);
+    expect(branches[1].userIdentity.type).toEqual(['IAMUser', 'Root']);
+    // Read-only events reach a rule only in this state (ADR-0021).
+    const stateOf = (r: unknown): unknown => (r as { Properties: { State?: string } }).Properties.State;
+    expect(stateOf(rule)).toBe('ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS');
+    const control = rules.find((r) => r.Properties.EventPattern.detail.eventSource?.[0] === 'bedrock-agentcore.amazonaws.com')!;
+    expect(stateOf(control)).toBe('ENABLED');
     // One shared prefix of the secrets' names, as a name and as an ARN (one wildcard per secret is too complex for EventBridge).
     const ids = rule.Properties.EventPattern.detail.requestParameters.secretId as Record<string, string>[];
     expect(ids).toHaveLength(2);

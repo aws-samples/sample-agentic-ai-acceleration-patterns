@@ -29,6 +29,7 @@ function invoke(handler: (req: unknown, res: unknown) => void, body: unknown): {
     writeHead(status: number, headers: Record<string, string>) { res.status = status; res.headers = headers; },
     write(chunk: string) { res.chunks.push(chunk); },
     end(chunk?: string) { if (chunk !== undefined) res.chunks.push(chunk); res.ended = true; finish(); },
+    on(): void { /* the real response emits `close` when the client hangs up */ },
   };
   const spy = jest.spyOn(process.stdout, 'write').mockImplementation(() => true);
   try {

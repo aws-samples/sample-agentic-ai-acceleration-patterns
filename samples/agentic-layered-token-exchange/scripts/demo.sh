@@ -97,6 +97,10 @@ API_URL="$(aws cloudformation describe-stacks --stack-name "$PRODUCER_STACK" --q
 [[ "$API_URL" == */ ]] || API_URL="${API_URL}/"
 
 step "1 onboard two tenants"
+# The ids and scope names are fixed. Refuse to start when one is there already, so the clean-up never deletes what another user of the pool holds.
+for p in "platform/tenants/${TENANT_A}" "platform/tenants/${TENANT_B}" "${SCOPES[@]/#/platform/scopes/}"; do
+  [[ "$(platform GET "${p//tools\//tools%2F}")" == 404 ]] || fail "${p} exists already: the demo ids and scopes belong to another run; remove it first"
+done
 CREATED=1
 for s in "${SCOPES[@]}"; do
   expect 200 "$(platform PUT "platform/scopes/${s//\//%2F}" '{"description":"demo"}')" "PutScope ${s}"
@@ -150,6 +154,7 @@ user_token A
 status="$(call "$TOKEN" billing_read)"
 echo "billing through the analyst: HTTP ${status}, billing data in the answer: $(grep -c 'inv-' "$BODY_FILE" || true)"
 if grep -q 'inv-' "$BODY_FILE"; then fail "the analyst read billing data"; fi
+[[ "$status" =~ ^[24][0-9][0-9]$ ]] || fail "the billing call got HTTP ${status}: a broken deploy is not a refusal"
 
 echo
 echo "The demo walked the flow: two tenants, one agent, each tenant saw only its own data."

@@ -122,13 +122,16 @@ function streamEvents(res, stream) {
   res.writeHead(200, { 'content-type': 'application/x-ndjson' });
   const started = Date.now();
   let sent = 0;
+  let timer;
+  // A client that hangs up stops the timers.
+  res.on('close', () => clearTimeout(timer));
   const tick = () => {
     sent += 1;
     res.write(`${JSON.stringify({ event: sent, atMs: Date.now() - started })}\n`);
     if (sent >= stream.events) res.end();
-    else setTimeout(tick, stream.intervalMs);
+    else timer = setTimeout(tick, stream.intervalMs);
   };
-  setTimeout(tick, stream.intervalMs);
+  timer = setTimeout(tick, stream.intervalMs);
 }
 
 async function callTool(options, call, userToken, agentToken) {

@@ -52,7 +52,7 @@ export class RuntimeLogCleanup extends Construct {
     acknowledgeGranularFinding(
       this.role,
       `AwsSolutions-IAM5[Resource::${nagFindingResource(this, allGroups)}]`,
-      'DescribeLogGroups cannot be limited to one prefix by resource ARN. This still allows listing the name, retention and size of every log group in the account and Region; the function asks for one Runtime name prefix and reads names only (threat-model T-14, T-34; adr/0020).',
+      'DescribeLogGroups cannot be limited to one prefix by resource ARN. This still allows listing the name, retention and size of every log group in the account and Region; the function asks for one Runtime name prefix and reads names only (threat-model T-36; adr/0020).',
     );
 
     const logGroup = new logs.LogGroup(this, 'Logs', {
@@ -118,7 +118,7 @@ export class RuntimeLogCleanup extends Construct {
     acknowledgeGranularFinding(
       this.role,
       `AwsSolutions-IAM5[Resource::${nagFindingResource(this, pattern)}]`,
-      'The log group id is not known before the Runtime exists, so the grant names the Runtime\'s name and a trailing wildcard. This still allows deleting any log group whose name starts with that prefix, including a log group the platform created for the same Runtime name after the stack\'s Runtime is gone. The prefix holds a hash of the construct path, so it reaches no other Runtime (threat-model T-14, T-34; adr/0020).',
+      'The log group id is not known before the Runtime exists, so the grant names the Runtime\'s name and a trailing wildcard. This still allows deleting any log group whose name starts with that prefix, including a log group the platform created for the same Runtime name after the stack\'s Runtime is gone. The prefix holds a hash of the construct path, so it reaches no other Runtime (threat-model T-36; adr/0020).',
     );
   }
 
@@ -146,15 +146,22 @@ function respond(event, status, reason) {
     LogicalResourceId: event.LogicalResourceId,
   });
   const url = new URL(event.ResponseURL);
-  return new Promise((resolve) => {
+  const put = () => new Promise((resolve) => {
     const req = https.request(
       { hostname: url.hostname, path: url.pathname + url.search, method: 'PUT',
         headers: { 'content-type': '', 'content-length': Buffer.byteLength(body) } },
-      (res) => { res.resume(); res.on('end', resolve); },
+      (res) => { res.resume(); res.on('end', () => resolve(true)); },
     );
-    req.on('error', resolve);
+    req.on('error', () => resolve(false));
     req.end(body);
   });
+  // Three tries: a lost answer leaves CloudFormation waiting for about an hour.
+  return (async () => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (await put()) return;
+      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+    }
+  })();
 }
 exports.handler = async (event) => {
   let status = 'SUCCESS';

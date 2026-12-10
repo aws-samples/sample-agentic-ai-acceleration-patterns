@@ -2,7 +2,7 @@
 # Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 # SPDX-License-Identifier: MIT-0
 #
-# Driver of the integration test (design/integration-test.outline.md, ADR-0004).
+# Driver of the integration test (integration-test.md, ADR-0022).
 # It runs in phases, because the integ app reads the producer's pool at deploy
 # and the pool holds the demo stack's domain and clients:
 #
@@ -115,7 +115,7 @@ phase_precheck() {
     local pool held
     pool="$(aws ssm get-parameter --name /application-plane/shared/identity/userPoolId --query Parameter.Value --output text)"
     held="$(aws cognito-idp list-resource-servers --user-pool-id "$pool" --max-results 20 --query "ResourceServers[?Identifier=='tools' || Identifier=='agent'].Identifier" --output text)"
-    [[ -z "$held" ]] || fail "the pool already holds the resource server(s) ${held}: another deployment of the sample is on it (stack LteE2E, LteCheckU2 or an earlier run); wait for it or remove it first"
+    [[ -z "$held" ]] || fail "the pool already holds the resource server(s) ${held}: another deployment of the sample is on it (stack LayeredTokenExchangeDemo or an earlier run); wait for it or remove it first"
   fi
   { aws logs describe-log-groups --log-group-name-prefix /aws/lambda/LteInteg --query 'logGroups[].logGroupName' --output text
     aws logs describe-log-groups --log-group-name-prefix LteInteg --query 'logGroups[].logGroupName' --output text; } | tr '\t' '\n' | grep -v '^None$' | grep . >"$INTEG_DIR/log-groups-before.txt" || true
@@ -204,17 +204,18 @@ phase_destroy() {
 
 phase_offboard() {
   say "== 7 offboard"
-  local api
+  local api rc=0
   api="$(producer_api 2>/dev/null || true)"
   if reached setup-started && [[ -n "$api" && "$api" != None ]]; then
-    INTEG_API_URL="$api" npx ts-node -P tsconfig.json --prefer-ts-exts test/integ/run.ts cleanup-tenants
+    INTEG_API_URL="$api" npx ts-node -P tsconfig.json --prefer-ts-exts test/integ/run.ts cleanup-tenants || rc=1
   fi
   if [[ "$(cat "$INTEG_DIR/producer-mode" 2>/dev/null)" == owned ]]; then
     local t0
     t0="$(now)"
-    ( cd ../tenant-identity && npx cdk destroy --exclusively --force "$PRODUCER_STACK" --context topology=shared-pool )
+    ( cd ../tenant-identity && npx cdk destroy --exclusively --force "$PRODUCER_STACK" --context topology=shared-pool ) || rc=1
     echo "PRODUCER_DESTROY_SECONDS=$(( $(now) - t0 ))" >>"$TIMES"
   fi
+  return "$rc"
 }
 
 LEFT="$INTEG_DIR/leftovers.txt"
@@ -251,14 +252,23 @@ phase_leftovers() {
   done
   add parameter "$(aws ssm describe-parameters --parameter-filters "Key=Name,Option=Equals,Values=${PARAMETER}" --query 'Parameters[].Name' --output text)"
   add tagged-resource "$(aws resourcegroupstaggingapi get-resources --tag-filters "Key=run-id,Values=${RUN_ID}" --query 'ResourceTagMappingList[].ResourceARN' --output text | tr '\t' '\n' | sed 's/^arn:aws:[a-z0-9-]*:[a-z0-9-]*:[0-9]*:/arn:...:/')"
-  if reached setup-started; then
+  # A producer this run deployed is destroyed in phase 7, so it has no pool to compare: it must be gone instead.
+  if [[ "$(cat "$INTEG_DIR/producer-mode" 2>/dev/null)" == owned ]]; then
+    add stack "$(aws cloudformation list-stacks --query "StackSummaries[?StackName=='${PRODUCER_STACK}' && StackStatus!='DELETE_COMPLETE'].[StackName,StackStatus]" --output text)"
+  elif reached setup-started; then
     scripts/check/pool-snapshot.sh "$INTEG_DIR/pool-after.json" >/dev/null 2>&1
     if diff "$INTEG_DIR/pool-before.json" "$INTEG_DIR/pool-after.json" >"$INTEG_DIR/pool.diff"; then say "pool snapshot: identical to before the run"; else add pool-snapshot "differs (see .integ/${RUN_ID}/pool.diff)"; fi
   fi
-  # The Runtimes' own log groups are made by the platform, outside the stacks (the log group fix belongs to U-4).
-  # Until then they are the known leftover: each one is named here and left for the operator (the driver deletes no log group itself).
+  # The Runtimes' own log groups are made by the platform, outside the stacks.
+  # The demo stack's two agents are cleaned up by RuntimeLogCleanup (ADR-0020), so a surviving group of
+  # theirs fails the run. The three test-only Runtimes have no cleanup: their groups are the known leftover,
+  # named here and left for the operator (the driver deletes no log group itself).
   if [[ -r "$INTEG_DIR/handles.json" ]]; then
-    for arn in $(jq -r '[.demo.agents[].runtimeArn, .throwing.runtimeArn, .sleeping.runtimeArn, .runtime.runtimeArn] | .[]' "$INTEG_DIR/handles.json"); do
+    for arn in $(jq -r '.demo.agents[].runtimeArn' "$INTEG_DIR/handles.json"); do
+      id="${arn##*/}"
+      add log-group "$(aws logs describe-log-groups --log-group-name-prefix "/aws/bedrock-agentcore/runtimes/${id}" --query 'logGroups[].logGroupName' --output text)"
+    done
+    for arn in $(jq -r '[.throwing.runtimeArn, .sleeping.runtimeArn, .runtime.runtimeArn] | .[]' "$INTEG_DIR/handles.json"); do
       id="${arn##*/}"
       name="$(aws logs describe-log-groups --log-group-name-prefix "/aws/bedrock-agentcore/runtimes/${id}" --query 'logGroups[].logGroupName' --output text)"
       [[ -n "$name" && "$name" != None ]] && printf '%s\t%s\n' known-runtime-log-group "$name" | tee -a "$LEFT" >/dev/null
@@ -269,7 +279,7 @@ phase_leftovers() {
     cat "$LEFT"
     return 1
   fi
-  [[ -s "$LEFT" ]] && { say "known items (the Runtimes' platform log groups until U-4 owns them, and an earlier run's log groups):"; cat "$LEFT"; }
+  [[ -s "$LEFT" ]] && { say "known items (the log groups of the three test-only Runtimes, and an earlier run's log groups):"; cat "$LEFT"; }
   say "no leftovers"
   return 0
 }

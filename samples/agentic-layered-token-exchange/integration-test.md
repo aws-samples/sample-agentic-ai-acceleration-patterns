@@ -12,7 +12,7 @@ against the live gateways, Runtimes and tools, and removes everything it
 created.
 
 - Driver: [`scripts/integ.sh`](scripts/integ.sh), started by `npx projen integ`
-  ([ADR-0004](adr/0004-drive-the-integration-test-with-integ-runner.md)).
+  ([ADR-0022](adr/0022-drive-the-integration-test-with-the-cdk-cli.md)).
 - Integ app: [`test/integ.layered.ts`](test/integ.layered.ts), which deploys the demo
   stack and the test-only stacks.
 - Steps: [`test/integ/run.ts`](test/integ/run.ts) and the files beside it.
@@ -105,15 +105,15 @@ the run.
 ## Steps
 
 The steps run in this order: 2 to 12, 16, 13, 17, 19 to 23, 15, 26, 27, 14, 18,
-then 24. Step 24 runs last because it exhausts the token endpoint's rate and
-the pool stays throttled for a while. Step 1 is phase 1 and step 25 is
+then 24. Step 24 runs last because it is the step most likely to throttle the
+token endpoint, which leaves the pool throttled for a while. Step 1 is phase 1 and step 25 is
 phases 6 to 8 of the driver. Step numbers are stable and the specification and
 the threat model cite them.
 
 | # | Step | What it checks |
 |---|---|---|
 | 1 | Precheck | Account, Region, no foreign producer, no stack of an earlier run, Docker. |
-| 2 | Deploy | Readiness poll on the token endpoint. Every Runtime is READY on platform version V2 with IAM inbound auth. The agent gateway has no protocol type and the tool gateway speaks MCP. |
+| 2 | Deploy | Readiness poll on the token endpoint. Every Runtime is READY with IAM inbound auth (the platform version is recorded in the evidence). The agent gateway has no protocol type and the tool gateway speaks MCP. |
 | 3 | Sign in | Each of four users holds exactly its tool scopes and one `tenant_id`. |
 | 4 | Happy path | Tenant A and tenant B each call the analyst agent and get their own report. |
 | 5 | Token shape at the tool | `aud` is `tools`, one scope, `sub` is the user, `tenant_id` is A, `act.client_id` is the agent, `client_id` is the tool-ingress client, and the `jti` differs from the user's. |
@@ -125,8 +125,8 @@ the threat model cite them.
 | 11 | Delegation only | Both exchanging clients refuse an exchange with no actor token. |
 | 12 | Tenant and scope checks | Tenant A's token gets none of tenant B's data. A user without the billing scope is refused at the agent gateway. An undeclared agent is refused. |
 | 13 | Header strip | Not run, see Known items. |
-| 14 | Audit join | The audit lines join on `jti` from the tool back to the user's token. Every refusal has a line. The `agent-ingress` line carries the session hash and never the conversation id. |
-| 15 | Cache | Thirty tool calls in three invocations make three exchanges at the tool interceptor, 27 are served from the cache. After a 30 second eviction wait the next call makes a new exchange. |
+| 14 | Audit join | The audit lines join on `jti` from the tool back to the user's token. Refusals are logged at the agent ingress and the tool ingress. The `agent-ingress` line carries the session hash and never the conversation id. |
+| 15 | Cache | Thirty tool calls make one to three exchanges at the tool interceptor (one per execution environment) and the rest are served from the cache. A cached entry is dropped 30 seconds after issue (the integ app's 270 second cutoff on a 300 second token); after a 40 second wait the next call makes a new exchange. The check shows that eviction happens, not that it happens at 30 seconds. |
 | 16 | Token kinds | Hop-1, hop-2, agent, fallback-client and sign-in tokens are each refused at the entrances that do not take them, and a hop-1 token sent straight to a tool's HTTP API is 403. |
 | 17 | Interceptor failure | Thrown error, timeout and oversized body at the agent gateway, and thrown error and timeout at the tool gateway. No variant reaches the Runtime or a tool. `initialize` and `tools/list` work. |
 | 18 | No secret in logs | A scan of every log group of the stack and the Runtimes' log groups finds no token and no client secret, after a control that finds a planted canary. |
@@ -135,7 +135,7 @@ the threat model cite them.
 | 21 | Same-session counter | The session counter is 1, 2, 3 for one user and conversation. Another user, another tenant and another conversation id each start at 1. |
 | 22 | Cross-user session reuse | On a test-only Runtime, the same session with another user id, or with none, is `AccessDeniedException`. |
 | 23 | 150 second stream | 30 events arrive on schedule through the gateway with the request interceptor and IAM outbound auth. |
-| 24 | Throttle | A burst of 60 calls through the agent gateway ends in 200s. A burst of 200 requests at the token endpoint ends in 200s and recovers. |
+| 24 | Throttle | A burst of 60 calls through the agent gateway gets no 5xx other than 502. A burst of 200 requests at the token endpoint gets 200s or throttles and never a 5xx, and the next calls succeed. |
 | 25 | Teardown | Destroy of the stacks and the producer, offboarding, and the leftover check. |
 | 26 | Path variants | Case, dot segments, encoded characters, extra segments and an undeclared name are refused or delivered to the analyst only. No variant reaches the auditor's Runtime. |
 | 27 | Conversation id and session burst | Valid ids work and the absent header means `default`. A 65-character id, a space, a slash and an empty value are refused with `invalid conversation id`. Twenty new ids in sequence all get 200. |
@@ -177,7 +177,7 @@ The same run is the verification status in [architecture.md](architecture.md#sta
 
 ## Known items of the last run
 
-Eight checks were skipped, each with its reason in `summary.tsv`:
+Eight checks were skipped (six rows: the step 19 row holds three checks), each with its reason in `summary.tsv`:
 
 | Step | Skipped check | Reason |
 |---|---|---|
@@ -196,8 +196,10 @@ check names them:
   one for each of the two agents and the three test-only Runtimes, listed as
   `known-runtime-log-group`, and the driver deletes none. The construct now
   deletes the log groups of its own Runtimes at destroy (ADR-0020), which that
-  run did not have. The three test-only Runtimes are not part of the construct,
-  so their log groups stay and are deleted by hand.
+  run did not have, and the driver now fails the run when a log group of the
+  two demo agents survives. The three test-only Runtimes are not part of the
+  construct, so their log groups stay, stay named `known-runtime-log-group`, and
+  are deleted by hand.
 - Two log groups of an earlier run of the same test were in the account before
   the run started, named as `earlier-run-log-group` and not counted against the
   run: the interceptor log groups of the test-only gateways `LteIntegSleep` and

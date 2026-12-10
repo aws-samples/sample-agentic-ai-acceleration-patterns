@@ -117,6 +117,9 @@ export async function step19DirectCall(c: Ctx): Promise<void> {
 
     // The session operator role (statement C): three cases.
     put(operator, stopOnly);
+    // Stop is allowed under both policies, so no poll can tell when the narrow one has taken effect: wait a fixed
+    // time first (shortcut: IAM propagation is eventually consistent with no bound; 15 s was enough in every run).
+    await sleep(15_000);
     let stopAllowed = false;
     await retryUntil(120_000, () => {
       const r = callMap.StopRuntimeSession(operatorCreds);

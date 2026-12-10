@@ -55,7 +55,7 @@ export async function step14Audit(c: Ctx, sinceMs: number): Promise<void> {
   c.rec.expect('no audit line holds the conversation id', ![...agentLines, ...toolIngress, ...tool].some((l) => JSON.stringify(l).includes(conversation)), 'conversation id absent');
   const refused = c.auditLines(sinceMs, '{ $.decision = "refused" }');
   const hops = new Set(refused.map((l) => l.hop));
-  c.rec.expect('refusals are logged at the agent ingress, the tool ingress and the tool', hops.has('agent-ingress') && hops.has('tool-ingress'), `refusal hops: ${[...hops].join(',')}; reasons ${[...new Set(refused.map((l) => l.reason))].join(' | ')}`);
+  c.rec.expect('refusals are logged at the agent ingress and the tool ingress', hops.has('agent-ingress') && hops.has('tool-ingress'), `refusal hops: ${[...hops].join(',')}; reasons ${[...new Set(refused.map((l) => l.reason))].join(' | ')}`);
 }
 
 // -- step 15 ---------------------------------------------------------------
@@ -112,21 +112,16 @@ function normalise(value: unknown): unknown {
   return value;
 }
 
-function describeGateway(url: string): { gateway: unknown; target: unknown } {
-  const id = gatewayId(url);
-  const gateway = awsJson<Record<string, unknown>>(['bedrock-agentcore-control', 'get-gateway', '--gateway-identifier', id]);
-  const targets = awsJson<{ items: Array<{ targetId: string }> }>(['bedrock-agentcore-control', 'list-gateway-targets', '--gateway-identifier', id]).items;
-  const first = awsJson<Record<string, unknown>>(['bedrock-agentcore-control', 'get-gateway-target', '--gateway-identifier', id, '--target-id', targets[0].targetId]);
-  return { gateway: normalise(gateway), target: normalise(first) };
+function describeGateway(url: string): unknown {
+  return normalise(awsJson<Record<string, unknown>>(['bedrock-agentcore-control', 'get-gateway', '--gateway-identifier', gatewayId(url)]));
 }
 
-async function compareGateways(c: Ctx, label: string, ownUrl: string, testUrl: string, ignoreTarget: boolean): Promise<void> {
-  const own = describeGateway(ownUrl);
-  const test = describeGateway(testUrl);
-  const strip = (g: unknown): string => JSON.stringify(g, (k, v) => (k === 'allowedAudience' ? v : v));
-  c.rec.expect(`the ${label} test-only gateway matches the sample's own (everything but name, interceptor, target)`,
-    strip(own.gateway) === strip(test.gateway) && (ignoreTarget || strip(own.target) === strip(test.target)),
-    strip(own.gateway) === strip(test.gateway) ? 'gateway configuration equal' : `differs: ${brief(strip(own.gateway), 100)} vs ${brief(strip(test.gateway), 100)}`);
+/** Compares the gateway configurations only: the targets differ by design (the test-only ones point at test Runtimes). */
+async function compareGateways(c: Ctx, label: string, ownUrl: string, testUrl: string): Promise<void> {
+  const own = JSON.stringify(describeGateway(ownUrl));
+  const test = JSON.stringify(describeGateway(testUrl));
+  c.rec.expect(`the ${label} test-only gateway matches the sample's own (everything but name and target)`,
+    own === test, own === test ? 'gateway configuration equal' : `differs: ${brief(own, 100)} vs ${brief(test, 100)}`);
 }
 
 export async function step17InterceptorFailure(c: Ctx): Promise<void> {
@@ -136,9 +131,9 @@ export async function step17InterceptorFailure(c: Ctx): Promise<void> {
   const control = await c.honest(user);
   c.rec.control('an honest call through the sample\'s own agent gateway works', control.status === 200 && hasData(control.text, 'A'), c.evidence(control));
 
-  await compareGateways(c, 'agent', c.h.demo.agentGatewayUrl, c.h.throwing.gatewayUrl, true);
-  await compareGateways(c, 'agent (sleep)', c.h.demo.agentGatewayUrl, c.h.sleeping.gatewayUrl, true);
-  await compareGateways(c, 'tool', c.h.demo.toolGatewayUrl, c.h.testOnly.toolGatewayUrl, true);
+  await compareGateways(c, 'agent', c.h.demo.agentGatewayUrl, c.h.throwing.gatewayUrl);
+  await compareGateways(c, 'agent (sleep)', c.h.demo.agentGatewayUrl, c.h.sleeping.gatewayUrl);
+  await compareGateways(c, 'tool', c.h.demo.toolGatewayUrl, c.h.testOnly.toolGatewayUrl);
 
   // Agent gateway, variants (a) thrown error and (b) timeout, on the test-only gateways.
   const forgedSession = FORGED(c.h.runId)['X-Amzn-Bedrock-AgentCore-Runtime-Session-Id'];
@@ -450,5 +445,6 @@ export async function step27Conversation(c: Ctx): Promise<void> {
     statuses[String(r.status)] = (statuses[String(r.status)] ?? 0) + 1;
   }
   times.sort((a, b) => a - b);
-  c.rec.pass('20 unique conversation ids in sequence (recorded, no limit asserted)', `statuses ${JSON.stringify(statuses)}, latency median ${times[10]} ms, max ${times[19]} ms`);
+  c.rec.expect('20 unique conversation ids in sequence all get 200 (latency recorded, no latency limit asserted)', statuses['200'] === 20,
+    `statuses ${JSON.stringify(statuses)}, latency median ${times[10]} ms, max ${times[19]} ms`);
 }

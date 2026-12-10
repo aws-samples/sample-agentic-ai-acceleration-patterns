@@ -53,6 +53,10 @@ function setup(): void {
   const api = process.env.INTEG_API_URL;
   if (api === undefined || api === '') throw new Error('Set INTEG_API_URL');
   const platform = new Platform(api);
+  // The ids and scope names are fixed. Refuse to start when one is there already, so cleanup-tenants never deletes what another user of the pool holds.
+  for (const t of ['A', 'B'] as const) must(`GetTenant ${t} is absent`, platform.call('GET', `platform/tenants/${DEMO_TENANT_IDS[t]}`).status, [404]);
+  for (const scope of TOOL_SCOPES) must(`GetScope ${scope} is absent`, platform.call('GET', `platform/scopes/${scope.replace('/', '%2F')}`).status, [404]);
+  fs.writeFileSync(path.join(dir(), 'setup-owned'), '');
   for (const scope of TOOL_SCOPES) must(`PutScope ${scope}`, platform.call('PUT', `platform/scopes/${scope.replace('/', '%2F')}`, { description: 'integration test' }).status, [200]);
   const users: Partial<UsersFile> = {};
   for (const t of ['A', 'B'] as const) {
@@ -78,6 +82,10 @@ function setup(): void {
 function cleanupTenants(): void {
   const api = process.env.INTEG_API_URL;
   if (api === undefined || api === '') throw new Error('Set INTEG_API_URL');
+  if (!fs.existsSync(path.join(dir(), 'setup-owned'))) {
+    process.stdout.write('setup did not reach its creates: nothing to delete\n');
+    return;
+  }
   const platform = new Platform(api);
   let failed = false;
   const gone = (label: string, status: number): void => {
@@ -105,7 +113,7 @@ async function scenario(): Promise<number> {
     ['17', () => step17InterceptorFailure(c)], ['19', () => step19DirectCall(c)], ['20', () => step20Spoofed(c, started)],
     ['21', () => step21SameSession(c)], ['22', () => step22CrossUserReuse(c)], ['23', () => step23Stream(c)], ['15', () => step15Cache(c)], ['26', () => step26Paths(c, started)], ['27', () => step27Conversation(c)],
     ['14', () => step14Audit(c, started)], ['18', () => step18Secrets(c, started)],
-    // Last: step 24 exhausts the exchange rate and the pool stays throttled for a while.
+    // Last: step 24 may exhaust the exchange rate, and the pool then stays throttled for a while.
     ['24', () => step24Throttle(c)],
   ];
   for (const [id, fn] of steps) {
