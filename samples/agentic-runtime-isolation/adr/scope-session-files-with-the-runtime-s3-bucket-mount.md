@@ -2,7 +2,7 @@
 Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
 SPDX-License-Identifier: MIT-0
 -->
-# ADR-0056: Scope session files with the Runtime S3 bucket mount, and keep tenant data on vended credentials
+# Scope session files with the Runtime S3 bucket mount, and keep tenant data on vended credentials
 
 - Status: Proposed
 - Date: 2026-11-24
@@ -27,6 +27,13 @@ Three parts of this sample meet that feature.
 - The agent keeps no files between requests today. A deployer who wants session working files, generated reports or a read-only reference set has to bring their own storage path.
 
 The decision is whether the sample offers the mount, and how, as a per-session isolation layer for files. The enforced scope of the mount is the session, not the tenant. Whether a session maps to one tenant depends on the ingress, which is the only party that sets the session id.
+
+Decision drivers:
+
+- Isolation that holds when agent code calls S3 directly or is prompt-injected.
+- One pooled Runtime for every tenant (P-2).
+- An execution role that reaches no tenant data store (ADR-0008, P-6).
+- An opt-in cost: deployers who need no files pay nothing.
 
 ## Options considered
 ### Option 1: No mount (status quo)
