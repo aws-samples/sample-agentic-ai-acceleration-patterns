@@ -10,7 +10,9 @@ import { CLEANUP_SOURCE, RuntimeLogCleanup } from '../../src/observability/runti
 type Sent = { name: string; input: Record<string, unknown> };
 
 /** Runs the function's source with a fake SDK and a fake HTTPS client; returns the answer it sent and the SDK calls. */
-async function run(requestType: string, groups: string[], failDelete?: string) {
+async function run(requestType: string, groups: string[], failDelete?: string, failPuts = 0) {
+  let putsLeftToFail = failPuts;
+  let attempts = 0;
   const sent: Sent[] = [];
   const answers: { Status: string; Reason: string; PhysicalResourceId: string }[] = [];
   const sdk = {
@@ -29,13 +31,22 @@ async function run(requestType: string, groups: string[], failDelete?: string) {
     DeleteLogGroupCommand: class { name = 'DeleteLogGroup'; constructor(public input: Record<string, unknown>) {} },
   };
   const https = {
-    request: (_options: unknown, callback: (res: { resume(): void; on(e: string, f: () => void): void }) => void) => ({
-      on: () => undefined,
-      end: (body: string) => {
-        answers.push(JSON.parse(body) as { Status: string; Reason: string; PhysicalResourceId: string });
-        callback({ resume: () => undefined, on: (_e, f) => f() });
-      },
-    }),
+    request: (_options: unknown, callback: (res: { resume(): void; on(e: string, f: () => void): void }) => void) => {
+      let onError: () => void = () => undefined;
+      return {
+        on: (event: string, f: () => void) => { if (event === 'error') onError = f; },
+        end: (body: string) => {
+          attempts += 1;
+          if (putsLeftToFail > 0) {
+            putsLeftToFail -= 1;
+            onError();
+            return;
+          }
+          answers.push(JSON.parse(body) as { Status: string; Reason: string; PhysicalResourceId: string });
+          callback({ resume: () => undefined, on: (_e, f) => f() });
+        },
+      };
+    },
   };
   const fakeRequire = (name: string) => {
     if (name === 'https') return https;
@@ -53,7 +64,7 @@ async function run(requestType: string, groups: string[], failDelete?: string) {
     LogicalResourceId: 'l',
     ResourceProperties: { RuntimeName: 'Rt_abc', DelaySeconds: '0.001' },
   });
-  return { sent, answers };
+  return { sent, answers, attempts };
 }
 
 describe('RuntimeLogCleanup function', () => {
@@ -76,6 +87,15 @@ describe('RuntimeLogCleanup function', () => {
   it('does not fail when the group is already gone', async () => {
     const { answers } = await run('Delete', ['/aws/bedrock-agentcore/runtimes/Rt_abc-XyZ123-DEFAULT'], 'ResourceNotFoundException');
     expect(answers[0].Status).toBe('SUCCESS');
+  });
+
+  it('sends the answer again when the first request fails, at most three times', async () => {
+    const retried = await run('Create', [], undefined, 1);
+    expect(retried.attempts).toBe(2);
+    expect(retried.answers).toHaveLength(1);
+    const lost = await run('Create', [], undefined, 5);
+    expect(lost.attempts).toBe(3);
+    expect(lost.answers).toHaveLength(0);
   });
 
   it('answers FAILED at once on another error, so the stack does not wait an hour', async () => {

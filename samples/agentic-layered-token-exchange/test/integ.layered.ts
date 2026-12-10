@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 /**
- * The integration test app (specification §10, integration-test.md, ADR-0004).
+ * The integration test app (specification §10, integration-test.md, ADR-0022).
  * `scripts/integ.sh` deploys these stacks with the CDK CLI, `test/integ/run.ts`
  * runs the steps against them, and the script destroys them.
  *

@@ -25,7 +25,7 @@ function stackResources(stack: string, type: string): Array<{ logical: string; p
     .map((r) => ({ logical: r.LogicalResourceId, physical: r.PhysicalResourceId }));
 }
 
-export function lambdaOf(c: Ctx, stack: string, logicalPart: string): string {
+export function lambdaOf(stack: string, logicalPart: string): string {
   const found = stackResources(stack, 'AWS::Lambda::Function').find((r) => r.logical.includes(logicalPart));
   if (found === undefined) throw new Error(`no function with '${logicalPart}' in ${stack}`);
   return found.physical;
@@ -62,7 +62,7 @@ export async function step14Audit(c: Ctx, sinceMs: number): Promise<void> {
 
 export async function step15Cache(c: Ctx): Promise<void> {
   c.rec.step('15');
-  const fn = lambdaOf(c, c.h.stacks.demo, 'ExchangeInterceptorFunction');
+  const fn = lambdaOf(c.h.stacks.demo, 'ExchangeInterceptorFunction');
   const start = Date.now();
   try {
     awsJson(['lambda', 'put-function-concurrency', '--function-name', fn, '--reserved-concurrent-executions', '1']);

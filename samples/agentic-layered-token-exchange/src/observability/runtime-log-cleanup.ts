@@ -159,7 +159,7 @@ function respond(event, status, reason) {
   return (async () => {
     for (let attempt = 0; attempt < 3; attempt++) {
       if (await put()) return;
-      await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
+      if (attempt < 2) await new Promise((r) => setTimeout(r, 1000 * (attempt + 1)));
     }
   })();
 }

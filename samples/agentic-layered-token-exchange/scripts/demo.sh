@@ -154,7 +154,7 @@ user_token A
 status="$(call "$TOKEN" billing_read)"
 echo "billing through the analyst: HTTP ${status}, billing data in the answer: $(grep -c 'inv-' "$BODY_FILE" || true)"
 if grep -q 'inv-' "$BODY_FILE"; then fail "the analyst read billing data"; fi
-[[ "$status" =~ ^[24][0-9][0-9]$ ]] || fail "the billing call got HTTP ${status}: a broken deploy is not a refusal"
+[[ "$status" == 200 || "$status" == 403 ]] || fail "the billing call got HTTP ${status}: a broken deploy or sign-in is not a refusal"
 
 echo
 echo "The demo walked the flow: two tenants, one agent, each tenant saw only its own data."

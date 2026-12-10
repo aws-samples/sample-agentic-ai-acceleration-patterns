@@ -135,7 +135,7 @@ the threat model cite them.
 | 21 | Same-session counter | The session counter is 1, 2, 3 for one user and conversation. Another user, another tenant and another conversation id each start at 1. |
 | 22 | Cross-user session reuse | On a test-only Runtime, the same session with another user id, or with none, is `AccessDeniedException`. |
 | 23 | 150 second stream | 30 events arrive on schedule through the gateway with the request interceptor and IAM outbound auth. |
-| 24 | Throttle | A burst of 60 calls through the agent gateway gets no 5xx other than 502. A burst of 200 requests at the token endpoint gets 200s or throttles and never a 5xx, and the next calls succeed. |
+| 24 | Throttle | A burst of 60 calls through the agent gateway gets no 5xx other than 502 (the answer when Cognito or the agent fails, which a throttle can cause and which the specification maps separately). A burst of 200 requests at the token endpoint gets 200s or throttles and never a 5xx, and the next calls succeed. |
 | 25 | Teardown | Destroy of the stacks and the producer, offboarding, and the leftover check. |
 | 26 | Path variants | Case, dot segments, encoded characters, extra segments and an undeclared name are refused or delivered to the analyst only. No variant reaches the auditor's Runtime. |
 | 27 | Conversation id and session burst | Valid ids work and the absent header means `default`. A 65-character id, a space, a slash and an empty value are refused with `invalid conversation id`. Twenty new ids in sequence all get 200. |
@@ -155,7 +155,8 @@ Last green run:
 | Destroy of the integ stacks (phase 6) | 1042 s |
 
 That run was made on the commit that holds the demo stack and the integration
-test, before the audit and operations changes (alarms, Contributor Insights,
+test, before the audit and operations changes and before later changes to the
+interceptors, the driver and steps 14, 17, 19 and 27 (alarms, Contributor Insights,
 the Runtime log group cleanup, [ADR-0020](adr/0020-delete-the-runtime-log-groups-with-a-delete-time-custom-resource.md)
 and [ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md))
 were merged into this branch. The merged tree builds and passes its unit tests
@@ -165,7 +166,7 @@ before you rely on the figures above.
 
 The producer deployment, the tenant onboarding and the 60 s wait for the
 scope catalogue are not in the two timings. Step 23 takes 150 s and step 15
-waits 30 s. Cost per run was not metered. The resources that charge are
+waits 40 s. Cost per run was not metered. The resources that charge are
 Lambda, API Gateway, AgentCore Gateway and Runtime usage, Cognito requests
 (hundreds) and log ingestion. Check the current prices on the AWS pricing
 pages and estimate with the [AWS Pricing Calculator](https://calculator.aws/).

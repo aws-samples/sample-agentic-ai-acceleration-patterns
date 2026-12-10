@@ -219,6 +219,7 @@ namespace in [ARCHITECTURE.md §5.1](../../ARCHITECTURE.md#51-parameter-namespac
 |---|---|---|
 | The deploy fails on a resource server `tools` or `agent` that already exists | Another deployment of the sample, or a leftover of an earlier run, is on the pool | Destroy that deployment first. The identifiers are fixed per pool. |
 | The first calls after the deploy answer 403 `insufficient_scope` | The producer's scope catalogue refreshes every minute | Wait 60 seconds after the deploy. `scripts/demo.sh` does. |
+| `scripts/demo.sh` or the integration test stops with "exists already" for a demo tenant or scope | An interrupted earlier run left the fixed demo tenants (`...0A`, `...0B`) or the scopes `tools/reports-read`, `tools/billing-read` on the pool | Run `scripts/integ.sh cleanup` for an integration run. For the demo, delete the two tenants and the two scopes through the producer's platform API (`DeleteTenant`, `DeleteScope`), then rerun. The scripts never delete what they did not create. |
 | The destroy waits for several minutes | The Runtimes leave the deleting state about 5 minutes after the rest | Wait. The log group cleanup runs after that. |
 
 The runbook ([docs/runbook.md](docs/runbook.md)) has a row for each alarm and
@@ -334,8 +335,9 @@ vendor apportions them by its own rule. The longer account is in
   trail. The secret-read alarm did not fire on a read; its rule state and pattern
   were fixed afterwards and not yet run live
   ([ADR-0021](adr/0021-raise-operations-alarms-from-metrics-and-event-rules-without-actions.md)).
-- Verified in `us-west-2` only. The audit and operations parts were merged after
-  the last live integration run, and eight checks of that run were skipped
+- Verified in `us-west-2` only. The audit and operations parts, and later changes
+  to the interceptors and the driver, were made after the last live integration
+  run, and eight checks of that run were skipped
   ([integration-test.md](integration-test.md#known-items-of-the-last-run)).
 - The three test-only Runtimes of the integration test leave their platform log
   groups behind, and the driver does not delete them.

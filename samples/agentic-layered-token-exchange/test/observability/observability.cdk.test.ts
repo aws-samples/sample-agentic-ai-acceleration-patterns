@@ -57,7 +57,7 @@ describe('Observability', () => {
     const branches = rule.Properties.EventPattern.detail.$or as Record<string, any>[];
     expect(branches).toHaveLength(2);
     expect(branches[0].userIdentity.sessionContext.sessionIssuer.arn[0]['anything-but']).toHaveLength(2);
-    expect(branches[1].userIdentity.type).toEqual(['IAMUser', 'Root']);
+    expect(branches[1].userIdentity.type).toEqual([{ 'anything-but': ['AssumedRole'] }]);
     // Read-only events reach a rule only in this state (ADR-0021).
     const stateOf = (r: unknown): unknown => (r as { Properties: { State?: string } }).Properties.State;
     expect(stateOf(rule)).toBe('ENABLED_WITH_ALL_CLOUDTRAIL_MANAGEMENT_EVENTS');

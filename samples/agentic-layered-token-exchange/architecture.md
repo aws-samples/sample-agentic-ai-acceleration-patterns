@@ -15,9 +15,9 @@ inline as `(ADR-NNNN)`.
 | Item | State |
 |---|---|
 | Construct and demo stack | Implemented. |
-| Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 607 tests, and `tsc` on the tests is clean. |
+| Unit tests and build | Green on the merged tree: `npx projen build` passes with 28 test suites and 608 tests, and `tsc` on the tests is clean. |
 | Integration test | Last green run 2026-12-10, `us-west-2`, commit `25ee8fa`: 193 checks passed, 8 skipped, 0 failed. Deploy 714 s, scenario 1186 s, destroy 1042 s. |
-| Not yet run live | The audit and operations parts (alarms, Contributor Insights, saved queries, Runtime log group cleanup) were merged after that run. The integration test has not run on the merged tree. |
+| Not yet run live | The audit and operations parts (alarms, Contributor Insights, saved queries, Runtime log group cleanup) were merged after that run, and the interceptors, the driver, the demo script and steps 14, 17, 19 and 27 changed after it. The integration test has not run on this tree, so the figures above describe the earlier commit. |
 | Region | `us-west-2` only. No other Region is shown to support AgentCore Gateway with interceptors, AgentCore Runtime and Cognito token exchange together. |
 
 What the run covered, and the eight skipped checks, are in

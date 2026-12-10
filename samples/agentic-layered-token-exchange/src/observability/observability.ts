@@ -89,7 +89,7 @@ export interface ObservabilityProps {
 }
 
 /**
- * Audit and operations (spec §7, plan U-4): Contributor Insights rules, metric
+ * Audit and operations (spec §7): Contributor Insights rules, metric
  * filters, alarms, the saved Logs Insights queries and the opt-in per-tenant
  * metrics. Every alarm has no action: the construct exposes them as `alarms`,
  * and the deployment adds its own action (the runbook says how).
@@ -202,14 +202,15 @@ export class Observability extends Construct {
           // A caller names a secret by its name or by its ARN.
           requestParameters: { secretId: [{ prefix: secretPrefix }, { wildcard: `arn:*:secret:${secretPrefix}*` }] },
           // Two branches: a role session other than the interceptor roles, or
-          // a caller with no role session (an IAM user or the root user).
-          // anything-but alone does not match when sessionIssuer is absent.
+          // a caller that is not a role session at all (an IAM user, the root
+          // user, a federated user). anything-but alone does not match when
+          // sessionIssuer is absent, and userIdentity.type is always present.
           $or: [
             { userIdentity: { sessionContext: { sessionIssuer: { arn: [{ 'anything-but': props.secretReaderRoleArns }] } } } },
-            { userIdentity: { type: ['IAMUser', 'Root'] } },
+            { userIdentity: { type: [{ 'anything-but': ['AssumedRole'] }] } },
           ],
         },
-      } as events.EventPattern, true);
+      }, true);
     eventAlarm('ControlPlane',
       'The resource policy of an agent Runtime was written or deleted, or a Runtime or its endpoint was updated, by any principal; a deploy raises it too (runbook: control-plane alarm, threat-model T-34).',
       {
