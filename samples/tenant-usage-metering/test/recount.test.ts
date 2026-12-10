@@ -3,9 +3,8 @@
 
 import { dedupe, ExistingRecord, MeterVersion, recountHour } from '../src/recount/rule';
 import { formatMicros, parseValue } from '../src/shared/decimal';
-import type { EnrichedUsageEvent } from '../src/shared/usage-event';
+import { type EnrichedUsageEvent, periodOf } from '../src/shared/usage-event';
 
-const HOUR = '2026-11-18T12';
 let n = 0;
 const ev = (overrides: Partial<EnrichedUsageEvent> = {}): EnrichedUsageEvent => ({
   eventId: `01JD00000000000000000${String(n++).padStart(5, '0')}`,
@@ -21,10 +20,11 @@ const ev = (overrides: Partial<EnrichedUsageEvent> = {}): EnrichedUsageEvent => 
   ...overrides,
 });
 const meters: Record<string, MeterVersion> = {
-  tokens: { meterId: 'tokens', version: 1, rule: 'SUM' },
-  calls: { meterId: 'calls', version: 3, rule: 'COUNT' },
-  peak: { meterId: 'peak', version: 1, rule: 'MAX' },
-  users: { meterId: 'users', version: 1, rule: 'UNIQUE_COUNT' },
+  tokens: { meterId: 'tokens', version: 1, rule: 'SUM', periodMinutes: 60 },
+  calls: { meterId: 'calls', version: 3, rule: 'COUNT', periodMinutes: 60 },
+  peak: { meterId: 'peak', version: 1, rule: 'MAX', periodMinutes: 60 },
+  users: { meterId: 'users', version: 1, rule: 'UNIQUE_COUNT', periodMinutes: 60 },
+  quick: { meterId: 'quick', version: 1, rule: 'SUM', periodMinutes: 15 },
 };
 const meterAt = (id: string): MeterVersion | undefined => meters[id];
 
@@ -69,7 +69,7 @@ describe('recountHour (spec §4.9, ADR-0003)', () => {
   ];
 
   test('a first count writes one HOURLY per group under each meter rule', () => {
-    const records = recountHour(HOUR, events.filter((e) => e.meterId !== 'users'), [], meterAt);
+    const records = recountHour(events.filter((e) => e.meterId !== 'users'), [], meterAt);
     expect(records.map((r) => [r.meterId, r.kind, r.seq, r.quantity, r.total, r.eventCount])).toEqual([
       ['calls', 'HOURLY', 0, '2', '2', 2],
       ['peak', 'HOURLY', 0, '9', '9', 2],
@@ -79,26 +79,75 @@ describe('recountHour (spec §4.9, ADR-0003)', () => {
 
   test('the same objects and records write nothing (P-4)', () => {
     const subset = events.filter((e) => e.meterId === 'tokens');
-    const first = recountHour(HOUR, subset, [], meterAt);
+    const first = recountHour(subset, [], meterAt);
     const existing: ExistingRecord[] = first.map((r) => ({ ...r }));
-    expect(recountHour(HOUR, [...subset, ...subset], existing, meterAt)).toEqual([]);
+    expect(recountHour([...subset, ...subset], existing, meterAt)).toEqual([]);
   });
 
   test('a late event gives an ADJUSTMENT for the difference, with the new total (P-7)', () => {
     const subset = events.filter((e) => e.meterId === 'tokens');
-    const existing: ExistingRecord[] = recountHour(HOUR, subset, [], meterAt).map((r) => ({ ...r }));
+    const existing: ExistingRecord[] = recountHour(subset, [], meterAt).map((r) => ({ ...r }));
     const late = ev({ value: '0.25', receivedAt: '2026-11-18T13:40:00Z' });
-    expect(recountHour(HOUR, [...subset, late], existing, meterAt)).toEqual([
+    expect(recountHour([...subset, late], existing, meterAt)).toEqual([
       expect.objectContaining({ kind: 'ADJUSTMENT', seq: 1, quantity: '0.25', total: '12.75', eventCount: 3 }),
     ]);
   });
 
   test('a group whose meter has no version at the hour is skipped', () => {
-    expect(recountHour(HOUR, [ev({ meterId: 'gone' })], [], meterAt)).toEqual([]);
+    expect(recountHour([ev({ meterId: 'gone' })], [], meterAt)).toEqual([]);
   });
 
   test('UNIQUE_COUNT counts distinct values', () => {
     const users = [ev({ meterId: 'users', value: '1' }), ev({ meterId: 'users', value: '1' }), ev({ meterId: 'users', value: '2' })];
-    expect(recountHour(HOUR, users, [], meterAt)[0].quantity).toBe('2');
+    expect(recountHour(users, [], meterAt)[0].quantity).toBe('2');
+  });
+});
+
+describe('periodOf (spec §4.7, ADR-0009)', () => {
+  test('60 minutes is the hour key', () => {
+    expect(periodOf('2026-11-18T12:59:59.999Z', 60)).toBe('2026-11-18T12');
+  });
+
+  test('a shorter period is the clock-aligned start of its slice', () => {
+    expect(periodOf('2026-11-18T12:00:00Z', 15)).toBe('2026-11-18T12:00');
+    expect(periodOf('2026-11-18T12:14:59Z', 15)).toBe('2026-11-18T12:00');
+    expect(periodOf('2026-11-18T12:15:00Z', 15)).toBe('2026-11-18T12:15');
+    expect(periodOf('2026-11-18T12:59:00Z', 20)).toBe('2026-11-18T12:40');
+    expect(periodOf('2026-11-18T12:07:30Z', 1)).toBe('2026-11-18T12:07');
+  });
+});
+
+describe('recountHour with periods (spec §4.9, ADR-0009)', () => {
+  const quick = (time: string, value = '1'): EnrichedUsageEvent => ev({ meterId: 'quick', value, time });
+
+  test('a 15-minute meter writes one record per period; an hourly meter one per hour', () => {
+    const records = recountHour(
+      [quick('2026-11-18T12:01:00Z', '2'), quick('2026-11-18T12:14:00Z', '3'), quick('2026-11-18T12:20:00Z', '4'), ev({ value: '10' })],
+      [],
+      meterAt,
+    );
+    expect(records.map((r) => [r.meterId, r.period, r.periodMinutes, r.quantity])).toEqual([
+      ['quick', '2026-11-18T12:00', 15, '5'],
+      ['quick', '2026-11-18T12:15', 15, '4'],
+      ['tokens', '2026-11-18T12', 60, '10'],
+    ]);
+  });
+
+  test('a late event adjusts only its own period', () => {
+    const first = recountHour([quick('2026-11-18T12:01:00Z'), quick('2026-11-18T12:20:00Z')], [], meterAt);
+    const existing: ExistingRecord[] = first.map((r) => ({ ...r }));
+    const late = quick('2026-11-18T12:02:00Z', '5');
+    const next = recountHour([quick('2026-11-18T12:01:00Z'), quick('2026-11-18T12:20:00Z'), late], existing, meterAt);
+    expect(next).toEqual([expect.objectContaining({ period: '2026-11-18T12:00', kind: 'ADJUSTMENT', seq: 1, quantity: '5', total: '6' })]);
+  });
+
+  test('UNIQUE_COUNT is per period', () => {
+    const quickUnique: Record<string, MeterVersion> = { ...meters, quick: { ...meters.quick, rule: 'UNIQUE_COUNT' } };
+    const records = recountHour(
+      [quick('2026-11-18T12:01:00Z', 'a'), quick('2026-11-18T12:20:00Z', 'a')],
+      [],
+      (id) => quickUnique[id],
+    );
+    expect(records.map((r) => r.quantity)).toEqual(['1', '1']);
   });
 });

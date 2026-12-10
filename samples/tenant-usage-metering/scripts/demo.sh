@@ -92,8 +92,8 @@ echo "$results" | jq -e '.results[0].result == "ACCEPTED" and .results[1].reason
 echo "== 5 the event's hour is tracked, OPEN, once Firehose writes the object (up to 90 s)"
 summary=""
 for _ in $(seq 1 18); do
-  if summary="$(call 200 "$op_conf" GET "/hours/${hour}" 2>/dev/null)" &&
-    echo "$summary" | jq -e '.hourSummary.status' >/dev/null; then
+  if summary="$(call 200 "$op_conf" GET "/periods/${hour}" 2>/dev/null)" &&
+    echo "$summary" | jq -e '.periodSummary.status' >/dev/null; then
     break
   fi
   summary=""
@@ -103,9 +103,9 @@ if [[ -z "$summary" ]]; then
   echo "FAIL hour ${hour} was not tracked within 90 s" >&2
   exit 1
 fi
-echo "$summary" | jq -c '.hourSummary'
-if ! echo "$summary" | jq -e '.hourSummary.status == "OPEN"' >/dev/null; then
-  echo "FAIL hour ${hour} is $(echo "$summary" | jq -r '.hourSummary.status'), expected OPEN" >&2
+echo "$summary" | jq -c '.periodSummary'
+if ! echo "$summary" | jq -e '.periodSummary.status == "OPEN"' >/dev/null; then
+  echo "FAIL hour ${hour} is $(echo "$summary" | jq -r '.periodSummary.status'), expected OPEN" >&2
   exit 1
 fi
 

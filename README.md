@@ -30,6 +30,7 @@ described in [the Sample Standard](./docs/sample-standard.md).
   - [Tenant usage metering for agentic applications](#tenant-usage-metering-for-agentic-applications)
   - [Tenant front door for agentic applications](#tenant-front-door-for-agentic-applications)
   - [Untrusted code sandboxes for agentic applications](#untrusted-code-sandboxes-for-agentic-applications)
+  - [Agentic layered token exchange](#agentic-layered-token-exchange)
 - [Contributing a sample](#contributing-a-sample)
 - [Further Reading](#further-reading)
 - [Costs](#costs)
@@ -48,6 +49,7 @@ described in [the Sample Standard](./docs/sample-standard.md).
 | [Tenant usage metering for agentic applications](./samples/tenant-usage-metering/) | One metering service the vendor owns: emitters admitted by their SigV4 role and their registered tenant bindings, written by a registrar such as the control plane's hooks, a replayable raw store, hourly recounts under a run-time meter catalog with `ADJUSTMENT` records for late events, configured sinks and a usage bus with a subscriber construct. |
 | [Tenant front door for agentic applications](./samples/tenant-front-door/) | One CloudFront multi-tenant distribution in an edge account that serves a shared single-page app and routes each request to the cell that hosts its tenant, across vendor-owned and tenant-owned accounts. A router reads the tenant from the token or the host and looks it up in a route table that only a registrar writes, called from the control plane's global hooks; the cell verifies the token. Optional dedicated domains proved by a DNS challenge, per-tenant rate limits and one web security baseline. |
 | [Untrusted code sandboxes for agentic applications](./samples/agentic-untrusted-code-sandboxes/) | One `run_code` tool that runs model-written Python for one tenant at a time in that tenant's own sandbox (Lambda MicroVMs, Nitro Sandboxes on ECS Managed Instances, or AgentCore Runtime), with no internet, no tenant credentials in the sandbox, and every job bound to the sandbox it was started for. |
+| [Agentic layered token exchange](./samples/agentic-layered-token-exchange/) | An agent that acts for a tenant user without ever holding the user's token. Two AgentCore Gateways each swap the token at their door with a Cognito token exchange: the agent gateway's interceptor trades the user token for an agent token that names the agent in `act` and pins the Runtime session to the user, and the tool gateway's interceptor trades that for a one-scope tool token, so each tool checks the client, the tenant, the scope and the agent. |
 
 ## The Cell-Based Control Plane
 
@@ -241,14 +243,37 @@ gateway.
 
 [Untrusted code sandboxes for agentic applications](./samples/agentic-untrusted-code-sandboxes/)
 
+## Agentic layered token exchange
+
+An agent that calls tools for a tenant user needs a credential, and the
+simplest one is the user's own token. Passed along, that token lets the agent
+(or a tool that leaks it) do anything the user can do, anywhere the token is
+accepted, and no log shows which agent made a call.
+
+This sample swaps the token at every boundary instead. A tenant user calls
+an AgentCore Gateway, the agent gateway. Its request interceptor exchanges
+the user's token through Amazon Cognito token exchange for a token limited to
+the agent's declared tool scopes, with the agent recorded in `act`, and starts
+the agent's Runtime session bound to that user. The agent, an AgentCore
+Runtime reachable only through the gateway's IAM role, presents the token to a
+second gateway, the tool gateway. Its interceptor checks that the caller is the
+agent named in `act` and exchanges the token again for one that holds a single
+tool scope. The tool checks the client, the tenant, the scope and the agent
+before it answers, and one audit line per exchange joins on the token
+identifier. It ships as the `LayeredTokenExchange` construct, consumes
+`tenant-identity` (`shared-pool`), and publishes one JSON parameter.
+
+[Agentic layered token exchange](./samples/agentic-layered-token-exchange/)
+
 ## Contributing a sample
 
 New samples follow [the Sample Standard](./docs/sample-standard.md): the
 directory layout, the design trail (specification, ADRs, threat model,
 architecture), the diagram conventions, the code and test requirements, the
-security review, and the README structure. Section 9 of the standard is the
-definition of done a pull request is reviewed against. General contribution
-guidelines are in [CONTRIBUTING.md](./CONTRIBUTING.md).
+security review, and the README structure. Start the sample's README from
+[the README template](./docs/sample-readme-template.md). Section 9 of the
+standard is the definition of done a pull request is reviewed against.
+General contribution guidelines are in [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Further Reading
 

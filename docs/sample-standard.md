@@ -52,8 +52,8 @@ samples/<name>/
 ├── README.md                 # sections in §7 order
 ├── architecture.md           # the implemented state (§2.3)
 ├── adr/
-│   ├── README.md             # index: number, title, status, date
-│   └── NNNN-short-title.md   # one file per decision (§2.2)
+│   ├── README.md             # index: title, status, date
+│   └── <verb-phrase>.md      # one file per decision, unnumbered (§2.2)
 ├── threat-model.md           # threats and mitigations (§2.4)
 ├── integration-test.md       # how to run the integration test and what it proves (§5.3)
 ├── design/
@@ -188,24 +188,33 @@ follows the ADR citations.
 
 ### 2.2 Architecture decision records (`adr/`)
 
-One file per decision, `adr/NNNN-short-kebab-title.md`, numbered with four
-digits from `0001`, never reused; the next number is the current maximum plus
-one. `adr/README.md` is the index, a table of number, title, status, and date,
-updated in the same commit as the record it lists.
+One file per decision, `adr/<verb-phrase>.md`: the title as a present-tense
+verb phrase, lowercase with dashes (`use-one-shared-codebuild-project.md`).
+Records carry no sequence number: two branches that both take "the next
+number" conflict on merge, two names do not. `adr/README.md` is the index, a
+table of title (linked to `<name>.md`), status, date, and an Amends /
+Amended by column when any record has one, sorted by date with the newest
+first (same date: by title), updated in the same commit as the record it
+lists. An index that already has a Number (or `#`) column keeps it and its
+order (oldest first); new rows go at the end with a blank number.
 
 Each record uses this template:
 
 ```markdown
-# ADR-NNNN: <Title in imperative form, e.g. "Use one shared CodeBuild project">
+# <Title in imperative form, e.g. "Use one shared CodeBuild project">
 
-- Status: Proposed | Accepted | Deprecated | Superseded by ADR-NNNN
+- Status: Proposed | Accepted | Rejected | Deprecated | Superseded by [<name>](<name>.md)
 - Date: YYYY-MM-DD
-- Amends: ADR-NNNN, ...
-- Amended by: ADR-NNNN, ...
 - Deciders: FirstName LastName (Role), ...
+- Supersedes: [<name>](<name>.md)
+- Amends: [<name>](<name>.md), ...
+- Amended by: [<name>](<name>.md), ...
+- Links: issue, PR, spec section, proof run
 
 ## Context
-The situation and the constraints that force a decision.
+The situation and the constraints that force a decision. End with the
+decision drivers: a short list of the forces or criteria the options were
+judged on.
 
 ## Options considered
 ### Option 1: <name>
@@ -214,31 +223,62 @@ Pros / cons.
 Pros / cons.
 
 ## Decision
-Which option and the reasons that decided it. One paragraph.
+Which option and the reasons that decided it. One paragraph. Name the proof
+that picked it when there was one. Date every cost, quota, price or version
+figure the decision rests on.
 
 ## Consequences
-What becomes easier, what becomes harder, follow-up work, and what would
-trigger revisiting this decision.
+What becomes easier, what becomes harder, the follow-on decisions this one
+creates (name their records), and what would trigger revisiting it. The test
+or check that holds the decision in place, when one exists: a template
+assertion, a cdk-nag rule, an integration-test step.
 ```
 
-Records are immutable once accepted. To change a decision, write a new record
-that supersedes it and set the old one's status to `Superseded by ADR-NNNN`;
-do not edit the old decision text. The `Amends` and `Amended by` lines are
-optional: an amendment adds to or narrows a decision without replacing it, so
-both records keep `Status: Accepted`; the amending record lists `Amends`, and
-the amended record gets an `Amended by` line and a dated trailing note saying
-what changed. Write a record for choices a newcomer would
-ask "why?" about: services, data model, identity, the asynchronous model, what
-was deliberately left out, and every cdk-nag suppression that is not
-self-evident. Decisions made during implementation get their own records, in
-the same commit as the code that implements them. Cite records inline as
-`(ADR-0013)` in the specification, `architecture.md`, the threat model, code
-comments, and commit messages.
+`<name>` is the record's file name without `.md`. `Supersedes`, `Amends`,
+`Amended by` and `Links` appear only when they apply. Small decisions take
+the short form: Status, Date, Context and Decision, one short paragraph each,
+no Options section. Small means easy to reverse and confined to one
+component. Shape decisions (services, data model, identity, what is left
+out), the main choice of a design, and any decision with a real alternative
+use the full template.
 
-`samples/control-plane` predates this rule: its records were written in a
-single file and later split, so its files use the original field layout
-(bold `Status/Context/Decision/Consequences`) and are cited as `ADR-012`
-rather than `ADR-0012`. New samples use the template above.
+Records are immutable once accepted or rejected. To replace a decision, write
+a new record with a `Supersedes` line and set the old one's status to
+`Superseded by [<name>](<name>.md)`; do not edit the old decision text. An
+amendment adds to or narrows a decision without replacing it, so both records
+keep `Status: Accepted`; the amending record lists `Amends`, and the amended
+record gets an `Amended by` line and a dated trailing note saying what
+changed. A proposal that is turned down keeps its record as `Rejected`, with
+the reason in the Decision section, so it is not re-argued; to revisit it,
+write a new record with a `Supersedes` line. Only the Status line, the
+`Amended by` line and the trailing note of an old record ever change.
+
+Write a record for choices a newcomer would ask "why?" about: services, data
+model, identity, the asynchronous model, interfaces and published contracts,
+what was deliberately left out, and every cdk-nag suppression that is not
+self-evident. Do not write one for what this standard already decides, nor
+for a spike or a temporary workaround: the spike's question and result go in
+the specification, and the decision it settles gets the record. Shape
+decisions are recorded with the specification, before code. Decisions made
+during implementation get their own records, in the same commit as the code
+that implements them. A change to the file, construct or contract a record
+decides updates, amends or supersedes that record in the same pull request.
+
+Cite a record by a link to its file: `adr/<name>.md` from `architecture.md`,
+`threat-model.md` and the README; `../adr/<name>.md` from a sample's
+specification, for example
+`[use-one-shared-codebuild-project](../adr/use-one-shared-codebuild-project.md)`;
+`../stress/adr/<name>.md` from the specs in `docs/` that the stress test's
+records belong to. In code comments cite the path from the repository root
+(`// see samples/<sample>/adr/use-one-shared-codebuild-project.md`), in commit
+messages `Implements <sample>/adr/use-one-shared-codebuild-project`.
+
+Records written before this rule carry a four-digit number in their file
+name and title (`0013-...`, `ADR-0013`). They keep both, and existing
+`(ADR-0013)` citations stay valid; a directory may hold numbered and
+unnumbered records side by side. `samples/control-plane` also keeps its
+original field layout (bold `Status/Context/Decision/Consequences`) and the
+`ADR-012` citation form. New samples use the template above.
 
 ### 2.3 Architecture (`architecture.md`)
 
@@ -246,8 +286,8 @@ Describes the implemented state, not the plan. It opens with a status block:
 implemented and verified or not, the date and Region of the last successful
 integration test run, and what that run covered. Sections follow the
 specification's shape (purpose, actors and identity, components, data model,
-API, workflows) and cite records inline (`(ADR-0013)`) wherever a choice is
-explained.
+API, workflows) and cite records inline, as links to their files (§2.2),
+wherever a choice is explained.
 
 ### 2.4 Threat model (`threat-model.md`)
 
@@ -426,11 +466,11 @@ metadata validators = [{
   model input and output tokens, bytes, read and write units) as per-tenant
   metrics from the component that knows the tenant, and documents the
   attribution formula (metric times the service's unit price) in
-  `architecture.md` and the README's Costs section. Where a cost cannot be
-  attributed (a fixed component, a service that reports no per-call usage),
-  say so and name the apportioning rule the vendor would use (equal split,
-  by requests). Metering reads only usage figures from the token or
-  response, never content.
+  `architecture.md` and the README's Observability and costs section (§7).
+  Where a cost cannot be attributed (a fixed component, a service that
+  reports no per-call usage), say so and name the apportioning rule the
+  vendor would use (equal split, by requests). Metering reads only usage
+  figures from the token or response, never content.
 - **Model cost in a pool: attribute by IAM principal.** When a pooled Amazon
   Bedrock call is made on behalf of a tenant, sign it with credentials
   carrying a `TenantId` session tag so CUR 2.0 and Cost Explorer attribute
@@ -581,10 +621,14 @@ scanner's ignore mechanism, never by rewriting history.
 
 ## 7. Sample README
 
-Sections, in this order, omitting only those that do not apply:
+Sections, in this order, omitting only those that do not apply. A copy-ready
+skeleton that follows this list is in
+[`sample-readme-template.md`](sample-readme-template.md); start from it.
 
-1. **Title and summary**: the pattern in one paragraph, and what the sample
-   is NOT.
+1. **Title and summary**: the title names the pattern and says "agentic"
+   (`Tenant usage metering for agentic applications`; `control-plane`,
+   `tenant-identity` and `tenant-memory-isolation` predate this rule); then the
+   pattern in one paragraph, and what the sample is NOT.
 2. **Architecture**: the embedded components diagram (§3.1) with its
    one-sentence data path, then the embedded architecture diagram (§3.2) with
    its one-sentence data path, and a short component list.
@@ -612,6 +656,16 @@ Sections, in this order, omitting only those that do not apply:
 10. **Design trail**: links to `design/<name>.spec.md`, `adr/`, and
     `architecture.md`.
 
+Three more parts sit between the numbered sections. **Observability and
+costs** is required: it comes after the API section (after End-to-end demo
+when the sample has no API), summarises the per-tenant observability and
+holds the cost attribution that §4.4 asks the README to document. **Known
+limitations**, before the production hardening checklist, is required when
+the sample has any. A cost and sample-code notice follows the summary; a
+**Contents** list after it is optional. A section only this sample needs may
+sit between Architecture and Deploy. Samples that predate this rule may name
+or place these parts differently, or omit them.
+
 ## 8. Root README
 
 Adding a sample changes three places in the repository `README.md`:
@@ -637,8 +691,10 @@ A sample is ready to merge when every line is true:
       and README, and its parameters sit in its `ARCHITECTURE.md` namespace.
 - [ ] Specification written before the code, with numbered principles and an
       explicit scope boundary; divergences recorded as ADRs.
-- [ ] One file per ADR in `adr/` with the index current; options considered named,
-      implementation-time decisions included.
+- [ ] One file per ADR in `adr/`, new ones unnumbered, with the index current;
+      options considered named (short-form records excepted),
+      implementation-time decisions included, figures dated, follow-on
+      records and holding tests named where they exist.
 - [ ] `architecture.md` describes the implemented state and carries a dated
       verification status.
 - [ ] `threat-model.md` present; every mitigation points at code, an ADR, or a
@@ -677,7 +733,9 @@ A sample is ready to merge when every line is true:
       one paragraph that links it.
 - [ ] Security review run on the synthesised tree; results summarised in the
       pull request.
-- [ ] Sample README has every applicable §7 section in order.
+- [ ] Sample README has every applicable §7 section in order, with
+      Observability and costs and, if there are any, Known limitations
+      (start from [`sample-readme-template.md`](sample-readme-template.md)).
 - [ ] Root README table row, section, and Contents entry added;
       `ARCHITECTURE.md` concept map and parameter namespace updated.
 

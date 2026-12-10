@@ -46,8 +46,8 @@ export const ADMIN_ROUTES: ReadonlyArray<Route> = [
   { operation: 'GetUsage', method: 'GET', path: '/tenants/{tenantId}/applications/{applicationId}/meters/{meterId}/usage', callers: USAGE_READ },
   { operation: 'ListUsage', method: 'GET', path: '/tenants/{tenantId}/applications/{applicationId}/usage', callers: USAGE_READ },
 
-  { operation: 'GetHour', method: 'GET', path: '/hours/{hour}', callers: OPERATOR },
-  { operation: 'ListHours', method: 'GET', path: '/hours', callers: OPERATOR },
+  { operation: 'GetPeriod', method: 'GET', path: '/periods/{period}', callers: OPERATOR },
+  { operation: 'ListPeriods', method: 'GET', path: '/periods', callers: OPERATOR },
 
   { operation: 'StartRecount', method: 'POST', path: '/jobs/recount', callers: OPERATOR },
   { operation: 'StartReadmission', method: 'POST', path: '/jobs/readmission', callers: OPERATOR },

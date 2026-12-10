@@ -13,6 +13,7 @@
     "eject": "projen eject",
     "eslint": "projen eslint",
     "integ": "projen integ",
+    "integ:session-tags": "projen integ:session-tags",
     "package": "projen package",
     "post-compile": "projen post-compile",
     "post-upgrade": "projen post-upgrade",
@@ -67,6 +68,24 @@
     "jose": "6.2.10",
     "tslib": "2.8.1",
     "ulid": "3.0.2"
+  },
+  "overrides": {
+    "@jest/reporters": {
+      "glob": "^14.0.6"
+    },
+    "jest-config": {
+      "glob": "^14.0.6"
+    },
+    "jest-runtime": {
+      "glob": "^14.0.6"
+    },
+    "cross-spawn": "^7.1.2",
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.12"
+    },
+    "test-exclude": {
+      "minimatch": "^11.0.12"
+    }
   },
   "devEngines": {
     "packageManager": {
