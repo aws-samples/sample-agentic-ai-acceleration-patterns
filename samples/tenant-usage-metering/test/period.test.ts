@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: MIT-0
 
 import { createHash } from 'crypto';
-import { periodMinutesOf } from '../src/api/meters';
+import { meterOut, periodMinutesOf } from '../src/api/meters';
+import { recordOut } from '../src/api/reads';
+import { usageRecordedDetail } from '../src/publisher/publisher';
 import { type ExistingRecord, type MeterVersion, recountHour } from '../src/recount/rule';
+import type { MeterVersionItem, UsageRecordItem } from '../src/shared/items';
 import { keys, recordId } from '../src/shared/keys';
 import {
   type EnrichedUsageEvent,
@@ -84,6 +87,16 @@ describe('meter period (spec §4.1, ADR-0009)', () => {
     const version: MeterVersion = { meterId: 'tokens', version: 1, rule: 'SUM', periodMinutes: storedPeriodMinutes({}) };
     expect(recountHour([event], existing, () => version)).toEqual([]);
     expect(recountHour([event], [{ ...existing[0], period: '' }], () => version)).not.toEqual([]);
+  });
+
+  test('the readers and the published detail fill in an old record and an old meter version', () => {
+    const oldRecord = { recordId: 'r', kind: 'HOURLY', tenantId: 't', applicationId: 'a', meterId: 'm', hour: '2026-11-18T12', seq: 0 };
+    const out = recordOut(oldRecord as unknown as UsageRecordItem);
+    expect([out.period, out.periodMinutes]).toEqual(['2026-11-18T12', 60]);
+    const detail = usageRecordedDetail(oldRecord as unknown as UsageRecordItem);
+    expect([detail.period, detail.periodMinutes]).toEqual(['2026-11-18T12', 60]);
+    const oldMeter = { meterId: 'm', version: 1, unit: 'u', rule: 'SUM', status: 'ACTIVE' };
+    expect(meterOut(oldMeter as unknown as MeterVersionItem).periodMinutes).toBe(60);
   });
 
   test('the usage range holds every period of its hours and nothing of the next hour', () => {

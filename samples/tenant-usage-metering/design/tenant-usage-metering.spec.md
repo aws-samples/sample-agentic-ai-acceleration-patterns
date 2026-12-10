@@ -641,8 +641,8 @@ configurable) and `YYYY-MM-DDTHH:MM` for a shorter one.
 
 A record is written with a condition that its `seq` does not exist yet
 and that the recount still holds the hour's lease (§4.5). `HOURLY` is
-written for each `(tenant, application, meter)` with at least one event
-in the hour; a first event that arrives late writes `HOURLY`. No record
+written for each `(tenant, application, meter, period)` with at least one
+event in the period; a first event that arrives late writes `HOURLY`. No record
 is written when a recount changes nothing.
 
 The table is the outbox. Each record is written with `publishPending`.
@@ -772,7 +772,7 @@ Smithy, `aws.protocols#restJson1`, every operation IAM-authorised.
 | Emitter | `PutEmitter`, `GetEmitter`, `DeleteEmitter`, `ListEmitters` |
 | Tenant binding | `PutTenantBinding`, `GetTenantBinding`, `DeleteTenantBinding`, `ListTenantBindings` |
 | Usage | `GetUsage` (one tenant, application and meter, an hour range), `ListUsage` (one tenant, all meters) |
-| Period | `GetPeriod` (`GET /periods/{period}`), `ListPeriods` (`GET /periods`) |
+| Period | `GetPeriod` (`GET /periods/{period}`), `ListPeriods` (`GET /periods`); each period is an hour key (§4.5) |
 | Jobs | `StartRecount`, `StartReadmission`, `StartIngestRedrive`, `StartSinkRedrive`, `StartResendBlocked`, `GetJob`, `ListJobs` |
 
 `PutUsageEvents` returns 200 with one result per event, in request order (match on position; `eventId` is echoed when it was a string):
@@ -858,7 +858,7 @@ Errors:
    effect without a deploy: meters from the hour their version names,
    sinks from the next dispatch.
 6. Every sink enabled when a record is written receives it at least
-   once, with a stable `recordId` to dedupe on and the hour's `total`, or
+   once, with a stable `recordId` to dedupe on and the period's `total`, or
    the delivery is `BLOCKED` or `FAILED` with an alarm and can be sent
    again.
 7. A reader attached through `UsageSubscriber` gets every matching event
