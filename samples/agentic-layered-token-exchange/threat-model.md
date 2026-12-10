@@ -95,3 +95,18 @@ suppressions with reasons; close the untested marks of T-23, T-24, T-26, T-27,
 T-29, T-30 and T-31 with the U-2 sub-step 2 and 3 checks and integration steps 17, 19, 20, 26 and
 27; try another role against the gateway role's trust (T-24); decide T-10's and
 T-32's per-tenant limits with the owner.
+
+## Security scan results
+
+ProtoShield, scanners only, on the built tree (`cdk.out` present), 2026-12-10.
+No critical finding. The high findings are false positives. Each finding is
+dispositioned here.
+
+| Scanner | Finding | Disposition |
+|---|---|---|
+| License headers | 104 high, "wrong license (found MIT)" | False positive. Every file carries `SPDX-License-Identifier: MIT-0`, which the scanner reads as MIT. No file lacks a header. |
+| Secrets | 3 high, `generic-api-key` in `test/agent-ingress/agent-interceptor.test.ts` (lines 14 and 15) and `test/agent-ingress/header-echo.test.ts` (line 28) | False positive. The strings are unsigned test JWTs with the signature segment `c2ln` ("sig") and claims `a1` and `u1`. They name no pool and verify against no key. |
+| CDK Nag | 2 medium, W3030 on `ALLOW_TOKEN_EXCHANGE_DELEGATION` | Accepted. The rule's list of auth flows predates the flag. The flag is the point of the exchanging clients (ADR-0014). |
+| Checkov | 2 medium, CKV_DOCKER_2 (no `HEALTHCHECK`) on the demo agent and the header-echo images | Accepted. The images are for the demo and the test, and AgentCore Runtime, not a container orchestrator, runs them. A real agent image should follow its own health check practice. |
+| CVE | 5 medium in `package-lock.json`: `minimatch` and `glob`, build-time dependencies of the projen toolchain | Accepted. They are not in any Lambda bundle or the container images. Update when the toolchain publishes a fix. |
+| Bandit, Semgrep | 3 medium and 2 low in `scripts/spikes/` (`urllib` with a dynamic URL, `random`) | Accepted. The spike scripts are throwaway tools for a test account, are not part of the deployment, and are removed from the tree with the design notes. |
