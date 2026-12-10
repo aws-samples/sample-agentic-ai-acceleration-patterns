@@ -402,6 +402,7 @@ jobs for the `List*` operations.
 | `meterId` | `[a-z0-9_.-]{1,64}` |
 | `unit` | free text, for sinks (`tokens`, `requests`, `seconds`) |
 | `rule` | `COUNT`, `SUM`, `MAX`, `UNIQUE_COUNT` (of `value` as a string) |
+| `periodMinutes` | the aggregate period of this meter: `1`, `5`, `10`, `15`, `20`, `30` or `60` (default `60`). Every value divides an hour, so a period never spans two hours (ADR-0009) |
 | `allowedApplications` | application ids whose emitters may send this meter; empty is all |
 | `effectiveFrom` | the first whole hour this version counts |
 | `status` | `ACTIVE`, `RETIRED` |
@@ -414,9 +415,18 @@ so events refused as `UNKNOWN_METER` can be re-admitted and counted.
 the recount, is checked against the version in effect at its hour: the
 latest `effectiveFrom` at or before it.
 
-`UNIQUE_COUNT` is per hour. Unique counts over a month are not the sum of
-hourly ones; a billing system that needs them reads the raw store or the
-`raw` stream.
+`periodMinutes` is part of the version, so a change takes effect at the
+next whole hour like any other (P-6), and one hour never holds two
+period lengths for one meter. A period is a clock-aligned slice of an
+hour, UTC: with `15`, the periods start at minute 0, 15, 30 and 45. The
+hour stays the unit of storage, recount, close and of the status
+resource `/periods/{period}`, whose key is an hour key (§4.5);
+only the grouping of §4.9 and the usage record key (§4.7) use the period.
+
+`UNIQUE_COUNT` is per period. Unique counts over a longer span are not
+the sum of the periods'; a billing system that needs them reads the raw
+store or the `raw` stream. Periods longer than an hour (a day) are not
+built: they would need a recount over many hours (§7).
 
 ### 4.2 Emitter
 
@@ -496,6 +506,10 @@ a binding to another emitter lands in a new item, and the old one stays
 | `meters` | meter ids this sink takes; empty is all |
 
 ### 4.5 Hour
+
+The hour is the unit the recount counts and closes, whatever a meter's
+period. The status API shows it as `/periods/{period}`, and its `period`
+is always an hour key (ADR-0009).
 
 `PK=HOUR#<YYYY-MM-DDTHH>`, `SK=META`, and a counter item
 `PK=HOUR#<YYYY-MM-DDTHH>`, `SK=GEN` that holds only `generation`, so the
@@ -607,25 +621,28 @@ its close; other events stay refused, `TOO_LATE` (the close guard,
 
 ### 4.7 Usage record
 
-`PK=USAGE#<tenantId>#<applicationId>`, `SK=<hour>#<meterId>#<seq>`, `seq`
-zero-padded from `0000`.
+`PK=USAGE#<tenantId>#<applicationId>`, `SK=<period>#<meterId>#<seq>`, `seq`
+zero-padded from `0000`. `<period>` is the start of the period: `YYYY-MM-DDTHH`
+for a 60-minute period (the key an hour had before periods were
+configurable) and `YYYY-MM-DDTHH:MM` for a shorter one.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `HOURLY` for `seq` 0, `ADJUSTMENT` after |
-| `quantity` | the hour's total for `HOURLY`; the difference from the sum of earlier `seq`s for `ADJUSTMENT`, which can be negative when a different copy of an event wins in a later count (§4.9) |
-| `total` | the hour's total after this record, so a sink that missed earlier `seq`s still knows the total |
+| `kind` | `HOURLY` for `seq` 0, `ADJUSTMENT` after. The name stays for every period length (ADR-0009) |
+| `periodMinutes` | the period length the record was counted with |
+| `quantity` | the period's total for `HOURLY`; the difference from the sum of earlier `seq`s for `ADJUSTMENT`, which can be negative when a different copy of an event wins in a later count (§4.9) |
+| `total` | the period's total after this record, so a sink that missed earlier `seq`s still knows the total |
 | `meterVersion`, `eventCount` | for audit |
 | `billingAccount` | set once: from the tenant's `ACTIVE` binding for the application when the record is written (else its latest `CLOSING` one), or, if that has none, on the first resend from `BLOCKED` |
-| `recordId` | `sha256(tenantId, applicationId, meterId, hour, seq)`; sinks use it as their idempotency key |
+| `recordId` | `sha256(tenantId, applicationId, meterId, period, seq)`, with `period` the key of the SK; for a 60-minute period this is the hash an hour key gave before, so default ids do not change. Sinks use it as their idempotency key |
 | `revision` | `1` when written; `2` once a late `billingAccount` is written onto it |
 | `publishPending` | the time the marker was set; present until the record, at its current `revision`, is on the usage bus and queued for its sinks. It is set and removed together with `publishShard` (`0` to `3`, from `recordId`); a sparse index with partition key `publishShard` and sort key `publishPending` lists the records that hold it, and the sweep queries the four shards |
 | `sinks` | per sink: `PENDING`, `RETRYING`, `SENT`, `BLOCKED` (reason), `FAILED` (reason) |
 
 A record is written with a condition that its `seq` does not exist yet
 and that the recount still holds the hour's lease (§4.5). `HOURLY` is
-written for each `(tenant, application, meter)` with at least one event
-in the hour; a first event that arrives late writes `HOURLY`. No record
+written for each `(tenant, application, meter, period)` with at least one
+event in the period; a first event that arrives late writes `HOURLY`. No record
 is written when a recount changes nothing.
 
 The table is the outbox. Each record is written with `publishPending`.
@@ -712,7 +729,9 @@ Raw objects:
 
 `UsageRecorded` on the usage bus: `source` `metering.usage`,
 `detail-type` `UsageRecorded`, `detail` with `recordId`, `revision`, `kind`,
-`tenantId`, `applicationId`, `meterId`, `meterVersion`, `unit`, `hour`,
+`tenantId`, `applicationId`, `meterId`, `meterVersion`, `unit`, `hour`
+(the hour that holds the period, as before), `period` (the period's start,
+the SK's `<period>`; equal to `hour` for 60 minutes), `periodMinutes`,
 `seq`, `quantity`, `total`, `eventCount`, `billingAccount` (may be
 absent). The `raw` stream carries the enriched `UsageEvent` as `detail`.
 Both are part of the published interface (§6.3).
@@ -725,9 +744,11 @@ For one hour, the recount reads every object under `raw/hour=H/` and
 1. keeps one event per `(applicationId, tenantId, eventId)`: the earliest
    `receivedAt`, ties broken by the lowest canonical JSON (RFC 8785) of
    the enriched event, whatever object format it came from;
-2. groups by `(tenantId, applicationId, meterId)` and applies the meter
-   version in effect at `H`, in decimal arithmetic at 6 fractional
-   digits, rounding half to even only for `SUM`'s final total;
+2. applies the meter version in effect at `H`, and groups by
+   `(tenantId, applicationId, meterId, period)`, where `period` is the
+   version's `periodMinutes` slice of `H` that holds the event's `time`.
+   It sums in decimal arithmetic at 6 fractional digits, rounding half
+   to even only for `SUM`'s final total;
 3. compares each group's total with the sum of its existing records, and
    writes `HOURLY` or `ADJUSTMENT` for the difference.
 
@@ -751,7 +772,7 @@ Smithy, `aws.protocols#restJson1`, every operation IAM-authorised.
 | Emitter | `PutEmitter`, `GetEmitter`, `DeleteEmitter`, `ListEmitters` |
 | Tenant binding | `PutTenantBinding`, `GetTenantBinding`, `DeleteTenantBinding`, `ListTenantBindings` |
 | Usage | `GetUsage` (one tenant, application and meter, an hour range), `ListUsage` (one tenant, all meters) |
-| Hour | `GetHour`, `ListHours` |
+| Period | `GetPeriod` (`GET /periods/{period}`), `ListPeriods` (`GET /periods`); each period is an hour key (§4.5) |
 | Jobs | `StartRecount`, `StartReadmission`, `StartIngestRedrive`, `StartSinkRedrive`, `StartResendBlocked`, `GetJob`, `ListJobs` |
 
 `PutUsageEvents` returns 200 with one result per event, in request order (match on position; `eventId` is echoed when it was a string):
@@ -766,7 +787,7 @@ Errors:
 
 | Code | When |
 |---|---|
-| 400 `ValidationException` | malformed request, a field outside its charset (on routes other than `PutUsageEvents`, whose events are checked one by one), a `BILLING_ACCOUNT` out of format, a backdated `effectiveFrom` beyond the window |
+| 400 `ValidationException` | malformed request, a field outside its charset (on routes other than `PutUsageEvents`, whose events are checked one by one), a `BILLING_ACCOUNT` out of format, a backdated `effectiveFrom` beyond the window, a `periodMinutes` that is not 1, 5, 10, 15, 20, 30 or 60 |
 | 403 `AccessDeniedException` | caller not permitted for the route; for `PutUsageEvents`, not an assumed role or not a registered emitter |
 | 404 `ResourceNotFoundException` | unknown meter, sink, hour, job (never for `Delete*` of a registration) |
 | 409 `ConflictException` | with a `reason`: `ACCOUNT_NOT_ALLOWED` (`PutEmitter` in a subscriber account or the metering account), `ALREADY_EXISTS` (`CreateMeter` or `CreateSink` on an existing id), `PLACEMENT_MISMATCH` (§4.2, §4.3), `RANGE_CLOSED` (`StartRecount` whose whole range is `CLOSED` or within 60 minutes of its close), `CONCURRENT_WRITE` (a lost conditional write; the only one worth retrying) |
@@ -837,7 +858,7 @@ Errors:
    effect without a deploy: meters from the hour their version names,
    sinks from the next dispatch.
 6. Every sink enabled when a record is written receives it at least
-   once, with a stable `recordId` to dedupe on and the hour's `total`, or
+   once, with a stable `recordId` to dedupe on and the period's `total`, or
    the delivery is `BLOCKED` or `FAILED` with an alarm and can be sent
    again.
 7. A reader attached through `UsageSubscriber` gets every matching event
@@ -902,3 +923,6 @@ Errors:
 2. Application lifecycle events: does metering need `PutApplication` and
    `DeleteApplication` hooks (a new control-plane event), or do cell
    events cover it?
+3. Periods longer than an hour (a day, a month): a recount over many
+   hours, or a roll-up of hourly records that cannot serve `UNIQUE_COUNT`.
+   Not built; `periodMinutes` allows at most 60 (ADR-0009).
