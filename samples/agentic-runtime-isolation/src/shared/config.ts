@@ -17,6 +17,25 @@ import type { SessionScope } from './session';
 /** A backend name: lower-case letters, digits and hyphens, 1 to 32 characters (ADR-0024). */
 export const BACKEND_NAME_PATTERN = /^[a-z0-9-]{1,32}$/;
 
+/**
+ * The named Runtime endpoint every `AgentBackend` creates and the ingress
+ * invokes (adr/pin-each-agent-to-a-named-runtime-endpoint.md). One per
+ * Runtime, so one name serves every agent.
+ */
+export const RUNTIME_ENDPOINT_NAME = 'live';
+
+/** An AgentCore endpoint name, the `qualifier` on InvokeAgentRuntime. */
+export const RUNTIME_QUALIFIER_PATTERN = /^[a-zA-Z][a-zA-Z0-9_]{0,47}$/;
+
+/**
+ * Whether `qualifier` names a pinned endpoint: a well-formed endpoint name
+ * that is not the service's `DEFAULT`, which moves to every new version at
+ * once. Compared without case, so `default` is refused as well.
+ */
+export function isPinnedQualifier(qualifier: unknown): qualifier is string {
+  return typeof qualifier === 'string' && RUNTIME_QUALIFIER_PATTERN.test(qualifier) && qualifier.toUpperCase() !== 'DEFAULT';
+}
+
 /** A 12-digit AWS account id. */
 const ACCOUNT_ID_PATTERN = /^\d{12}$/;
 

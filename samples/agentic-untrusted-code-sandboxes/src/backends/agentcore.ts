@@ -39,7 +39,7 @@ import type {
 import { NO_ANSWER_MARGIN_MS } from '../backend';
 import { BACKEND_ENV } from '../env';
 import {
-  BOOT_ID_PATTERN, decodeNonce, proofMatches, resultProof, sessionIdFor, TENANT_ID_PATTERN,
+  AGENTCORE_ENDPOINT_NAME, BOOT_ID_PATTERN, decodeNonce, proofMatches, resultProof, sessionIdFor, TENANT_ID_PATTERN,
   type Refusal, type RefusalCode, type RunResult,
 } from '../protocol';
 
@@ -118,6 +118,8 @@ export class AgentcoreBackend implements SandboxBackend {
     try {
       await this.stopper().send(new StopRuntimeSessionCommand({
         agentRuntimeArn: this.runtimeArn(),
+        // The same endpoint as the invoke that started the session.
+        qualifier: AGENTCORE_ENDPOINT_NAME,
         runtimeSessionId: handle.handle,
       }));
     } catch (e) {
@@ -191,6 +193,8 @@ export class AgentcoreBackend implements SandboxBackend {
     try {
       const out = await this.invoker().send(new InvokeAgentRuntimeCommand({
         agentRuntimeArn: this.runtimeArn(),
+        // The pinned endpoint, never DEFAULT (adr/pin-the-agentcore-runtime-to-a-named-endpoint.md).
+        qualifier: AGENTCORE_ENDPOINT_NAME,
         runtimeSessionId: handle.handle,
         contentType: 'application/json',
         accept: 'application/json',

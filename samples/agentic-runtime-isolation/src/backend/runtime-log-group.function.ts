@@ -22,7 +22,11 @@
  *   retention; the integration test deletes such a leftover and the README
  *   tells a deployer to check (ADR-0047).
  *
- * The PhysicalResourceId is the group name, so a replaced Runtime is a new
+ * The same is done for each named endpoint's group, `<id>-<endpoint>`, in
+ * `EndpointLogGroupNames`: the groups the agent writes to once every invoke
+ * names an endpoint (pin-each-agent-to-a-named-runtime-endpoint).
+ *
+ * The PhysicalResourceId is the DEFAULT group name, so a replaced Runtime is a new
  * group followed by a Delete of the old one. Writes nothing on success
  * (ADR-0019), one error line on failure, always answers CloudFormation.
  */
@@ -42,6 +46,13 @@ import { errorName, log } from '../shared/logger';
 /** The resource properties the construct writes; CloudFormation delivers scalars as strings. */
 export interface RuntimeLogGroupProperties {
   readonly LogGroupName: string;
+  /**
+   * The groups of the Runtime's named endpoints, `<id>-<endpoint>`, settled
+   * and deleted with `LogGroupName` (pin-each-agent-to-a-named-runtime-endpoint).
+   * One resource for all of a Runtime's groups keeps a stack of many agents
+   * under CloudFormation's 500-resource limit.
+   */
+  readonly EndpointLogGroupNames?: string[];
   readonly RetentionInDays: string | number;
   /** The data protection policy document, as JSON. */
   readonly DataProtectionPolicy: string;
@@ -110,12 +121,14 @@ export async function handleEvent(
     if (!name.startsWith(LOG_GROUP_PREFIX)) {
       return { status: 'SUCCESS', physicalResourceId: name || 'runtime-log-group' };
     }
-    try {
-      await logsClient.send(new DeleteLogGroupCommand({ logGroupName: name }));
-    } catch (error) {
-      if (!(error instanceof ResourceNotFoundException)) {
-        log.error('runtime log group delete failed', { logGroup: name, error: errorName(error) });
-        return { status: 'FAILED', physicalResourceId: name, reason: `DeleteLogGroup failed: ${errorName(error)}` };
+    for (const group of [name, ...endpointGroups(properties).filter((g) => g.startsWith(LOG_GROUP_PREFIX))]) {
+      try {
+        await logsClient.send(new DeleteLogGroupCommand({ logGroupName: group }));
+      } catch (error) {
+        if (!(error instanceof ResourceNotFoundException)) {
+          log.error('runtime log group delete failed', { logGroup: group, error: errorName(error) });
+          return { status: 'FAILED', physicalResourceId: name, reason: `DeleteLogGroup failed: ${errorName(error)}` };
+        }
       }
     }
     return { status: 'SUCCESS', physicalResourceId: name };
@@ -129,6 +142,10 @@ export async function handleEvent(
       reason: `LogGroupName must start with ${LOG_GROUP_PREFIX}`,
     };
   }
+  const extra = endpointGroups(properties);
+  if (extra.some((g) => typeof g !== 'string' || !g.startsWith(LOG_GROUP_PREFIX))) {
+    return { status: 'FAILED', physicalResourceId: name, reason: `EndpointLogGroupNames must each start with ${LOG_GROUP_PREFIX}` };
+  }
   const retention = Number(properties.RetentionInDays);
   if (!Number.isInteger(retention) || retention < 1) {
     return { status: 'FAILED', physicalResourceId: name, reason: 'RetentionInDays must be a positive integer' };
@@ -136,23 +153,31 @@ export async function handleEvent(
   if (typeof properties.DataProtectionPolicy !== 'string' || properties.DataProtectionPolicy.length === 0) {
     return { status: 'FAILED', physicalResourceId: name, reason: 'DataProtectionPolicy must be a JSON document' };
   }
-  try {
+  for (const group of [name, ...extra]) {
     try {
-      await withRetry(deps, () => logsClient.send(new CreateLogGroupCommand({ logGroupName: name })));
-    } catch (error) {
-      if (!(error instanceof ResourceAlreadyExistsException)) {
-        throw error;
+      try {
+        await withRetry(deps, () => logsClient.send(new CreateLogGroupCommand({ logGroupName: group })));
+      } catch (error) {
+        if (!(error instanceof ResourceAlreadyExistsException)) {
+          throw error;
+        }
       }
+      await withRetry(deps, () => logsClient.send(new PutRetentionPolicyCommand({ logGroupName: group, retentionInDays: retention })));
+      await withRetry(deps, () =>
+        logsClient.send(new PutDataProtectionPolicyCommand({ logGroupIdentifier: group, policyDocument: properties.DataProtectionPolicy })),
+      );
+    } catch (error) {
+      log.error('runtime log group settle failed', { logGroup: group, error: errorName(error) });
+      return { status: 'FAILED', physicalResourceId: name, reason: `${errorName(error)} on ${group}` };
     }
-    await withRetry(deps, () => logsClient.send(new PutRetentionPolicyCommand({ logGroupName: name, retentionInDays: retention })));
-    await withRetry(deps, () =>
-      logsClient.send(new PutDataProtectionPolicyCommand({ logGroupIdentifier: name, policyDocument: properties.DataProtectionPolicy })),
-    );
-    return { status: 'SUCCESS', physicalResourceId: name };
-  } catch (error) {
-    log.error('runtime log group settle failed', { logGroup: name, error: errorName(error) });
-    return { status: 'FAILED', physicalResourceId: name, reason: `${errorName(error)} on ${name}` };
   }
+  return { status: 'SUCCESS', physicalResourceId: name };
+}
+
+/** The named endpoints' groups from the properties; absent is none. */
+function endpointGroups(properties: RuntimeLogGroupProperties | undefined): string[] {
+  const names = properties?.EndpointLogGroupNames;
+  return Array.isArray(names) ? names : [];
 }
 
 const defaultSleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

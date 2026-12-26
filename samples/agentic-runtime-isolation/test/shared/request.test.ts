@@ -131,6 +131,7 @@ describe('IngressPipeline', () => {
       unitId: a.unitId,
       backend: 'default',
       runtimeArn: RUNTIME_ARN,
+      qualifier: 'live',
       prompt: 'hi',
       transactionToken: TXN_TOKEN,
       txn: 'txn-1',

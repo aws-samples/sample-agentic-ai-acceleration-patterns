@@ -15,7 +15,7 @@
  */
 
 import * as path from 'node:path';
-import { CustomResource, Duration, RemovalPolicy, Stack } from 'aws-cdk-lib';
+import { CustomResource, Duration, RemovalPolicy, Stack, Token } from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
@@ -24,7 +24,7 @@ import { Construct } from 'constructs';
 import { bundlingRoot } from './bundling-root.cdk';
 import { LogDrain } from './log-drain';
 import { acknowledgeGranularFinding } from './nag';
-import { registryParameterName } from './registry';
+import { isPinnedQualifier, registryParameterName } from './registry';
 
 /** The longest stream the `api-gateway` ingress relays (its integration timeout, spike V-5). */
 export const LONGEST_STREAM = Duration.minutes(2);
@@ -43,6 +43,8 @@ export interface RegistryEntryResourceProps {
   readonly backend: string;
   /** The Runtime ARN the route invokes. */
   readonly runtimeArn: string;
+  /** The named endpoint of that Runtime the route invokes; never `DEFAULT` (pin-each-agent-to-a-named-runtime-endpoint). */
+  readonly qualifier: string;
   /** (ADR-0032) The agent's needs, `<backend>/<action>`, granted whenever the agent is. */
   readonly needs: string[];
   /** (ADR-0032) The tools the agent may use, `<target>/<tool>` or `<target>/*`; may be empty. */
@@ -82,6 +84,9 @@ export class RegistryEntryResource extends Construct {
     const drain = props.drain ?? Duration.seconds(60).plus(LONGEST_STREAM);
     if (drain.toSeconds() < 1 || drain.toSeconds() > MAX_DRAIN.toSeconds()) {
       fail('drain', `must be from 1 to ${MAX_DRAIN.toSeconds()} seconds (got ${drain.toSeconds()})`);
+    }
+    if (!Token.isUnresolved(props.qualifier) && !isPinnedQualifier(props.qualifier)) {
+      fail('qualifier', `must name a Runtime endpoint other than DEFAULT (got ${String(props.qualifier)})`);
     }
     this.parameterName = registryParameterName(props.registryPrefix, props.backend);
     const stack = Stack.of(this);
@@ -130,6 +135,7 @@ export class RegistryEntryResource extends Construct {
       properties: {
         ParameterName: this.parameterName,
         RuntimeArn: props.runtimeArn,
+        Qualifier: props.qualifier,
         Needs: props.needs,
         Tools: props.tools,
         DelegatesTo: props.delegatesTo ?? [],

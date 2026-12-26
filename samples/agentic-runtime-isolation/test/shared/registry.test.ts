@@ -30,9 +30,9 @@ import { REGISTRY_PREFIX, RUNTIME_ARN } from '../helpers';
 
 const NEEDS = ['agent/read', 'agent/invoke']; // owned by backend `agent`, which the BackendRegistry tests resolve
 const TOOLS = ['invoices/*', 'crm/get_account'];
-const entryOf = (fields: Record<string, unknown> = {}) => JSON.stringify({ runtimeArn: RUNTIME_ARN, needs: NEEDS, tools: TOOLS, version: 1, status: 'active', ...fields });
+const entryOf = (fields: Record<string, unknown> = {}) => JSON.stringify({ runtimeArn: RUNTIME_ARN, qualifier: 'live', needs: NEEDS, tools: TOOLS, version: 1, status: 'active', ...fields });
 const ENTRY = entryOf();
-const PARSED = { runtimeArn: RUNTIME_ARN, needs: NEEDS, tools: TOOLS, delegatesTo: [], version: 1, status: 'active' };
+const PARSED = { runtimeArn: RUNTIME_ARN, qualifier: 'live', needs: NEEDS, tools: TOOLS, delegatesTo: [], version: 1, status: 'active' };
 
 describe('need and tool names (ADR-0032)', () => {
   it('isValidNeedName: <owner>/<action> of [a-z0-9-], 3 to 128 characters', () => {

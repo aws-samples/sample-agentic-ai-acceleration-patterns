@@ -13,7 +13,7 @@ import {
   runtimePayload,
 } from '../../src/backend/agentcore-runtime.transport';
 import type { ValidatedRequest } from '../../src/backend/backend';
-import { RUNTIME_ARN } from '../helpers';
+import { RUNTIME_ARN, RUNTIME_QUALIFIER } from '../helpers';
 
 /** The `agentcore-runtime` backend's five concerns on the request path (spec §3.4, ADR-0011, ADR-0012, ADR-0024). */
 const credentials = { accessKeyId: 'ASIA-SYNTHETIC', secretAccessKey: 'synthetic-secret', sessionToken: 'synthetic-token', expiration: '2026-01-01T00:15:00.000Z' };
@@ -23,6 +23,7 @@ const request = (overrides: Partial<ValidatedRequest> = {}): ValidatedRequest =>
   unitId: 's-abcdefghijklmnopqrstuvwxyz-conversationA1x0001',
   backend: 'agent',
   runtimeArn: RUNTIME_ARN,
+  qualifier: RUNTIME_QUALIFIER,
   prompt: 'hello',
   ...overrides,
 });

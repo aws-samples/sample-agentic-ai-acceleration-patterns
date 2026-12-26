@@ -444,6 +444,14 @@ integration run with a failing credential has not been made.
   is seen (T-64, ADR-0033).
 - Size the MicroVM memory quota and the `nitro` capacity for your peak
   number of live tenants (T-56, T-58).
+- Keep `bedrock-agentcore:UpdateAgentRuntime` and
+  `bedrock-agentcore:UpdateAgentRuntimeEndpoint` on the `agentcore` runtime
+  to the release role (the role your pipeline deploys with), with an SCP or
+  a permission boundary, and alarm on either call by any other principal.
+  The tool invokes the named endpoint `live`, pinned to one runtime version,
+  so a version made outside a release reaches no tenant; the runtime's
+  resource policy cannot restrict these actions
+  ([decision](adr/pin-the-agentcore-runtime-to-a-named-endpoint.md)).
 - Review the accepted threats in [threat-model.md](threat-model.md) against
   your own risk appetite, in particular T-6 (code, not IAM, keeps the tenant
   on `microvm` and `agentcore`).

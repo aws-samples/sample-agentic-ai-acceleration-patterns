@@ -18,11 +18,11 @@
  */
 
 import { GetParameterCommand, ParameterNotFound, SSMClient } from '@aws-sdk/client-ssm';
-import { BACKEND_NAME_PATTERN, type RegistryConfig } from './config';
+import { BACKEND_NAME_PATTERN, isPinnedQualifier, type RegistryConfig, RUNTIME_ENDPOINT_NAME, RUNTIME_QUALIFIER_PATTERN } from './config';
 import { sharedHandler } from './http';
 
-/** The name rule lives in config.ts (which validates `RI_DEFAULT_BACKEND` without loading the SSM client); re-exported for the CDK side. */
-export { BACKEND_NAME_PATTERN };
+/** The name rules live in config.ts (which validates `RI_DEFAULT_BACKEND` without loading the SSM client); re-exported for the CDK side. */
+export { BACKEND_NAME_PATTERN, isPinnedQualifier, RUNTIME_ENDPOINT_NAME, RUNTIME_QUALIFIER_PATTERN };
 
 /** The route suffix under every backend name (spec §5). */
 export const ROUTE = 'invocations';
@@ -46,6 +46,8 @@ export const REGISTRY_TOOLS_SEGMENT = 'tools/';
 export interface RegistryEntry {
   /** The AgentCore Runtime ARN the route invokes. */
   readonly runtimeArn: string;
+  /** The named endpoint of that Runtime the route invokes: never `DEFAULT` (pin-each-agent-to-a-named-runtime-endpoint). */
+  readonly qualifier: string;
   /** `A.needs` (P-13): the agent's own actions, `<backend>/<action>`, granted whenever the agent is. Non-empty. */
   readonly needs: string[];
   /** `A.tools` (P-13): `<target>/<tool>` or `<target>/*`. May be empty: the agent then holds only its needs. */
@@ -233,7 +235,7 @@ export function parseRegistryEntry(raw: string, scope: RegistryScope = {}): Regi
     throw new Error('registry entry is not an object');
   }
   const record = value as Record<string, unknown>;
-  const { runtimeArn, needs, tools, version, status, delegatesTo } = record;
+  const { runtimeArn, qualifier, needs, tools, version, status, delegatesTo } = record;
   if ('scopes' in record || needs === undefined || tools === undefined) {
     throw new RegistryEntryShapeError();
   }
@@ -247,6 +249,11 @@ export function parseRegistryEntry(raw: string, scope: RegistryScope = {}): Regi
   }
   if (scope.account !== undefined && account !== scope.account) {
     throw new Error('registry entry runtimeArn is outside the ingress account');
+  }
+  // Required: an entry without one would invoke DEFAULT, which serves every
+  // new version at once (pin-each-agent-to-a-named-runtime-endpoint).
+  if (!isPinnedQualifier(qualifier)) {
+    throw new Error('registry entry qualifier must name a Runtime endpoint other than DEFAULT');
   }
   if (!Array.isArray(needs) || needs.length === 0 || needs.some((n) => !isValidNeedName(n))) {
     throw new Error('registry entry needs must be a non-empty list of need names');
@@ -272,6 +279,7 @@ export function parseRegistryEntry(raw: string, scope: RegistryScope = {}): Regi
   }
   return {
     runtimeArn: runtimeArn as string,
+    qualifier,
     needs: needs as string[],
     tools: tools as string[],
     delegatesTo: delegates as string[],

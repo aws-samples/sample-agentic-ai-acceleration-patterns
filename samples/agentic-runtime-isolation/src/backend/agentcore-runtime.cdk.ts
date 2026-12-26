@@ -11,8 +11,11 @@
  * the ingress role's invoke grant is conditioned on (ADR-0024), and a
  * request-header allowlist that carries the credential header and the
  * transaction-token header (ADR-0031), and nothing else.
- * A custom resource puts a data protection policy on the Runtime's log group
- * that masks any header value an agent might log (T-18, M-12).
+ * A named endpoint pinned to one Runtime version is what the ingress and the
+ * Gateway target invoke, never DEFAULT
+ * (adr/pin-each-agent-to-a-named-runtime-endpoint.md).
+ * A custom resource puts a data protection policy on each endpoint's log
+ * group that masks any header value an agent might log (T-18, M-12).
  */
 
 import * as fs from 'node:fs';
@@ -25,7 +28,7 @@ import * as s3assets from 'aws-cdk-lib/aws-s3-assets';
 import { Construct } from 'constructs';
 import { RUNTIME_HEADERS } from './agentcore-runtime.transport';
 import type { BackendTransportOptions, IBackend } from './backend.cdk';
-import { AGENT_ENV } from '../shared/config';
+import { AGENT_ENV, RUNTIME_ENDPOINT_NAME } from '../shared/config';
 import { customResourceFunction } from '../shared/custom-resource.cdk';
 import { acknowledgeGranularFinding, nagFindingResource } from '../shared/nag';
 
@@ -80,11 +83,18 @@ export interface AgentCoreRuntimeBackendProps {
   readonly transports: BackendTransportOptions;
   /**
    * Tags on the Runtime, given at creation so the service copies them to the
-   * DEFAULT endpoint (checked 2026-10-28). `AgentBackend` sets
-   * `ri:ingress = <ingressId>`, the condition on the ingress role's invoke
-   * grant (ADR-0024).
+   * DEFAULT endpoint (checked 2026-10-28), and on the named endpoint.
+   * `AgentBackend` sets `ri:ingress = <ingressId>`, the condition on the
+   * ingress role's invoke grant (ADR-0024), which covers the endpoint ARN.
    */
   readonly tags?: Record<string, string>;
+  /**
+   * The approved Runtime version the named endpoint serves
+   * (pin-each-agent-to-a-named-runtime-endpoint). Default: the version this
+   * deployment creates, so the endpoint moves only when the stack does. Set
+   * it to hold the endpoint on an earlier version while a new one is staged.
+   */
+  readonly runtimeVersion?: string;
   /**
    * The Runtime platform version, written to the template so a deployment
    * does not depend on the service default of the day it was created
@@ -99,8 +109,15 @@ export type RuntimePlatformVersion = 'V1' | 'V2';
 /** The platform version a Runtime gets when none is given (ADR-0050). */
 export const DEFAULT_PLATFORM_VERSION: RuntimePlatformVersion = 'V2';
 
-/** The endpoint the Runtime logs under; the only one this sample creates. */
-const RUNTIME_ENDPOINT = 'DEFAULT';
+/**
+ * The service's own endpoint, which moves to every new version at once. The
+ * ingress never invokes it (pin-each-agent-to-a-named-runtime-endpoint); its
+ * log group is still settled, because the service creates it.
+ */
+const SERVICE_DEFAULT_ENDPOINT = 'DEFAULT';
+
+/** A Runtime version id as the service writes it: a positive integer. */
+const RUNTIME_VERSION_PATTERN = /^[1-9][0-9]{0,4}$/;
 
 /**
  * What the data protection policy masks (T-18, M-12). Each pattern covers a
@@ -185,10 +202,16 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
   readonly executionRole: iam.Role;
   /** The L1, for the Gateway target helper and for tests. */
   readonly runtime: agentcore.CfnRuntime;
-  /** The Runtime's own log group name, `/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`, settled by `logGroupResource` (T-18). */
+  /** The named endpoint every invoke goes through, pinned to one Runtime version (pin-each-agent-to-a-named-runtime-endpoint). */
+  readonly endpoint: agentcore.CfnRuntimeEndpoint;
+  /** The endpoint name: the qualifier on `InvokeAgentRuntime`, in the registry entry and on the Gateway target. Never `DEFAULT`. */
+  readonly qualifier: string;
+  /** The service DEFAULT endpoint's log group, `/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`, settled by `logGroupResource` (T-18). */
   readonly logGroupName: string;
-  /** The custom resource that puts retention and the data protection policy on that group (T-18, M-12). */
+  /** The custom resource that puts retention and the data protection policy on that group and the endpoint's (T-18, M-12). */
   readonly logGroupResource: CustomResource;
+  /** The named endpoint's log group, `/aws/bedrock-agentcore/runtimes/<id>-<qualifier>`, where the agent's lines land; settled by `logGroupResource` too. */
+  readonly endpointLogGroupName: string;
   /** The resource policy written by `bindIngress`; undefined until then. */
   resourcePolicy?: agentcore.CfnResourcePolicy;
 
@@ -197,6 +220,9 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
 
     if (!fs.existsSync(path.join(props.codePath, AGENT_ENTRY_POINT))) {
       throw new Error(`agent.codePath: ${props.codePath} must contain ${AGENT_ENTRY_POINT}`);
+    }
+    if (props.runtimeVersion !== undefined && !Token.isUnresolved(props.runtimeVersion) && !RUNTIME_VERSION_PATTERN.test(props.runtimeVersion)) {
+      throw new Error(`agent.runtimeVersion: must be a Runtime version number such as '3' (got ${props.runtimeVersion})`);
     }
     const code = new s3assets.Asset(this, 'AgentCode', { path: props.codePath });
 
@@ -300,6 +326,22 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
     this.runtime.node.addDependency(this.executionRole);
     this.resourceArn = this.runtime.attrAgentRuntimeArn;
 
+    // The named endpoint (pin-each-agent-to-a-named-runtime-endpoint). The
+    // service's DEFAULT endpoint moves to every new version the moment it is
+    // created, by whoever creates it; this one serves the version written
+    // here and moves only through UpdateAgentRuntimeEndpoint, which the
+    // hardening checklist keeps to the release role. Same tags as the Runtime:
+    // the ingress role's invoke grant is conditioned on `ri:ingress` on both
+    // ARNs (ADR-0024), and InvokeAgentRuntime authorises both.
+    this.qualifier = RUNTIME_ENDPOINT_NAME;
+    this.endpoint = new agentcore.CfnRuntimeEndpoint(this, 'Endpoint', {
+      agentRuntimeId: this.runtime.attrAgentRuntimeId,
+      name: this.qualifier,
+      agentRuntimeVersion: props.runtimeVersion ?? this.runtime.attrAgentRuntimeVersion,
+      description: 'runtime-isolation sample: the endpoint the ingress invokes, pinned to one approved Runtime version',
+      tags: props.tags,
+    });
+
     // The Runtime logs to `/aws/bedrock-agentcore/runtimes/<id>-DEFAULT`, a
     // group the SERVICE creates at CreateAgentRuntime, so the stack cannot
     // own it as an AWS::Logs::LogGroup (AlreadyExists, integration run
@@ -316,7 +358,10 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
     // join the LogDrain (ADR-0019) without a dependency cycle; the
     // integration test deletes such a leftover and the README says to check
     // (ADR-0047).
-    this.logGroupName = `/aws/bedrock-agentcore/runtimes/${this.runtime.attrAgentRuntimeId}-${RUNTIME_ENDPOINT}`;
+    // Each endpoint has its own group, `<id>-<endpoint>`: the DEFAULT one the
+    // service creates, and the named one the agent writes to. Both are settled.
+    this.logGroupName = `/aws/bedrock-agentcore/runtimes/${this.runtime.attrAgentRuntimeId}-${SERVICE_DEFAULT_ENDPOINT}`;
+    this.endpointLogGroupName = `/aws/bedrock-agentcore/runtimes/${this.runtime.attrAgentRuntimeId}-${this.qualifier}`;
     const logGroupFn = customResourceFunction(
       this,
       'LogGroupFunction',
@@ -335,16 +380,21 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
       }),
     );
     acknowledgeGranularFinding(logGroupFn, `AwsSolutions-IAM5[Resource::${nagFindingResource(this, logGroupArn)}]`, logReason);
+    // One resource for both groups: a second per agent would put a stack of
+    // 20 agents over CloudFormation's 500-resource limit.
     this.logGroupResource = new CustomResource(this, 'LogGroup', {
       serviceToken: logGroupFn.functionArn,
       resourceType: 'Custom::RuntimeIsolationRuntimeLogGroup',
       properties: {
         LogGroupName: this.logGroupName,
+        EndpointLogGroupNames: [this.endpointLogGroupName],
         RetentionInDays: logs.RetentionDays.ONE_MONTH,
         DataProtectionPolicy: Stack.of(this).toJsonString(runtimeLogDataProtectionPolicy()),
       },
     });
-    this.logGroupResource.node.addDependency(this.runtime);
+    // After the endpoint: its group must hold the policy before the first
+    // invoke can write to it, and on delete it goes before the endpoint.
+    this.logGroupResource.node.addDependency(this.runtime, this.endpoint);
   }
 
   /**
@@ -359,9 +409,14 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
    * Both statements name the Runtime ARN alone. `PutResourcePolicy` requires
    * every statement to carry exactly one `Resource`, equal to the ARN the
    * policy is attached to (`<arn>/*` is refused with a ValidationException,
-   * seen 2026-10-28). The ingress invokes by Runtime ARN, so this one
-   * resource is the one the gate must cover; the endpoint form in the
-   * ingress grant (ADR-0024) is the identity half only.
+   * seen 2026-10-28). The ingress invokes the Runtime ARN with the named
+   * endpoint as qualifier; the service authorises an invoke against both the
+   * Runtime and the endpoint, and a Runtime policy that refuses it refuses
+   * it on every endpoint, so this one policy still gates every invoke. Its
+   * actions are the data-plane ones only: a resource policy on a Runtime
+   * does not apply to `UpdateAgentRuntime` or `UpdateAgentRuntimeEndpoint`,
+   * which the hardening checklist keeps to the release role in IAM
+   * (pin-each-agent-to-a-named-runtime-endpoint).
    */
   bindIngress(ingressRoleArn: string): agentcore.CfnResourcePolicy {
     if (this.resourcePolicy !== undefined) {
@@ -412,10 +467,12 @@ export class AgentCoreRuntimeBackend extends Construct implements IBackend {
       credentialProviderConfigurations: [{ credentialProviderType: 'GATEWAY_IAM_ROLE' }],
     });
     target.addPropertyDeletionOverride('TargetConfiguration.Http.Connector');
+    // The named endpoint, never DEFAULT (pin-each-agent-to-a-named-runtime-endpoint).
     target.addPropertyOverride('TargetConfiguration.Http.AgentcoreRuntime', {
       Arn: this.resourceArn,
-      Qualifier: 'DEFAULT',
+      Qualifier: this.qualifier,
     });
+    target.node.addDependency(this.endpoint);
     return target;
   }
 }

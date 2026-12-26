@@ -15,7 +15,7 @@ SPDX-License-Identifier: MIT-0
 | [0007](./0007-downscope-by-requiring-a-narrowed-bearer-token.md) | Downscope by requiring a narrowed bearer token, not by exchanging at ingress | Superseded by ADR-0031 | - | 2026-10-26 |
 | [0008](./0008-give-the-agent-a-role-with-no-tenant-data.md) | Give the agent an execution role with no tenant-scoped permission | Accepted | Amended by ADR-0018, ADR-0026 | 2026-10-26 |
 | [0009](./0009-choose-the-default-ingress-by-measurement.md) | Choose the recommended ingress by measurement, after security parity | Accepted | Amended by ADR-0029 | 2026-10-26 |
-| [0010](./0010-declare-the-runtime-gateway-target-with-a-raw-override.md) | Declare the Gateway's Runtime target with a typed raw override | Accepted | - | 2026-10-26 |
+| [0010](./0010-declare-the-runtime-gateway-target-with-a-raw-override.md) | Declare the Gateway's Runtime target with a typed raw override | Accepted | Amended by [pin-each-agent-to-a-named-runtime-endpoint](./pin-each-agent-to-a-named-runtime-endpoint.md) | 2026-10-26 |
 | [0011](./0011-model-the-compute-service-as-a-backend-agentcore-first.md) | Model the compute service as a backend, with AgentCore Runtime first | Accepted | Amended by ADR-0024, ADR-0032, ADR-0050 | 2026-10-26 |
 | [0012](./0012-vend-tenant-scoped-credentials-at-ingress-and-forward-them.md) | Vend tenant-scoped credentials at the ingress and forward them to the backend | Accepted | Amended by ADR-0018 | 2026-10-26 |
 | [0013](./0013-make-session-mapping-an-optional-module.md) | Make session mapping an optional module; a fresh unit per request by default | Accepted | Amended by ADR-0024, ADR-0039 | 2026-10-26 |
@@ -29,7 +29,7 @@ SPDX-License-Identifier: MIT-0
 | [0021](./0021-make-per-tenant-cloudwatch-metrics-opt-in.md) | Make per-tenant CloudWatch metrics opt-in, off by default | Accepted | Amends ADR-0017 | 2026-10-27 |
 | [0022](./0022-bound-the-tvm-credential-cache-and-share-one-sts-call-per-tag-set.md) | Bound the TVM credential cache and share one STS call per tag set | Accepted | - | 2026-10-27 |
 | [0023](./0023-tune-the-ingress-cold-and-hot-paths-by-measurement.md) | Tune the ingress cold and hot paths by measurement | Accepted | Amends ADR-0015; Amended by ADR-0043 (change 6) | 2026-10-27 |
-| [0024](./0024-share-one-ingress-across-runtimes-through-a-backend-registry.md) | Share one ingress across several Runtimes through a backend registry | Accepted | Amends ADR-0003, ADR-0011, ADR-0013; Amended by ADR-0025, ADR-0032, ADR-0035, ADR-0042 | 2026-10-28 |
+| [0024](./0024-share-one-ingress-across-runtimes-through-a-backend-registry.md) | Share one ingress across several Runtimes through a backend registry | Accepted | Amends ADR-0003, ADR-0011, ADR-0013; Amended by ADR-0025, ADR-0032, ADR-0035, ADR-0042, [pin-each-agent-to-a-named-runtime-endpoint](./pin-each-agent-to-a-named-runtime-endpoint.md) | 2026-10-28 |
 | [0025](./0025-give-each-backend-its-own-scopes-registered-at-deploy.md) | Give each backend its own scopes, registered with the identity provider at deploy | Superseded by ADR-0030 | Amends ADR-0005, ADR-0024 | 2026-10-29 |
 | [0026](./0026-defer-requiremmdsv2-until-cloudformation-exposes-it.md) | Defer `requireMMDSV2` until CloudFormation exposes it | Accepted | Amends ADR-0008 | 2026-10-30 |
 | [0027](./0027-lowercase-the-gateway-name-to-match-its-arn.md) | Lowercase the Gateway name to match its ARN | Accepted | - | 2026-10-30 |
@@ -52,7 +52,7 @@ SPDX-License-Identifier: MIT-0
 | [0044](./0044-publish-from-the-construct-and-drive-the-integration-test-with-the-cdk-cli.md) | Publish from the construct, and drive the integration test with the CDK CLI over stack outputs | Accepted | - (records three deviations from `docs/sample-standard.md` §1.1, §4.5, §5.2) | 2026-11-04 |
 | [0045](./0045-bound-the-transaction-token-at-10240-bytes.md) | Bound the transaction token at 10,240 bytes | Accepted | Amends ADR-0041 | 2026-11-04 |
 | [0046](./0046-close-the-signer-grant-path-keep-explicit-tool-lists-and-recheck-need-ownership.md) | Close the signer grant path, keep explicit tool lists explicit, and re-check need ownership at the ingress | Accepted | Amends ADR-0032, ADR-0037 | 2026-11-04 |
-| [0047](./0047-mask-header-values-in-the-runtime-log-group.md) | Mask header values in the Runtime log group with a data protection policy, set from a custom resource | Accepted | Amends ADR-0019 | 2026-11-06 |
+| [0047](./0047-mask-header-values-in-the-runtime-log-group.md) | Mask header values in the Runtime log group with a data protection policy, set from a custom resource | Accepted | Amends ADR-0019; Amended by [pin-each-agent-to-a-named-runtime-endpoint](./pin-each-agent-to-a-named-runtime-endpoint.md) | 2026-11-06 |
 | [0048](./0048-delegate-between-agents-through-the-ingress.md) | Delegate between agents through the ingress, with a replacement transaction token | Accepted | Amends ADR-0031, ADR-0032 | 2026-11-09 |
 | [0049](./0049-reserve-concurrency-for-the-authoriser-too-and-size-the-stage-throttle-under-it.md) | Reserve concurrency for the authoriser as well as the integration Lambda, and size the stage throttle under it | Accepted | Amends ADR-0023, ADR-0029, ADR-0043 | 2026-11-11 |
 | [0050](./0050-run-the-agent-on-runtime-platform-version-v2.md) | Run the agent on Runtime platform version V2, set explicitly, with the nonce drawn on the first request | Accepted | Amends ADR-0011 | 2026-11-13 |
@@ -62,3 +62,4 @@ SPDX-License-Identifier: MIT-0
 | [0054](./0054-drive-the-platform-scenarios-through-the-front-door-edge.md) | Drive the platform scenarios through the front door's edge | Accepted | Amends ADR-0052 | 2026-11-21 |
 | [0055](./0055-bundle-from-the-package-directory-not-the-working-directory.md) | Bundle from the package directory, not the working directory | Accepted | - | 2026-11-20 |
 | | [Scope session files with the Runtime S3 bucket mount, and keep tenant data on vended credentials](./scope-session-files-with-the-runtime-s3-bucket-mount.md) | Proposed | - | 2026-11-24 |
+| | [Pin each agent to a named Runtime endpoint, and keep endpoint updates to the release role](./pin-each-agent-to-a-named-runtime-endpoint.md) | Accepted | Amends ADR-0010, ADR-0024, ADR-0047 | 2026-12-26 |

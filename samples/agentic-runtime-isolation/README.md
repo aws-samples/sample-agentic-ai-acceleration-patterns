@@ -713,8 +713,8 @@ Every resource has `RemovalPolicy.DESTROY`; policies go before their
 targets (ADR-0040), the log drain waits about 90 s (ADR-0019), and KMS keys
 enter their deletion window. Afterwards remove the two vendor scopes
 (`DELETE /platform/scopes/{scope}`) if you added them, and check that no
-`/aws/bedrock-agentcore/runtimes/<runtimeId>-DEFAULT` log group is left:
-the stack deletes it (ADR-0047), but a line the Runtime writes in the
+`/aws/bedrock-agentcore/runtimes/<runtimeId>-DEFAULT` or `-live` log group is left:
+the stack deletes both (ADR-0047), but a line the Runtime writes in the
 seconds between that delete and its own recreates the group outside the
 stack, with no retention. The same check applies after a deploy that
 replaced the Runtime: the old Runtime's group is deleted while it drains.
@@ -841,6 +841,14 @@ Each item is a deployer action or an accepted risk in
       (M-20, M-29, M-30, T-39, T-40).
 - [ ] **Alarm on any other principal** calling `InvokeAgentRuntime` or
       assuming a tenant role (M-22, T-32).
+- [ ] **Keep `bedrock-agentcore:UpdateAgentRuntime` and
+      `bedrock-agentcore:UpdateAgentRuntimeEndpoint` to the release role**
+      (the role your pipeline deploys with), with an SCP or a permission
+      boundary, and alarm on either call by any other principal. Every agent
+      is invoked through its named endpoint `live`, pinned to one Runtime
+      version; moving `live` (or `agent.runtimeVersion`) is the release. The
+      Runtime resource policy cannot do this: it covers the invoke actions
+      only ([pin-each-agent-to-a-named-runtime-endpoint](./adr/pin-each-agent-to-a-named-runtime-endpoint.md); M-88, T-110).
 - [ ] **Leave `perTenantMetrics` off at scale**, or accept 9 × (1 + agents)
       custom metrics per tenant per ingress (M-28, T-38).
 - [ ] **Change the removal policies** from `DESTROY` (M-23).

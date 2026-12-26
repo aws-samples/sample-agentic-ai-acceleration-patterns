@@ -153,6 +153,8 @@ export async function handleRequest(event: APIGatewayProxyEvent, out: ResponseWr
     tenantId: request.tenantId,
     backend: request.backend,
     agent: request.backend,
+    // The named endpoint invoked (pin-each-agent-to-a-named-runtime-endpoint): an identifier, not a secret.
+    qualifier: request.qualifier,
     txn: request.txn,
     grantSize: request.grantSize,
     mint: request.mint,

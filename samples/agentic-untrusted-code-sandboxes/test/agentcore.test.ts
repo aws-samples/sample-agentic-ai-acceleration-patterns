@@ -16,7 +16,7 @@ import type { RegistryRow, RunOutcome, SandboxHandle, TenantCredentials } from '
 import { NO_ANSWER_MARGIN_MS } from '../src/backend';
 import { AGENTCORE_START_CAP_MS, AgentcoreBackend } from '../src/backends/agentcore';
 import {
-  buildJob, newNonce, resultProof, sessionIdFor, type RunJob, type RunResult,
+  AGENTCORE_ENDPOINT_NAME, buildJob, newNonce, resultProof, sessionIdFor, type RunJob, type RunResult,
 } from '../src/protocol';
 
 const RUNTIME_ARN = 'arn:aws:bedrock-agentcore:eu-west-1:ACCOUNT_ID:runtime/Example_runtime-AbCdEfGhIj';
@@ -407,5 +407,29 @@ describe('stop', () => {
     const { backend, handle } = await started();
     mock.on(StopRuntimeSessionCommand).rejects(new ThrottlingException({ message: 'slow down', $metadata: {} }));
     await expect(backend.stop(handle)).rejects.toThrow(/slow down/);
+  });
+});
+
+describe('the pinned endpoint (adr/pin-the-agentcore-runtime-to-a-named-endpoint.md)', () => {
+  test('the endpoint name is a well-formed endpoint name and never DEFAULT', () => {
+    expect(AGENTCORE_ENDPOINT_NAME).toMatch(/^[a-zA-Z][a-zA-Z0-9_]{0,47}$/);
+    expect(AGENTCORE_ENDPOINT_NAME.toUpperCase()).not.toBe('DEFAULT');
+  });
+
+  test('run names the endpoint as the qualifier, never DEFAULT', async () => {
+    const { backend, handle } = await started();
+    const job = jobFor(handle);
+    mock.on(InvokeAgentRuntimeCommand).resolves(body(JSON.stringify(resultFor(job, handle.nonce))));
+    await backend.run(handle, job);
+    const input = mock.commandCalls(InvokeAgentRuntimeCommand)[0].args[0].input;
+    expect(input.qualifier).toBe(AGENTCORE_ENDPOINT_NAME);
+    expect(String(input.qualifier).toUpperCase()).not.toBe('DEFAULT');
+  });
+
+  test('stop names the same endpoint as the invoke that started the session', async () => {
+    const { backend, handle } = await started();
+    mock.on(StopRuntimeSessionCommand).resolves({});
+    await backend.stop(handle);
+    expect(mock.commandCalls(StopRuntimeSessionCommand)[0].args[0].input.qualifier).toBe(AGENTCORE_ENDPOINT_NAME);
   });
 });

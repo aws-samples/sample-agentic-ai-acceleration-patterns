@@ -12,6 +12,7 @@
 
 import { BedrockAgentCoreClient, InvokeAgentRuntimeCommand } from '@aws-sdk/client-bedrock-agentcore';
 import type { BackendResponse, HeaderTransportBackend, InvokeBackend, ValidatedRequest } from './backend';
+import { isPinnedQualifier } from '../shared/config';
 import { endpointHost, preconnect, sharedHandler } from '../shared/http';
 import type { VendedCredentials } from '../shared/tvm';
 
@@ -93,8 +94,15 @@ export class AgentCoreRuntimeBackend implements InvokeBackend, HeaderTransportBa
     if (request.runtimeArn.length === 0) {
       throw new Error('AgentCoreRuntimeBackend: no runtime ARN to invoke');
     }
+    // The registry already refuses it; checked again here because an invoke
+    // without a pinned qualifier would reach DEFAULT, which serves every new
+    // version at once (pin-each-agent-to-a-named-runtime-endpoint).
+    if (!isPinnedQualifier(request.qualifier)) {
+      throw new Error('AgentCoreRuntimeBackend: the qualifier must name a Runtime endpoint other than DEFAULT');
+    }
     const command = new InvokeAgentRuntimeCommand({
       agentRuntimeArn: request.runtimeArn,
+      qualifier: request.qualifier,
       runtimeSessionId: request.unitId,
       contentType: 'application/json',
       accept: 'text/event-stream, application/json',

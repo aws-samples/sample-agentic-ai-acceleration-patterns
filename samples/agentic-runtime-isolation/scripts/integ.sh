@@ -22,7 +22,7 @@
 #      the tenants and users; write plan `standard` and the subscriptions per
 #      stack with the vendor operations (SigV4); AA writes A2's cut; seed the
 #      demo items.
-#   3..9, 9-registry, 11..20, 22..24 on both all-on stacks (api-gateway,
+#   3..9, 9-endpoint, 9-registry, 11..20, 22..24 on both all-on stacks (api-gateway,
 #      agentcore-gateway); 25 (delegation, ADR-0048) on api-gateway, SKIP on
 #      agentcore-gateway; 4a, the `scope: 'user'` half of 4b and the limits
 #      step on their own stacks; 19 (MU) on the multi-tenant stack; 21 on the
@@ -782,6 +782,53 @@ run_all_on() { # SUFFIX
   note "stream 10: TTFB ${LAST_TTFB}s total ${LAST_TOTAL}s"
   end_step
 
+  # Issue 152 (adr/pin-each-agent-to-a-named-runtime-endpoint.md): every invoke names the agent's
+  # endpoint `live`, pinned to one Runtime version, never DEFAULT.
+  begin "9-endpoint ${INGRESS}" "named Runtime endpoint: each entry names live; live is READY on its Runtime's version; the ingress invokes through it; a direct invoke of live is denied (P-1)"
+  local ep_agent ep_entry ep_q ep_rid ep_rt_version ep_json ep_conv="integConversation${RUN}e"
+  for ep_agent in default billing; do
+    ep_entry="$(param "${REGISTRY_PREFIX}backends/${ep_agent}" 2>/dev/null || true)"
+    ep_q="$(jq -r '.qualifier // empty' <<<"$ep_entry" 2>/dev/null || true)"
+    check "backends/${ep_agent} names qualifier live (got '${ep_q}')" eq "$ep_q" live
+    ep_rid="$(jq -r '.runtimeArn // empty' <<<"$ep_entry" 2>/dev/null || true)"; ep_rid="${ep_rid##*/}"
+    ep_rt_version="$(aws bedrock-agentcore-control get-agent-runtime --agent-runtime-id "$ep_rid" --query agentRuntimeVersion --output text 2>/dev/null || true)"
+    ep_json="$(aws bedrock-agentcore-control get-agent-runtime-endpoint --agent-runtime-id "$ep_rid" --endpoint-name live --output json 2>/dev/null || echo '{}')"
+    check "${ep_agent}: endpoint live is READY (got $(jq -r '.status // "none"' <<<"$ep_json"))" eq "$(jq -r '.status // empty' <<<"$ep_json")" READY
+    check "${ep_agent}: endpoint live serves Runtime version ${ep_rt_version:-unknown} (got $(jq -r '.liveVersion // "none"' <<<"$ep_json"))" \
+      eq "$(jq -r '.liveVersion // empty' <<<"$ep_json")" "${ep_rt_version:-unknown}"
+    note "${ep_agent}: qualifier ${ep_q:-none}, endpoint live on v$(jq -r '.liveVersion // "none"' <<<"$ep_json") of Runtime v${ep_rt_version:-unknown}"
+  done
+  if aws bedrock-agentcore invoke-agent-runtime --agent-runtime-arn "$RUNTIME_ARN" --qualifier live \
+      --runtime-session-id "integ-direct-live-$(printf '%032d' "$RUN")" --payload '{"prompt":"report"}' \
+      --cli-binary-format raw-in-base64-out "${LIB_TMP}/direct-live.out" >/dev/null 2>"${LIB_TMP}/direct-live.err"; then
+    check "the runner invoked the live endpoint directly" false
+  else
+    check "direct invoke of live failed, but not with AccessDenied" grep -q AccessDenied "${LIB_TMP}/direct-live.err"
+    note "direct invoke of live -> AccessDeniedException"
+  fi
+  sleep 1
+  local ep_since
+  ep_since="$(( $(date +%s) * 1000 ))"
+  status="$(invoke "$ENDPOINT" A1_ACCESS "$(body "$ep_conv" report)")"; check "A1 report through the ingress: HTTP 200 (got ${status})" eq "$status" 200
+  if [[ "$INGRESS" == api-gateway ]]; then
+    check "the request served line names qualifier live" \
+      wait_log "$REQUEST_LOGS" "$ep_since" '"request served"' ".message == \"request served\" and .tenantId == \"${TENANT_A}\" and .qualifier == \"live\""
+    note "request served with qualifier live"
+  else
+    # The ingress Gateway is the one with a target named after the agent; the tools gateways' targets are tool targets.
+    local ep_gw ep_target ep_tq=""
+    for ep_gw in $(aws cloudformation describe-stack-resources --stack-name "${STACK_PREFIX}-${INGRESS}" \
+        --query "StackResources[?ResourceType=='AWS::BedrockAgentCore::Gateway'].PhysicalResourceId" --output text 2>/dev/null || true); do
+      ep_target="$(aws bedrock-agentcore-control list-gateway-targets --gateway-identifier "$ep_gw" --query "items[?name=='default'].targetId | [0]" --output text 2>/dev/null || true)"
+      [[ -n "$ep_target" && "$ep_target" != None ]] || continue
+      ep_tq="$(aws bedrock-agentcore-control get-gateway-target --gateway-identifier "$ep_gw" --target-id "$ep_target" --output json 2>/dev/null | jq -r '.. | objects | select(has("qualifier")) | .qualifier' 2>/dev/null | head -1 || true)"
+      break
+    done
+    check "the Gateway target default invokes qualifier live (got '${ep_tq}')" eq "$ep_tq" live
+    note "Gateway target default -> qualifier ${ep_tq:-none}"
+  fi
+  end_step
+
   begin "9-registry ${INGRESS}" "registry: billing's entry (needs, tools, version); unknown backend; a backend added and drained after the deploy (ADR-0024)"
   local entry
   entry="$(param "${REGISTRY_PREFIX}backends/billing" 2>/dev/null || true)"
@@ -802,7 +849,7 @@ run_all_on() { # SUFFIX
     aws dynamodb put-item --table-name "$table" --item '{"PK":{"S":"NAME#late"},"SK":{"S":"#NAME"},"kind":{"S":"agent"},"owner":{"S":"integ-driver"}}' >/dev/null
     LATE_ROWS+=("${table}|NAME#late")
     aws ssm put-parameter --name "$late_param" --type String --overwrite \
-      --value "$(jq -nc --arg a "$billing_arn" '{runtimeArn: $a, needs: ["late/run"], tools: [], status: "active", version: 1}')" >/dev/null
+      --value "$(jq -nc --arg a "$billing_arn" '{runtimeArn: $a, qualifier: "live", needs: ["late/run"], tools: [], status: "active", version: 1}')" >/dev/null
     issue "$TENANT_A" "$A1_USER" A1
     status="$(invoke "$late_url" A1_ACCESS "$(body "$C1" report)")"
     check "late before tenant A subscribes: 403 agent_not_subscribed (got ${status} '$(body_text | head -c 60)')" contains "$(body_text)" agent_not_subscribed
@@ -830,7 +877,7 @@ run_all_on() { # SUFFIX
 
     begin "9-drain ${INGRESS}" "late draining is refused within 90 s"
     aws ssm put-parameter --name "$late_param" --type String --overwrite \
-      --value "$(jq -nc --arg a "$billing_arn" '{runtimeArn: $a, needs: ["late/run"], tools: [], status: "draining", version: 2}')" >/dev/null
+      --value "$(jq -nc --arg a "$billing_arn" '{runtimeArn: $a, qualifier: "live", needs: ["late/run"], tools: [], status: "draining", version: 2}')" >/dev/null
     deadline=$((SECONDS + 90)); local drained=""
     while [[ $SECONDS -lt $deadline ]]; do
       issue "$TENANT_A" "$A1_USER" A1
