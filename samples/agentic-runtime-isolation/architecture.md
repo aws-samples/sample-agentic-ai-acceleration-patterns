@@ -145,7 +145,7 @@ SSM Parameter Store):
 
 | Parameter | Written by | Value |
 |---|---|---|
-| `backends/<name>` | the agent's `Custom::RuntimeIsolationRegistryEntry` | JSON `{ runtimeArn, needs, tools, version, status }`; `version` 1 on Create, +1 on Update; `status` `active` or `draining` (ADR-0024, ADR-0032) |
+| `backends/<name>` | the agent's `Custom::RuntimeIsolationRegistryEntry` | JSON `{ runtimeArn, qualifier, needs, tools, delegatesTo, version, status }`; `qualifier` the named endpoint (`live`, never `DEFAULT`); `version` 1 on Create, +1 on Update; `status` `active` or `draining` (ADR-0024, ADR-0032) |
 | `tools/<target>` | the tool target's own `AWS::SSM::Parameter` | JSON `{ gatewayTargetId, gateway, kind, status, version }`; no tool names, the catalogue holds them (spec §4.4) |
 | `ingress` | `SharedIngress` with `publish` on | the published interface, below (ADR-0042) |
 

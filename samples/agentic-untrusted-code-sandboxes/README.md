@@ -366,6 +366,14 @@ The threats, mitigations and the scan results are in
 
 ## Known limitations
 
+**The `agentcore` named endpoint is not proved live yet.** The tool
+invokes and stops sessions on the endpoint `live`, pinned to one runtime
+version ([decision](adr/pin-the-agentcore-runtime-to-a-named-endpoint.md)).
+Unit and synth tests cover it; the integration test has not run with it.
+On upgrade from a version without it, sessions started on `DEFAULT` are
+not found by a stop on `live` and end at `idleRuntimeSessionTimeout`.
+The tool grant still allows `DEFAULT`; code keeps calls on `live`.
+
 **Some deletes can still stop on Lambda network interfaces.** Lambda
 deletes a VPC function's network interfaces with the function's role,
 some time after the function is gone. The construct keeps each such role,

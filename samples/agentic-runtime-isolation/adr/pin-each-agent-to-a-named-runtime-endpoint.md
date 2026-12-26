@@ -6,7 +6,7 @@ SPDX-License-Identifier: MIT-0
 
 - Status: Accepted
 - Date: 2026-12-26
-- Deciders: Dave Roberts (PSA)
+- Deciders: Dave Roberts (Partner Solutions Architect)
 - Amends: ADR-0010, ADR-0024, ADR-0047
 - Links: [issue 152](https://github.com/aws-samples/sample-agentic-ai-acceleration-patterns/issues/152); SRA for generative AI, [Agent execution and actions](https://docs.aws.amazon.com/prescriptive-guidance/latest/security-reference-architecture-generative-ai/agent-execution-and-actions.html), "Govern configuration changes"
 

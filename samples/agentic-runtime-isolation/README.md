@@ -846,7 +846,8 @@ Each item is a deployer action or an accepted risk in
       (the role your pipeline deploys with), with an SCP or a permission
       boundary, and alarm on either call by any other principal. Every agent
       is invoked through its named endpoint `live`, pinned to one Runtime
-      version; moving `live` (or `agent.runtimeVersion`) is the release. The
+      version; moving `live` (by setting `agent.runtimeVersion`, or by deploying
+      the stack while `runtimeVersion` is unset) is the release. The
       Runtime resource policy cannot do this: it covers the invoke actions
       only ([pin-each-agent-to-a-named-runtime-endpoint](./adr/pin-each-agent-to-a-named-runtime-endpoint.md); M-88, T-110).
 - [ ] **Leave `perTenantMetrics` off at scale**, or accept 9 × (1 + agents)

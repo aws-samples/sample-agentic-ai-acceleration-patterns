@@ -450,8 +450,7 @@ describe('the pinned endpoint (adr/pin-the-agentcore-runtime-to-a-named-endpoint
     expect(endpoints[0].Properties.AgentRuntimeVersion).toEqual({ 'Fn::GetAtt': [runtimeId, 'AgentRuntimeVersion'] });
   });
 
-  test('the endpoint waits on the drain with the runtime, and the tool grant covers the endpoint ARN', () => {
+  test('the endpoint waits on the drain with the runtime', () => {
     expect(h.backend.drainOrder()).toContain(h.backend.endpoint);
-    expect(flat(h.resolve(h.backend.toolStatements()))).toContain('/runtime-endpoint/*');
   });
 });

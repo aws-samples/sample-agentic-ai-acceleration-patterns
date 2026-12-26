@@ -164,7 +164,8 @@ export function knownWildcards(ctx: KnownContext): readonly KnownWildcard[] {
     {
       matches: re(/<[^>.:]+\.AgentRuntimeArn>\/runtime-endpoint\/\*$/),
       actions: /^bedrock-agentcore:(InvokeAgentRuntime|StopRuntimeSession)$/,
-      reason: 'The wildcard is an endpoint of a runtime of this stack (spec 3.6 Tool role); no runtime outside the stack is named.',
+      reason:
+        'The wildcard is an endpoint of a runtime of this stack (spec 3.6 Tool role); no runtime outside the stack is named. It still allows that runtime\'s DEFAULT endpoint: the code names `live` on every invoke and stop, and IAM does not (pin-the-agentcore-runtime-to-a-named-endpoint).',
     },
   ];
 }

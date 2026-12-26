@@ -81,6 +81,7 @@ target per agent, which the agent added after the deploy does not get.
 | 8a | TVM: own tenant item read, other tenant's denied in IAM; the runner cannot assume the tenant role |
 | 8b | a model prompt ends with `event: usage` |
 | 9 | latency: 20 `report` calls with a cold mint cache, 20 warm; TTFB and total p50/p95 |
+| 9-endpoint | each agent's entry names qualifier `live`; endpoint `live` is `READY` on its Runtime's version; an ingress request goes through it (`request served` names it on `api-gateway`, the Gateway target names it on `agentcore-gateway`); a direct invoke of `live` by the runner is denied |
 | 9-registry | registry entries carry `needs`, `tools` and `version`; unknown agent refused; on `api-gateway` an agent added after the deploy is served within 90 s |
 | 12-late | an agent with `needs` only is served; its token names no tools gateway |
 | 9-drain | the late agent, once `draining`, is refused within 90 s |

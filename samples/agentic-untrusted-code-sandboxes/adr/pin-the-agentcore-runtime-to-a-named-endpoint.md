@@ -21,7 +21,7 @@ read 2026-12-26). The same change is made in `agentic-runtime-isolation`
 (its record `pin-each-agent-to-a-named-runtime-endpoint`).
 
 Decision drivers: a new runtime version reaches tenants only through a
-release; no call can fall back to `DEFAULT`; no new configuration for the
+release; the code never calls `DEFAULT`; no new configuration for the
 tool and reaper functions.
 
 ## Options considered
@@ -58,12 +58,17 @@ is a deployer action in IAM, listed in the hardening checklist.
 - One more resource; the runtime writes to the `<name>-<id>-live` log group,
   already covered by the role's `<name>-*` log grants and the log cleanup
   prefix.
-- The tool and reaper grants already list `<runtime>/runtime-endpoint/*`.
+- The tool and reaper grants keep `<runtime>/runtime-endpoint/*`, which
+  still allows the runtime's `DEFAULT` endpoint. Code, not IAM, keeps every
+  call on `live`; the cdk-nag reason says so. Naming only `live` in the
+  grant is left for a later change: it needs the grant test changed and a
+  live check of which ARN each action authorises against.
+- On upgrade, sessions started on `DEFAULT` before the endpoint existed are
+  not found by a stop on `live`; they end at `idleRuntimeSessionTimeout`.
 - Held in place by `test/agentcore.test.ts` and `test/agentcore.cdk.test.ts`
   ("the pinned endpoint"): the name is never `DEFAULT`, run and stop pass
   it, the endpoint is pinned to the runtime's own version and waits on the
   drain.
-- Not proved live in this sample's integration test in the change that
-  made it; see the pull request for what was run.
+- Not run live: unit and synth tests only.
 - Revisit if a staged rollout per tenant is wanted (a second endpoint), or
   if resource policies gain control-plane actions.
