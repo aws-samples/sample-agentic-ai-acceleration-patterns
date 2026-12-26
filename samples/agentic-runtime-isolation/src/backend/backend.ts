@@ -30,6 +30,8 @@ export interface ValidatedRequest {
    */
   readonly backend: string;
   readonly runtimeArn: string;
+  /** The named endpoint the registry entry names, sent as the invoke qualifier; never `DEFAULT` (pin-each-agent-to-a-named-runtime-endpoint). */
+  readonly qualifier: string;
   /** The caller's prompt, validated as a string. */
   readonly prompt: string;
   /** The validated `conversationId`, when the `session` module is on (ADR-0002); handed to the agent so a delegation can stay in the conversation (ADR-0048). */

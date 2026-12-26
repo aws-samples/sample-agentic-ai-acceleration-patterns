@@ -17,6 +17,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct, type IConstruct } from 'constructs';
 import type { BackendConstruct, BackendContext, SandboxEndpoint } from '../backend-construct';
 import { BACKEND_ENV } from '../env';
+import { AGENTCORE_ENDPOINT_NAME } from '../protocol';
 
 /** Prefix of every log group AgentCore creates for a runtime (spec §5.3). */
 export const RUNTIME_LOG_PREFIX = '/aws/bedrock-agentcore/runtimes/';
@@ -38,6 +39,8 @@ export class AgentcoreBackendResources extends Construct implements BackendConst
   /** Runtime name, known at synth: `[a-zA-Z][a-zA-Z0-9_]{0,47}`, so it holds no `-` (spec §5.3). */
   public readonly runtimeName: string;
   public readonly runtime: bedrockagentcore.Runtime;
+  /** The named endpoint the tool invokes, pinned to one runtime version; never DEFAULT. */
+  public readonly endpoint: bedrockagentcore.RuntimeEndpoint;
   /** The runtime role the code in a session holds (spec §3.6). */
   public readonly runtimeRole: iam.Role;
   public readonly securityGroup: ec2.SecurityGroup;
@@ -114,6 +117,14 @@ export class AgentcoreBackendResources extends Construct implements BackendConst
     // The runtime is created in the sandbox subnets: its group, and the rules the core adds to it, must exist first (ADR-0051).
     this.runtime.node.addDependency(this.securityGroup);
 
+    // The named endpoint every invoke and stop names (adr/pin-the-agentcore-runtime-to-a-named-endpoint.md).
+    // DEFAULT moves to every new runtime version at once; this one serves the version this deployment creates
+    // and moves only when the stack does. The L2's `addEndpoint` defaults the version to '1', so it is set here.
+    this.endpoint = this.runtime.addEndpoint(AGENTCORE_ENDPOINT_NAME, {
+      version: this.runtime.agentRuntimeVersion,
+      description: 'untrusted-code-sandboxes: the endpoint the tool invokes, pinned to one runtime version',
+    });
+
     // Usage logs: the source of per-tenant AgentCore cost (spec §3.8). Built from the L1 resources so every
     // name comes from the sanitiser and the resource policy is this instance's own (the L2's is shared by id).
     this.usageLogGroup = new logs.LogGroup(this, 'UsageLogs', {
@@ -157,7 +168,7 @@ export class AgentcoreBackendResources extends Construct implements BackendConst
     delivery.node.addDependency(destination);
   }
 
-  /** Log groups AgentCore makes for this runtime: `<prefix><runtimeName>-<id>-DEFAULT`. `-` cannot occur in a runtime name. */
+  /** Log groups AgentCore makes for this runtime, one per endpoint: `<prefix><runtimeName>-<id>-<endpoint>`. `-` cannot occur in a runtime name. */
   private runtimeLogGroupArn(): string {
     return `arn:${Aws.PARTITION}:logs:${Aws.REGION}:${Aws.ACCOUNT_ID}:log-group:${RUNTIME_LOG_PREFIX}${this.runtimeName}-*`;
   }
@@ -252,9 +263,12 @@ export class AgentcoreBackendResources extends Construct implements BackendConst
     return { [BACKEND_ENV.AGENTCORE_RUNTIME_ARN]: this.runtime.agentRuntimeArn };
   }
 
-  /** The runtime goes after the drain, which stops every session that has a row (spec §5.3). */
+  /**
+   * The runtime and its endpoint go after the drain, which stops every session that has a row (spec §5.3). The
+   * endpoint is listed because nothing else holds it back: the drain's stops name it as their qualifier.
+   */
   public drainOrder(): IConstruct[] {
-    return [this.runtime];
+    return [this.runtime, this.endpoint];
   }
 
   /** AgentCore creates these groups itself, after deploy, so the cleanup resource deletes them by prefix. */

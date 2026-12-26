@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT-0
 - Status: Accepted
 - Date: 2026-10-28
 - Amends: ADR-0003, ADR-0011, ADR-0013
-- Amended by: ADR-0025, ADR-0032, ADR-0035, ADR-0042
+- Amended by: ADR-0025, ADR-0032, ADR-0035, ADR-0042, [pin-each-agent-to-a-named-runtime-endpoint](./pin-each-agent-to-a-named-runtime-endpoint.md)
 - Deciders: Dave Roberts (PSA)
 
 ## Context
@@ -284,3 +284,5 @@ Amended by ADR-0025: the registry entry's `requiredScopes` (AND on top of the fl
 **2026-11-02.** Amended by ADR-0032, ADR-0035: the registry entry gains `needs` and `tools` (ADR-0032); tools and agents are registered with an owner marker in the store and the registry (ADR-0035).
 
 Amended by ADR-0042 (2026-11-04): the ingress publishes one parameter, `<registryPrefix>ingress`, holding a versioned JSON document with every value, instead of one parameter per value, and `SharedIngress.fromParameters` reads it at synth (a context lookup cached in `cdk.context.json`); the registry entries under `backends/` stay one parameter per backend.
+
+**2026-12-26.** Amended by [pin-each-agent-to-a-named-runtime-endpoint](./pin-each-agent-to-a-named-runtime-endpoint.md): the registry entry gains a required `qualifier`, the Runtime's named endpoint the ingress passes on `InvokeAgentRuntime`; an entry without one, or with `DEFAULT`, is refused (`registry_entry_invalid`). The endpoint carries the `ri:ingress` tag too.

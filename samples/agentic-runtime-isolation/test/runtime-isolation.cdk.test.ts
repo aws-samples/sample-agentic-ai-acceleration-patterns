@@ -790,7 +790,7 @@ describe('agentcore-gateway ingress', () => {
       Http: {
         AgentcoreRuntime: {
           Arn: { 'Fn::GetAtt': [runtimeLogicalId(template), 'AgentRuntimeArn'] },
-          Qualifier: 'DEFAULT',
+          Qualifier: 'live',
         },
       },
     });
@@ -1217,7 +1217,7 @@ describe.each(INGRESSES)('SharedIngress with several AgentBackends, ingress=%s (
 
   it('a RegistryEntryResource drain above 870 s (TTL 750 s + 120 s) is refused at synth, so the handler timeout stays under Lambda\'s 15 minutes', () => {
     const other = new Stack(new App({ context: { 'aws:cdk:bundling-stacks': [] } }), 'Other', { env: { account: '111122223333', region: 'eu-central-1' } });
-    const base = { registryPrefix: '/p/', backend: 'b', runtimeArn: 'arn:aws:bedrock-agentcore:eu-central-1:111122223333:runtime/x', needs: ['b/x'], tools: [] };
+    const base = { registryPrefix: '/p/', backend: 'b', runtimeArn: 'arn:aws:bedrock-agentcore:eu-central-1:111122223333:runtime/x', qualifier: 'live', needs: ['b/x'], tools: [] };
     expect(() => new RegistryEntryResource(other, 'TooLong', { ...base, drain: Duration.seconds(871) })).toThrow(/RegistryEntryResource: drain must be from 1 to 870 seconds \(got 871\)/);
     expect(() => new RegistryEntryResource(other, 'Zero', { ...base, drain: Duration.seconds(0) })).toThrow(/RegistryEntryResource: drain/);
     new RegistryEntryResource(other, 'Max', { ...base, drain: Duration.seconds(870) });

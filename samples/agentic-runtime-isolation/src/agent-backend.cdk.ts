@@ -10,8 +10,10 @@
  * ingress adds the Gateway target named after the backend (ADR-0010); adds
  * its one-model statement to the ingress's tenant role (ADR-0018); reserves
  * `NAME#<name>` in the entitlement store with an owner marker (ADR-0035);
- * and last writes its registry entry `{ runtimeArn, needs, tools, version,
- * status }`, which is what makes the route live. Creating, changing or
+ * and last writes its registry entry `{ runtimeArn, qualifier, needs, tools,
+ * version, status }`, which is what makes the route live. The qualifier is
+ * the Runtime's named endpoint, pinned to one version, never DEFAULT
+ * (adr/pin-each-agent-to-a-named-runtime-endpoint.md). Creating, changing or
  * removing a backend never redeploys the ingress.
  *
  * There are no `scopes`, `identityApi` or `scopeOwner` props: the backend
@@ -56,6 +58,13 @@ export interface AgentProps {
    * must not compute a secret, a nonce or an id at import.
    */
   readonly platformVersion?: RuntimePlatformVersion;
+  /**
+   * The approved Runtime version the agent's named endpoint serves
+   * (adr/pin-each-agent-to-a-named-runtime-endpoint.md). Default: the version
+   * this deployment creates. Set it to keep tenants on an earlier version
+   * while a new one is deployed and checked; move it in a release.
+   */
+  readonly runtimeVersion?: string;
 }
 
 export interface AgentBackendProps {
@@ -103,6 +112,8 @@ export interface AgentBackendProps {
 export class AgentBackend extends Construct {
   /** The Runtime ARN. */
   readonly runtimeArn: string;
+  /** The named endpoint the route invokes, written to the registry entry (pin-each-agent-to-a-named-runtime-endpoint). */
+  readonly qualifier: string;
   /** The agent's execution role (P-6). */
   readonly executionRole: iam.IRole;
   /** This backend's invocation URL. Undefined only for a `SharedIngressRef` built without `endpointUrl`. */
@@ -275,10 +286,12 @@ export class AgentBackend extends Construct {
       modelId: props.agent.modelId,
       environment,
       platformVersion: props.agent.platformVersion,
+      runtimeVersion: props.agent.runtimeVersion,
       transports: { transactionToken: true, tenantCredentials: true },
       tags: { [INGRESS_TAG_KEY]: ref.ingressId },
     });
     this.runtimeArn = this.backend.resourceArn;
+    this.qualifier = this.backend.qualifier;
     this.executionRole = this.backend.executionRole;
 
     const policy = this.backend.bindIngress(ref.ingressRoleArn);
@@ -310,13 +323,15 @@ export class AgentBackend extends Construct {
       registryPrefix: ref.registryPrefix,
       backend: props.name,
       runtimeArn: this.runtimeArn,
+      qualifier: this.qualifier,
       needs: this.needs as string[],
       tools: this.tools as string[],
       delegatesTo: this.delegatesTo as string[],
       drain: ttl.plus(LONGEST_STREAM),
       logDrain,
     });
-    entry.resource.node.addDependency(this.backend.runtime, policy, reservation.resource);
+    // The endpoint and its settled log group too: the route must not go live before its first invoke can land masked.
+    entry.resource.node.addDependency(this.backend.runtime, this.backend.endpoint, this.backend.logGroupResource, policy, reservation.resource);
     if (target !== undefined) {
       entry.resource.node.addDependency(target);
     }

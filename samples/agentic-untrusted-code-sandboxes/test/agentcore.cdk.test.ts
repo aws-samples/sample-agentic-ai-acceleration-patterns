@@ -10,6 +10,7 @@ import * as s3 from 'aws-cdk-lib/aws-s3';
 import type { BackendContext, BackendSettings, NameFor } from '../src/backend-construct';
 import { AgentcoreBackendResources, RUNTIME_LOG_PREFIX, SID } from '../src/backends/agentcore.cdk';
 import { runnerPath } from '../src/handler-entry';
+import { AGENTCORE_ENDPOINT_NAME } from '../src/protocol';
 
 const RUNTIME_NAME = 'StubRuntime_0a1b2c3d';
 
@@ -371,7 +372,7 @@ describe('what the core consumes', () => {
   });
 
   test('drain order is the runtime, and the log cleanup takes this runtime\'s prefix', () => {
-    expect(h.backend.drainOrder()).toEqual([h.backend.runtime]);
+    expect(h.backend.drainOrder()).toEqual([h.backend.runtime, h.backend.endpoint]);
     expect(h.backend.logCleanup()).toEqual({ prefixes: [`${RUNTIME_LOG_PREFIX}${RUNTIME_NAME}-`], names: [] });
     expect(RUNTIME_NAME).not.toContain('-');
   });
@@ -432,5 +433,24 @@ describe('usage logs (spec §3.8, §5.3)', () => {
 
   test('the L2\'s shared delivery resource policy is not created', () => {
     expect(flat(t.toJSON())).not.toContain('CdkLogGroupLogsDeliveryPolicy');
+  });
+});
+
+describe('the pinned endpoint (adr/pin-the-agentcore-runtime-to-a-named-endpoint.md)', () => {
+  const h = build();
+  const t = h.template();
+
+  test('one named endpoint on the runtime, pinned to the version this deployment creates, never DEFAULT', () => {
+    const endpoints = Object.values(t.findResources('AWS::BedrockAgentCore::RuntimeEndpoint')) as Array<{ Properties: Record<string, unknown> }>;
+    expect(endpoints).toHaveLength(1);
+    const [runtimeId] = Object.keys(t.findResources('AWS::BedrockAgentCore::Runtime'));
+    expect(endpoints[0].Properties.Name).toBe(AGENTCORE_ENDPOINT_NAME);
+    expect(String(endpoints[0].Properties.Name).toUpperCase()).not.toBe('DEFAULT');
+    expect(endpoints[0].Properties.AgentRuntimeId).toEqual({ 'Fn::GetAtt': [runtimeId, 'AgentRuntimeId'] });
+    expect(endpoints[0].Properties.AgentRuntimeVersion).toEqual({ 'Fn::GetAtt': [runtimeId, 'AgentRuntimeVersion'] });
+  });
+
+  test('the endpoint waits on the drain with the runtime', () => {
+    expect(h.backend.drainOrder()).toContain(h.backend.endpoint);
   });
 });

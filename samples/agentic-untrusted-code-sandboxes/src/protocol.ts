@@ -31,6 +31,14 @@ export const RUNNER_PORTS = { http: 8080, tls: 8443, hooks: 9000 } as const;
 /** Header AgentCore sets on every invocation (spec §3.5, S-14). */
 export const AGENTCORE_SESSION_HEADER = 'x-amzn-bedrock-agentcore-runtime-session-id';
 
+/**
+ * The named endpoint of the `agentcore` runtime, pinned to one runtime
+ * version, that every invoke and stop names as its qualifier
+ * (adr/pin-the-agentcore-runtime-to-a-named-endpoint.md). Never `DEFAULT`,
+ * which moves to every new runtime version the moment it is created.
+ */
+export const AGENTCORE_ENDPOINT_NAME = 'live';
+
 /** Environment variable that carries the nonce hash on `nitro` (spec §3.4). */
 export const NONCE_HASH_ENV = 'RUNNER_NONCE_HASH';
 

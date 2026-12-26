@@ -1099,7 +1099,7 @@ export class SharedIngress extends Construct {
       }),
     );
     const reason =
-      'InvokeAgentRuntime on the Runtime ARN pattern and its endpoint form, conditioned on the ri:ingress tag this ingress alone sets through AgentBackend; backends register without an ingress deploy, so the grant cannot be a list. Each Runtime resource policy still names this one role (P-1, ADR-0001, ADR-0024).';
+      'InvokeAgentRuntime on the Runtime ARN pattern and its endpoint form, conditioned on the ri:ingress tag this ingress alone sets through AgentBackend; backends register without an ingress deploy, so the grant cannot be a list. Each Runtime resource policy still names this one role (P-1, ADR-0001, ADR-0024). The endpoint form allows any tagged endpoint, DEFAULT included (the service copies the Runtime tags to it); the registry parser, the entry resource and the transport refuse DEFAULT (pin-each-agent-to-a-named-runtime-endpoint).';
     acknowledgeGranularFinding(role, `AwsSolutions-IAM5[Resource::${nagFindingResource(this, runtimes)}]`, reason);
     acknowledgeGranularFinding(role, `AwsSolutions-IAM5[Resource::${nagFindingResource(this, endpoints)}]`, reason);
   }

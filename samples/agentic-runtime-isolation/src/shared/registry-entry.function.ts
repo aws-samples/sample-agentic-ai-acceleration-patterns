@@ -4,7 +4,8 @@
 /**
  * The registry-entry custom resource handler (ADR-0024). One backend's stack
  * owns one SSM parameter, `${prefix}backends/<name>`, holding
- * `{ runtimeArn, needs, tools, version, status }` (ADR-0032):
+ * `{ runtimeArn, qualifier, needs, tools, version, status }` (ADR-0032,
+ * pin-each-agent-to-a-named-runtime-endpoint):
  *
  * - Create writes the entry with `status: active` and refuses to overwrite:
  *   two stacks claiming one backend name is a deploy-time failure naming
@@ -44,6 +45,8 @@ import { parseRegistryEntry, type RegistryEntry } from './registry';
 export interface RegistryEntryProperties {
   readonly ParameterName: string;
   readonly RuntimeArn: string;
+  /** The named endpoint the route invokes (pin-each-agent-to-a-named-runtime-endpoint); the parser refuses absent or DEFAULT. */
+  readonly Qualifier?: string;
   readonly Needs?: string[];
   readonly Tools?: string[];
   /** (ADR-0048) The agents this agent may hand a transaction to; absent writes an empty list. */
@@ -81,6 +84,7 @@ function entryFrom(properties: RegistryEntryProperties, status: RegistryEntry['s
   return parseRegistryEntry(
     JSON.stringify({
       runtimeArn: properties.RuntimeArn,
+      qualifier: properties.Qualifier,
       needs: properties.Needs ?? [],
       tools: properties.Tools ?? [],
       delegatesTo: properties.DelegatesTo ?? [],

@@ -135,7 +135,7 @@ describe('delegatesTo', () => {
   });
 
   it('parseRegistryEntry: an absent field reads as empty (entries written before ADR-0048 stay valid); a malformed one is refused', () => {
-    const base = { runtimeArn: RUNTIME_ARN, needs: ['default/chat'], tools: [], version: 1, status: 'active' };
+    const base = { runtimeArn: RUNTIME_ARN, qualifier: 'live', needs: ['default/chat'], tools: [], version: 1, status: 'active' };
     expect(parseRegistryEntry(JSON.stringify(base)).delegatesTo).toEqual([]);
     expect(parseRegistryEntry(JSON.stringify({ ...base, delegatesTo: ['billing'] })).delegatesTo).toEqual(['billing']);
     expect(() => parseRegistryEntry(JSON.stringify({ ...base, delegatesTo: 'billing' }))).toThrow(/delegatesTo/);
@@ -198,6 +198,7 @@ describe('delegationTokenVerifierFor', () => {
 
 const entry = (name: string, delegatesTo: string[] = [], tools: string[] = []): RegistryEntry => ({
   runtimeArn: RUNTIME_ARN,
+  qualifier: 'live',
   needs: [`${name}/chat`],
   tools,
   delegatesTo,
