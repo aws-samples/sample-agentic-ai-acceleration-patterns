@@ -17,6 +17,7 @@ import { GetMicrovmCommand, ListMicrovmsCommand, TerminateMicrovmCommand } from 
 import { sleep, until } from './aws';
 import { type Backend, type Instance } from './common';
 import { type Ctx } from './ctx';
+import { AGENTCORE_ENDPOINT_NAME } from '../../src/protocol';
 
 const LIVE_MICROVM = new Set(['PENDING', 'RUNNING', 'SUSPENDED', 'SUSPENDING']);
 
@@ -53,7 +54,12 @@ export async function stopOutOfBand(c: Ctx, backend: Backend, handle: string): P
   } else if (backend === 'nitro') {
     await c.aws.ecs.send(new StopTaskCommand({ cluster: clusterArn(c), task: handle, reason: 'integration test: out-of-band stop' }));
   } else {
-    await c.aws.agentcore.send(new StopRuntimeSessionCommand({ agentRuntimeArn: runtimeArn(c), runtimeSessionId: handle }));
+    // The sessions run on the pinned endpoint; without the qualifier the call hits DEFAULT and finds none.
+    await c.aws.agentcore.send(new StopRuntimeSessionCommand({
+      agentRuntimeArn: runtimeArn(c),
+      qualifier: AGENTCORE_ENDPOINT_NAME,
+      runtimeSessionId: handle,
+    }));
   }
 }
 
