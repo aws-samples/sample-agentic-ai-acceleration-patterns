@@ -654,6 +654,11 @@ Open items and shortcuts. Each accepted risk is an `AR-n` in the
 - **`single` mode has no edge rate rule.** The cell's per-tenant limit counts
   verified requests only (AR-8). In `host` mode a flood from many addresses
   can still reach a tenant host's limit (AR-9).
+- **The sample's own Lambda functions stay on Node.js 24** (`nodejs24.x`,
+  supported to 2028-04-30). It is the tested baseline. The CDK-owned
+  handlers (custom resource providers, the provider framework) run on
+  `nodejs26.x`, the default of `aws-cdk-lib` 2.280. Moving the sample's
+  own functions to `nodejs26.x` is its own change with an integration run.
 - **The tenant in the access log is the claimed tenant.** Billing-grade counts
   come from the cell's log (AR-10).
 - **`/config.json` on a tenant host** confirms that the tenant exists and when
