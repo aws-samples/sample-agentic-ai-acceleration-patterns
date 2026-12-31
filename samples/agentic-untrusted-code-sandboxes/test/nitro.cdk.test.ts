@@ -291,11 +291,12 @@ describe('task definition (ADR-0023, spec §3.4)', () => {
     });
   });
 
-  test('premise of ADR-0023: the isolation mode is still missing from the L1 types at the pin', () => {
-    // When this fails, a newer aws-cdk-lib types the property: replace the override in nitro.cdk.ts with it.
+  test('the L1 types the isolation mode at the pin, and the task definition carries exactly it (amends ADR-0023)', () => {
     const generated = readFileSync(join(dirname(require.resolve('aws-cdk-lib/package.json')), 'aws-ecs', 'lib', 'ecs.generated.d.ts'), 'utf8');
-    expect(generated).not.toMatch(/trustedExecution/i);
-    expect(generated).not.toMatch(/isolationMode/i);
+    expect(generated).toMatch(/trustedExecutionConfiguration/);
+    const defs = Object.values(Template.fromStack(setup().stack).findResources('AWS::ECS::TaskDefinition'));
+    expect(defs).toHaveLength(1);
+    expect(defs[0].Properties.TrustedExecutionConfiguration).toStrictEqual({ IsolationMode: 'ISOLATED_SANDBOX' });
   });
 });
 

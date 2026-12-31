@@ -637,6 +637,11 @@ Each limit moves as follows:
 - A grant whose token would exceed 10,240 bytes is refused, not served
   (ADR-0045, T-100); the bound rests on the Runtime's enforced header limit,
   which is above its documented 4 KB (T-101).
+- Every Lambda runs on `nodejs24.x`, the tested baseline. aws-cdk-lib
+  2.280.0 adds `nodejs26.x`, so each construct acknowledges cdk-nag
+  `AwsSolutions-L1` (not the latest runtime) on its functions
+  (`acknowledgeNodeRuntime` in `src/shared/nag.ts`). The move to
+  `nodejs26.x` is its own change with an integration run.
 
 ## Cross-tenant data safety
 

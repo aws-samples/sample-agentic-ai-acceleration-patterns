@@ -5,6 +5,7 @@
 - Status: Accepted
 - Date: 2026-11-20
 - Deciders: Dave Roberts (Partner Solutions Architect)
+- Amended by: [type-the-nitro-isolation-mode-in-the-l1](type-the-nitro-isolation-mode-in-the-l1.md)
 
 ## Context
 
@@ -79,3 +80,7 @@ goes and the test stays. The handler tree grows with each new
 every `HANDLERS` entry exists under `lib/handlers/`, that every relative
 import there resolves, and that no `.ts` other than a `.d.ts` sits outside
 `lib/handlers/`.
+
+Note (2026-12-31): the pins move to `aws-cdk-lib` 2.280.0, whose L1 types
+the isolation mode; the override and its premise test are replaced
+([type-the-nitro-isolation-mode-in-the-l1](type-the-nitro-isolation-mode-in-the-l1.md)).

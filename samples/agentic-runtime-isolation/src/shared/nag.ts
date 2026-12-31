@@ -20,6 +20,20 @@ export function acknowledgeGranularFinding(scope: IConstruct, id: string, reason
 }
 
 /**
+ * Acknowledges AwsSolutions-L1 (not the latest Lambda runtime) on a Node.js 24
+ * function, or on a scope whose functions all run Node.js 24.
+ * shortcut: aws-cdk-lib 2.280.0 adds nodejs26.x; move to it in its own change
+ * with an integration run, then drop this (architecture.md, Known limitations).
+ */
+export function acknowledgeNodeRuntime(scope: IConstruct): void {
+  Validations.of(scope).acknowledge({
+    id: 'AwsSolutions-L1',
+    reason:
+      'Node.js 24 (nodejs24.x, supported to 2028-04-30) is the tested baseline (minNodeVersion 24); the move to nodejs26.x is its own change with an integ run.',
+  });
+}
+
+/**
  * Renders a CDK token string the way cdk-nag renders IAM policy resources in
  * granular finding ids: resolved to its CloudFormation form with intrinsics
  * flattened to `<Name>` placeholders. Building the id from the SAME token

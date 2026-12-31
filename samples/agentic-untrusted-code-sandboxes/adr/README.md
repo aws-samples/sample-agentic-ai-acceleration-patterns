@@ -84,3 +84,4 @@ line and a dated trailing note saying what changed
 | [0073](0073-keep-a-vpc-functions-role-until-its-network-interfaces-are-released.md) | Keep a VPC function's role until its network interfaces are released | Accepted | 2026-11-23 |
 | [0074](0074-lock-the-nitro-runner-in-memory-and-keep-the-watchdog-files-open.md) | Lock the `nitro` runner in memory and keep the watchdog's files open | Accepted | 2026-11-23 |
 | | [Pin the `agentcore` runtime to a named endpoint, and keep endpoint updates to the release role](pin-the-agentcore-runtime-to-a-named-endpoint.md) | Accepted | 2026-12-26 |
+| | [Type the `nitro` isolation mode in the L1 on aws-cdk-lib 2.280.0](type-the-nitro-isolation-mode-in-the-l1.md) | Accepted | 2026-12-31 |

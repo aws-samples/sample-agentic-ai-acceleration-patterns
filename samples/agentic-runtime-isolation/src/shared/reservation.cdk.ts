@@ -21,7 +21,7 @@ import { Construct } from 'constructs';
 import { bundlingRoot } from './bundling-root.cdk';
 import { KEY_PREFIX } from './entitlements';
 import type { LogDrain } from './log-drain';
-import { acknowledgeGranularFinding } from './nag';
+import { acknowledgeGranularFinding, acknowledgeNodeRuntime } from './nag';
 import type { GatewayLimit, OwnedRow } from './reservation.function';
 
 /** The longest explicit owner marker (ADR-0035). */
@@ -124,6 +124,7 @@ export class OwnedRows extends Construct {
       description: 'runtime-isolation: owner-marked name and catalogue rows in the entitlement store (ADR-0035)',
       bundling: { minify: true, sourceMap: false, externalModules: [] },
     });
+    acknowledgeNodeRuntime(fn);
     const partitions = [...new Set(props.rows.map((r) => r.PK))];
     fn.addToRolePolicy(
       new iam.PolicyStatement({

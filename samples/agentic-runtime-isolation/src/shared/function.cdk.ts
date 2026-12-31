@@ -13,10 +13,12 @@ import { NodejsFunction, NodejsFunctionProps } from 'aws-cdk-lib/aws-lambda-node
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
 import { bundlingRoot } from './bundling-root.cdk';
-import { acknowledgeGranularFinding } from './nag';
+import { acknowledgeGranularFinding, acknowledgeNodeRuntime } from './nag';
 
 /** Shared NodejsFunction properties: runtime, arch, tracing, JSON logs, bundling, log group. */
 export function functionProps(scope: Construct, logGroupId: string, timeout: Duration): Omit<NodejsFunctionProps, 'entry'> {
+  // The function does not exist yet, so the acknowledgment goes on the scope that builds it.
+  acknowledgeNodeRuntime(scope);
   return {
     ...bundlingRoot(),
     handler: 'handler',
