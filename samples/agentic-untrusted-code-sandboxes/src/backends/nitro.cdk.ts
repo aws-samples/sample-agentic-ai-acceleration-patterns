@@ -186,18 +186,14 @@ export class NitroBackendResources extends Construct implements BackendConstruct
         },
         // No added capabilities: the platform's task limit already holds the memory cap (spec §3.5).
       }],
+      // The L1 types the isolation mode from aws-cdk-lib 2.280.0 (adr/type-the-nitro-isolation-mode-in-the-l1.md).
+      trustedExecutionConfiguration: { isolationMode: 'ISOLATED_SANDBOX' },
     });
-    // Neither the L1 nor the L2 types carry the isolation mode at the pin (ADR-0023).
-    this.taskDefinition.addPropertyOverride('TrustedExecutionConfiguration', { IsolationMode: 'ISOLATED_SANDBOX' });
     acknowledge(
       this.taskDefinition,
       'AwsSolutions-ECS2',
       'RUNNER_BACKEND is a fixed, non-secret selector (the value nitro) that the runner needs at start (ADR-0037). The per-start nonce hash is not here: the tool sets it in the RunTask container override (ADR-0018).',
     );
-    Validations.of(this.taskDefinition).acknowledge({
-      id: 'CloudFormation-Validate::F3002',
-      reason: 'The CloudFormation schema that aws-cdk-lib 2.274.0 validates against predates TrustedExecutionConfiguration. The spikes deployed this property in raw CloudFormation (S-6, S-14, S-19, S-20); the synth test asserts it (ADR-0023, ADR-0046).',
-    });
 
     this.taskArn = this.cluster.arnForTasks('*');
     this.containerInstanceArn = stack.formatArn({

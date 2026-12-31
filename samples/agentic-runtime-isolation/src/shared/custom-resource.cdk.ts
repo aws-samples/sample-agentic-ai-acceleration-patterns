@@ -14,7 +14,7 @@ import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import type { Construct } from 'constructs';
 import { bundlingRoot } from './bundling-root.cdk';
-import { acknowledgeGranularFinding } from './nag';
+import { acknowledgeGranularFinding, acknowledgeNodeRuntime } from './nag';
 
 export function customResourceFunction(
   scope: Construct,
@@ -42,6 +42,7 @@ export function customResourceFunction(
     description,
     bundling: { minify: true, sourceMap: false, externalModules: [] },
   });
+  acknowledgeNodeRuntime(fn);
   acknowledgeGranularFinding(
     fn,
     'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',

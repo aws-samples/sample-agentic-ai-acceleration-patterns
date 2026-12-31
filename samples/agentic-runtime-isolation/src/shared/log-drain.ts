@@ -6,6 +6,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct, IConstruct } from 'constructs';
+import { acknowledgeNodeRuntime } from './nag';
 
 /**
  * Holds back the deletion of log groups until their writers have stopped
@@ -62,6 +63,7 @@ export class LogDrain extends Construct {
       systemLogLevelV2: lambda.SystemLogLevel.WARN,
       applicationLogLevelV2: lambda.ApplicationLogLevel.ERROR,
     });
+    acknowledgeNodeRuntime(fn);
 
     this.resource = new CustomResource(this, 'Resource', {
       serviceToken: fn.functionArn,

@@ -27,6 +27,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
+import { acknowledgeNodeRuntime } from '../core/nag';
 import { HANDLERS, handlerEntry } from '../handler-entry';
 import { GATEWAY_BUDGET_CAP_SECONDS } from '../props';
 import type { UntrustedCodeSandboxes } from '../untrusted-code-sandboxes.cdk';
@@ -54,7 +55,7 @@ function gatewayFunction(scope: Construct, id: string, props: RunCodeToolTargetP
   }
   // Under its own holder node, `<id>Handler`, the one extra id the target reserves in the deployer's scope; the
   // function cannot be a child of the target because `ToolTarget` takes it as a prop.
-  return new NodejsFunction(new Construct(scope, `${id}Handler`), 'Function', {
+  const fn = new NodejsFunction(new Construct(scope, `${id}Handler`), 'Function', {
     entry: handlerEntry(HANDLERS.gatewayRunCode),
     runtime: lambda.Runtime.NODEJS_24_X,
     architecture: lambda.Architecture.ARM_64,
@@ -75,6 +76,8 @@ function gatewayFunction(scope: Construct, id: string, props: RunCodeToolTargetP
     },
     description: 'run_code on the tools gateway: the core run logic behind the producer toolHandler (spec 3.3)',
   });
+  acknowledgeNodeRuntime(fn);
+  return fn;
 }
 
 export class RunCodeToolTarget extends ToolTarget {

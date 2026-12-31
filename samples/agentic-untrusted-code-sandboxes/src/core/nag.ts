@@ -27,6 +27,19 @@ export function acknowledge(scope: IConstruct, id: string, reason: string): void
 }
 
 /**
+ * Acknowledges AwsSolutions-L1 (not the latest Lambda runtime) on a Node.js 24 function.
+ * shortcut: aws-cdk-lib 2.280.0 adds nodejs26.x; move to it in its own change
+ * with an integration run, then drop this (README, Known limitations).
+ */
+export function acknowledgeNodeRuntime(fn: IConstruct): void {
+  acknowledge(
+    fn,
+    'AwsSolutions-L1',
+    'Node.js 24 (nodejs24.x, supported to 2028-04-30) is the tested baseline (minNodeVersion 24); the move to nodejs26.x is its own change with an integ run.',
+  );
+}
+
+/**
  * Renders a CDK token string the way cdk-nag renders IAM policy resources in
  * granular finding ids: resolved to its CloudFormation form with intrinsics
  * flattened to `<Name>` placeholders.

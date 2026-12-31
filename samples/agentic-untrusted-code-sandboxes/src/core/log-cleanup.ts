@@ -6,7 +6,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
-import { acknowledgeServiceTimeout } from './nag';
+import { acknowledgeNodeRuntime, acknowledgeServiceTimeout } from './nag';
 
 /**
  * Deletes the log groups that AWS services create outside the stack: the
@@ -75,6 +75,7 @@ export class LogCleanup extends Construct {
       systemLogLevelV2: lambda.SystemLogLevel.WARN,
       applicationLogLevelV2: lambda.ApplicationLogLevel.ERROR,
     });
+    acknowledgeNodeRuntime(fn);
     logGroup.grantWrite(role);
 
     this.resource = new CustomResource(this, 'Resource', {

@@ -6,7 +6,7 @@ import { awscdk, Component, DependencyType, javascript } from 'projen';
 
 // Same CDK and SDK pins as agentic-runtime-isolation (ADR-0023 records the
 // premise check: the L1 and SDK pieces this sample needs exist at these pins).
-const cdkVersion = '2.274.0';
+const cdkVersion = '2.280.0';
 const sdk = '3.1154.0';
 
 // The producer of the gateway entry (ADR-0017). It is installed only from a
@@ -246,7 +246,7 @@ project.package.addField('overrides', {
   'jest-config': { glob: '^14.0.6' },
   'jest-runtime': { glob: '^14.0.6' },
   // cross-spawn < 7.1.1 and minimatch 7.4.0 to 11.0.7 carry Dependabot advisories.
-  // minimatch 10.2.6 bundled inside aws-cdk-lib cannot be overridden and stays.
+  // aws-cdk-lib 2.280.0 bundles minimatch 11.0.22, outside the advisory range.
   'cross-spawn': '^7.1.2',
   '@typescript-eslint/typescript-estree': { minimatch: '^11.0.12' },
   'test-exclude': { minimatch: '^11.0.12' },

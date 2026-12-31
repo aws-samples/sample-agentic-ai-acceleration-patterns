@@ -42,7 +42,7 @@
     "@typescript-eslint/eslint-plugin": "8.72.0",
     "@typescript-eslint/parser": "8.72.0",
     "agentic-runtime-isolation": "file:../agentic-runtime-isolation",
-    "aws-cdk": "2.1146.1",
+    "aws-cdk": "2.1153.0",
     "aws-sdk-client-mock": "4.1.0",
     "aws-sdk-client-mock-jest": "4.1.0",
     "cdk-nag": "3.0.2",
@@ -51,10 +51,15 @@
     "eslint-plugin-import": "2.32.0",
     "jest": "30.5.2",
     "jest-junit": "17.0.0",
-    "projen": "0.104.10",
+    "projen": "0.105.48",
     "ts-jest": "29.4.15",
     "ts-node": "10.9.2",
     "typescript": "5.9.3"
+  },
+  "peerDependenciesMeta": {
+    "agentic-runtime-isolation": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@aws-sdk/client-bedrock-agentcore": "3.1154.0",
@@ -67,7 +72,7 @@
     "@aws-sdk/client-s3": "3.1154.0",
     "@aws-sdk/client-sts": "3.1154.0",
     "@aws-sdk/lib-dynamodb": "3.1154.0",
-    "aws-cdk-lib": "2.274.0",
+    "aws-cdk-lib": "2.280.0",
     "cdk-ecr-deployment": "4.2.92",
     "constructs": "10.8.1",
     "esbuild": "0.28.2"
@@ -176,11 +181,6 @@
       "default": "./lib/gateway/index.js"
     },
     "./package.json": "./package.json"
-  },
-  "peerDependenciesMeta": {
-    "agentic-runtime-isolation": {
-      "optional": true
-    }
   },
   "files": [
     "lib/**/*.js",

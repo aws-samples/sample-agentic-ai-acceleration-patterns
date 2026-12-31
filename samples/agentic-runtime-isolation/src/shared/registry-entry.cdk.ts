@@ -23,7 +23,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct } from 'constructs';
 import { bundlingRoot } from './bundling-root.cdk';
 import { LogDrain } from './log-drain';
-import { acknowledgeGranularFinding } from './nag';
+import { acknowledgeGranularFinding, acknowledgeNodeRuntime } from './nag';
 import { isPinnedQualifier, registryParameterName } from './registry';
 
 /** The longest stream the `api-gateway` ingress relays (its integration timeout, spike V-5). */
@@ -115,6 +115,7 @@ export class RegistryEntryResource extends Construct {
       description: 'runtime-isolation: writes one backend registry entry; drains it before removal on delete (ADR-0024)',
       bundling: { minify: true, sourceMap: false, externalModules: [] },
     });
+    acknowledgeNodeRuntime(fn);
     // Exactly this parameter: the `parameter` ARN form has no slash before the name's own leading slash.
     fn.addToRolePolicy(
       new iam.PolicyStatement({

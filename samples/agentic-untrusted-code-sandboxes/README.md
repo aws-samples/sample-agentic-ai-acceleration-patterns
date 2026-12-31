@@ -374,6 +374,12 @@ On upgrade from a version without it, sessions started on `DEFAULT` are
 not found by a stop on `live` and end at `idleRuntimeSessionTimeout`.
 The tool grant still allows `DEFAULT`; code keeps calls on `live`.
 
+**Lambda functions stay on Node.js 24.** Every function runs on
+`nodejs24.x`, the tested baseline. aws-cdk-lib 2.280.0 adds `nodejs26.x`,
+so the construct acknowledges cdk-nag `AwsSolutions-L1` (not the latest
+runtime) on each function (`acknowledgeNodeRuntime` in `src/core/nag.ts`).
+The move to `nodejs26.x` is its own change with an integration run.
+
 **Some deletes can still stop on Lambda network interfaces.** Lambda
 deletes a VPC function's network interfaces with the function's role,
 some time after the function is gone. The construct keeps each such role,

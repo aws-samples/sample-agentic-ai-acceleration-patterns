@@ -33,7 +33,7 @@ import { DnsFirewall } from './core/dns-firewall';
 import { SandboxEndpoints } from './core/endpoints';
 import { LogCleanup } from './core/log-cleanup';
 import { LogDrain } from './core/log-drain';
-import { acknowledge, acknowledgeGranularFinding, acknowledgeKnownFindings, acknowledgeServiceTimeout, flatten, type KnownContext, nagFindingResource } from './core/nag';
+import { acknowledge, acknowledgeGranularFinding, acknowledgeKnownFindings, acknowledgeNodeRuntime, acknowledgeServiceTimeout, flatten, type KnownContext, nagFindingResource } from './core/nag';
 import { InsightRules } from './core/observability';
 import { RunnerImages, type RunnerArch } from './core/runner-image';
 import { ENV, TENANT_KEY_PREFIX, TENANT_TAG, REGISTRY } from './env';
@@ -659,6 +659,7 @@ export class UntrustedCodeSandboxes extends Construct {
       applicationLogLevelV2: lambda.ApplicationLogLevel.INFO,
       bundling: { minify: true, sourceMap: false, externalModules: [] },
     });
+    acknowledgeNodeRuntime(fn);
     // The function waits for the role and its policy.
     fn.node.addDependency(role);
     this.logDrain.writer(fn);
