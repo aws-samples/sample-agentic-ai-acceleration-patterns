@@ -46,7 +46,8 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     'jsonata@2.2.2',
     // Integ test framework - alpha pinned to the aws-cdk-lib version
     '@aws-cdk/integ-tests-alpha@2.280.0-alpha.0',
-    '@aws-cdk/integ-runner@2.205.8',
+    // 2.209.0 or later reads cloud assembly schema 56 (aws-cdk-lib 2.280)
+    '@aws-cdk/integ-runner@2.210.3',
   ],
 });
 

@@ -2,7 +2,7 @@
   "dependencies": [
     {
       "name": "@aws-cdk/integ-runner",
-      "version": "2.205.8",
+      "version": "2.210.3",
       "type": "build"
     },
     {

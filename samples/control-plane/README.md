@@ -1532,6 +1532,6 @@ application's cells (threat T5, the highest-consequence open item).
   how close a workload comes to that point.
 - **The functions run on Node.js 24, not the newest Lambda runtime.**
   aws-cdk-lib 2.280 knows `nodejs26.x`, so cdk-nag's AwsSolutions-L1 flags
-  the `nodejs24.x` functions; the control plane stack acknowledges it.
+  the `nodejs24.x` functions; each of the two functions acknowledges it.
   Node.js 24 is the tested baseline, supported to 2028-04-30. The move to
   `nodejs26.x` is its own change, with an integration run.
