@@ -7,7 +7,7 @@
     },
     {
       "name": "@aws-cdk/integ-tests-alpha",
-      "version": "2.274.0-alpha.0",
+      "version": "2.280.0-alpha.0",
       "type": "build"
     },
     {
@@ -157,7 +157,7 @@
     },
     {
       "name": "aws-cdk-lib",
-      "version": "^2.274.0",
+      "version": "^2.280.0",
       "type": "runtime"
     },
     {

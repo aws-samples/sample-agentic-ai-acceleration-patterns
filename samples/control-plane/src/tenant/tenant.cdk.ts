@@ -321,7 +321,7 @@ export class TenantStack extends Stack {
     const authorizerFn = new NodejsFunction(this, 'AuthorizerFunction', {
       entry: path.join(__dirname, '../shared/authorizer.function.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_24_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       bundling: {
         externalModules: [], // bundle everything - see ApiFunction note
       },
@@ -364,7 +364,7 @@ export class TenantStack extends Stack {
     const apiFn = new NodejsFunction(this, 'ApiFunction', {
       entry: path.join(__dirname, 'tenant.function.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_24_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       role: apiRole,
       // R-51: a record operation chains a consistent read, the hook query,
       // the staging write and the start, and on an unknown start

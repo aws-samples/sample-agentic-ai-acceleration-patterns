@@ -219,7 +219,7 @@ const vendorIdp = new cognito.UserPool(setup, 'VendorIdp', {
 // so the trigger branches on triggerSource and puts the reader value on the
 // access token of both machine clients; only the listed one may pass.
 const mintOperatorRole = new lambda.Function(setup, 'MintOperatorRole', {
-  runtime: lambda.Runtime.NODEJS_24_X,
+  runtime: lambda.Runtime.NODEJS_26_X,
   handler: 'index.handler',
   code: lambda.Code.fromInline(`
     exports.handler = async (event) => {
@@ -291,7 +291,7 @@ const unlistedMachineClient = vendorIdp.addClient('IntegUnlistedMachineClient', 
 // the status and the facts R-38 depends on, never the secret or the token,
 // so neither reaches a template, an output or the assertion results.
 const machineProbe = new lambda.Function(setup, 'MachineClientProbe', {
-  runtime: lambda.Runtime.NODEJS_24_X,
+  runtime: lambda.Runtime.NODEJS_26_X,
   handler: 'index.handler',
   timeout: Duration.seconds(30),
   environment: {
@@ -399,7 +399,7 @@ const ssmProbeRole = new iam.Role(setup, 'SsmProbeRole', {
   managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('service-role/AWSLambdaBasicExecutionRole')],
 });
 const ssmProbe = new lambda.Function(setup, 'SsmProbe', {
-  runtime: lambda.Runtime.NODEJS_24_X,
+  runtime: lambda.Runtime.NODEJS_26_X,
   handler: 'index.handler',
   role: ssmProbeRole,
   timeout: Duration.seconds(30),
@@ -456,7 +456,7 @@ ssmProbe.addToRolePolicy(new iam.PolicyStatement({
 // 13-16). The test runs one build at a time, so the latest build is the one
 // the preceding step started. `check` only makes each call distinct.
 const buildProbe = new lambda.Function(setup, 'BuildParameterProbe', {
-  runtime: lambda.Runtime.NODEJS_24_X,
+  runtime: lambda.Runtime.NODEJS_26_X,
   handler: 'index.handler',
   timeout: Duration.seconds(30),
   code: lambda.Code.fromInline(`
@@ -492,7 +492,7 @@ buildProbe.addToRolePolicy(new iam.PolicyStatement({
 const ssmParameterArn = (parameterPath: string) =>
   setup.formatArn({ service: 'ssm', resource: 'parameter', resourceName: parameterPath, arnFormat: ArnFormat.SLASH_RESOURCE_NAME });
 const stepProbe = new lambda.Function(setup, 'StepProbe', {
-  runtime: lambda.Runtime.NODEJS_24_X,
+  runtime: lambda.Runtime.NODEJS_26_X,
   handler: 'index.handler',
   timeout: Duration.minutes(5),
   code: lambda.Code.fromAsset(path.join(__dirname, 'integ-scripts/probe')),
