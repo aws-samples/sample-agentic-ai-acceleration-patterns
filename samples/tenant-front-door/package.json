@@ -71,7 +71,7 @@
     "@smithy/server-apigateway": "0.3.3",
     "@smithy/server-common": "0.4.2",
     "@smithy/types": "4.17.2",
-    "aws-cdk-lib": "^2.274.0",
+    "aws-cdk-lib": "^2.280.1",
     "cdk-nag": "3.0.2",
     "constructs": "^10.5.1",
     "jose": "6.2.10",

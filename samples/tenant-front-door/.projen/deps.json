@@ -197,7 +197,7 @@
     },
     {
       "name": "aws-cdk-lib",
-      "version": "^2.274.0",
+      "version": "^2.280.1",
       "type": "runtime"
     },
     {
