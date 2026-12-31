@@ -120,7 +120,7 @@ new s3deploy.BucketDeployment(setup, 'DeployProbeScripts', {
 // SCRIPT_OUTPUTS without the `_code` keys, keys sorted. The full outputs
 // (with the error codes) go to this function's log.
 const runProbe = new lambda.Function(setup, 'RunProbe', {
-  runtime: lambda.Runtime.NODEJS_26_X,
+  runtime: lambda.Runtime.NODEJS_24_X,
   handler: 'index.handler',
   timeout: Duration.seconds(60),
   code: lambda.Code.fromInline(`

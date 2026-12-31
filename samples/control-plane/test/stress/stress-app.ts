@@ -62,7 +62,7 @@ const vendorIdp = new cognito.UserPool(setup, 'VendorIdp', {
 // client-credentials access token carries no user, so the trigger branches on its source and gives
 // it the reader role `readerRoles` lists (the twelve GET operations only, R-36).
 const mintOperatorRole = new lambda.Function(setup, 'MintOperatorRole', {
-  runtime: lambda.Runtime.NODEJS_26_X,
+  runtime: lambda.Runtime.NODEJS_24_X,
   handler: 'index.handler',
   logGroup: new logs.LogGroup(setup, 'MintOperatorRoleLogs', { retention: logs.RetentionDays.ONE_WEEK, removalPolicy: RemovalPolicy.DESTROY }),
   code: lambda.Code.fromInline(`

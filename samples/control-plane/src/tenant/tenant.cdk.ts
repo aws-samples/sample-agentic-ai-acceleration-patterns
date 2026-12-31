@@ -200,6 +200,13 @@ export class TenantStack extends Stack {
   constructor(scope: Construct, id: string, props: TenantStackProps) {
     super(scope, id, props);
 
+    // cdk-nag L1 asks for the newest Lambda runtime aws-cdk-lib knows
+    // (nodejs26.x since 2.280); the functions stay on nodejs24.x.
+    Validations.of(this).acknowledge({
+      id: 'AwsSolutions-L1',
+      reason: 'Node.js 24 (nodejs24.x, supported to 2028-04-30) is the tested baseline; the move to nodejs26.x is its own change with an integ run.',
+    });
+
     this.fleetName = validateFleetName(props.fleetName ?? DEFAULT_FLEET_NAME);
     // Fail synth on a policy ARN outside this partition/account (ADR-022).
     const identity = stackIdentity(this);
@@ -321,7 +328,7 @@ export class TenantStack extends Stack {
     const authorizerFn = new NodejsFunction(this, 'AuthorizerFunction', {
       entry: path.join(__dirname, '../shared/authorizer.function.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_26_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       bundling: {
         externalModules: [], // bundle everything - see ApiFunction note
       },
@@ -364,7 +371,7 @@ export class TenantStack extends Stack {
     const apiFn = new NodejsFunction(this, 'ApiFunction', {
       entry: path.join(__dirname, 'tenant.function.ts'),
       handler: 'handler',
-      runtime: lambda.Runtime.NODEJS_26_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       role: apiRole,
       // R-51: a record operation chains a consistent read, the hook query,
       // the staging write and the start, and on an unknown start
