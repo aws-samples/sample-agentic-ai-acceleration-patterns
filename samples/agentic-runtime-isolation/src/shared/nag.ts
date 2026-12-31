@@ -20,8 +20,8 @@ export function acknowledgeGranularFinding(scope: IConstruct, id: string, reason
 }
 
 /**
- * Acknowledges AwsSolutions-L1 (not the latest Lambda runtime) on a Node.js 24
- * function, or on a scope whose functions all run Node.js 24.
+ * Acknowledges AwsSolutions-L1 (not the latest Lambda runtime) on one Node.js 24
+ * function. Never call it on a scope: that would hide L1 on every function below it.
  * shortcut: aws-cdk-lib 2.280.0 adds nodejs26.x; move to it in its own change
  * with an integration run, then drop this (architecture.md, Known limitations).
  */

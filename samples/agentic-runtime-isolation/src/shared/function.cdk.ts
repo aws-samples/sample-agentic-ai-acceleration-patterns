@@ -17,8 +17,6 @@ import { acknowledgeGranularFinding, acknowledgeNodeRuntime } from './nag';
 
 /** Shared NodejsFunction properties: runtime, arch, tracing, JSON logs, bundling, log group. */
 export function functionProps(scope: Construct, logGroupId: string, timeout: Duration): Omit<NodejsFunctionProps, 'entry'> {
-  // The function does not exist yet, so the acknowledgment goes on the scope that builds it.
-  acknowledgeNodeRuntime(scope);
   return {
     ...bundlingRoot(),
     handler: 'handler',
@@ -47,8 +45,9 @@ export function functionProps(scope: Construct, logGroupId: string, timeout: Dur
   };
 }
 
-/** Acknowledges the two findings every NodejsFunction here raises, with the same reasons. */
+/** Acknowledges the findings every NodejsFunction built from functionProps raises, with the same reasons. */
 export function acknowledgeLambdaFindings(fn: NodejsFunction): void {
+  acknowledgeNodeRuntime(fn);
   acknowledgeGranularFinding(
     fn,
     'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',
