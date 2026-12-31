@@ -6,7 +6,7 @@ import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as logs from 'aws-cdk-lib/aws-logs';
 import { Construct, IConstruct } from 'constructs';
-import { acknowledgeGranularFinding, nagFindingResource, suppressTemplateScanners } from '../shared/nag';
+import { acknowledgeGranularFinding, acknowledgeNodeRuntime, nagFindingResource, suppressTemplateScanners } from '../shared/nag';
 
 /** The prefix under which the platform creates a Runtime's log group. */
 export const RUNTIME_LOG_GROUP_PREFIX = '/aws/bedrock-agentcore/runtimes/';
@@ -78,6 +78,7 @@ export class RuntimeLogCleanup extends Construct {
       systemLogLevelV2: lambda.SystemLogLevel.WARN,
       applicationLogLevelV2: lambda.ApplicationLogLevel.ERROR,
     });
+    acknowledgeNodeRuntime(this.fn);
     suppressTemplateScanners(this.fn, {
       cfnNag: [
         { id: 'W58', reason: 'The function deliberately has no CloudWatch Logs write permission: logging would create a log group after teardown (adr/0020).' },

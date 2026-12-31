@@ -10,7 +10,7 @@ import { Construct } from 'constructs';
 import { AgentSetting } from './agent-interceptor-core';
 import { ExchangeIdentityOutputs } from '../identity/exchange-identity';
 import { ResolvedConfig } from '../props';
-import { acknowledgeLambdaBasicExecutionRole } from '../shared/nag';
+import { acknowledgeLambdaBasicExecutionRole, acknowledgeNodeRuntime } from '../shared/nag';
 
 export interface AgentInterceptorProps {
   readonly identity: ExchangeIdentityOutputs;
@@ -68,6 +68,7 @@ export class AgentInterceptor extends Construct {
     });
     identity.agentIngressClient.secret.grantRead(fn);
     acknowledgeLambdaBasicExecutionRole(fn);
+    acknowledgeNodeRuntime(fn);
     for (const declared of config.agents) identity.agents[declared.name].secret.grantRead(fn);
     this.function = fn;
   }

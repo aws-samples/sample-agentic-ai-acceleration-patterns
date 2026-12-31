@@ -334,6 +334,10 @@ vendor apportions them by its own rule. The longer account is in
   nothing else on the Runtime) is documentation only. The construct neither checks
   nor warns.
 - A session lasts at most 8 hours and 15 minutes idle by default.
+- The Lambda functions run on Node.js 24 (`nodejs24.x`), the tested baseline.
+  aws-cdk-lib 2.280 knows `nodejs26.x`, so cdk-nag `AwsSolutions-L1` is
+  acknowledged on each of the sample's functions. The move to Node.js 26 is its
+  own change, with an integration run.
 - The control-plane alarm fires on a hand-made `PutResourcePolicy` call when the
   account has no trail of its own. The secret-read alarm has not been confirmed
   on a read

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT-0
 
 import { CfnResource, Stack, Validations } from 'aws-cdk-lib';
+import { IFunction } from 'aws-cdk-lib/aws-lambda';
 import { IConstruct } from 'constructs';
 
 /**
@@ -127,6 +128,22 @@ export function acknowledgeLambdaBasicExecutionRole(scope: IConstruct): void {
     'AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]',
     'AWSLambdaBasicExecutionRole allows logs:CreateLogGroup, logs:CreateLogStream and logs:PutLogEvents on every log group in the account, so this function could write into another function\'s group. The function writes only to the log group the stack owns for it, and its lines carry identifiers only, never a token (threat-model T-14, T-22). Accepted: a scoped replacement adds a policy per function for no change in what the function does.',
   );
+}
+
+/**
+ * Acknowledges `AwsSolutions-L1` (not the latest runtime) on ONE Node.js 24
+ * function. Pass the function itself, never a stack or a scope: on a scope the
+ * acknowledgment would also hide L1 on every other function below it.
+ *
+ * shortcut: aws-cdk-lib 2.280 knows nodejs26.x; move to it in its own change
+ * with an integration run, then drop this.
+ */
+export function acknowledgeNodeRuntime(fn: IFunction): void {
+  Validations.of(fn).acknowledge({
+    id: 'AwsSolutions-L1',
+    reason:
+      'Node.js 24 (nodejs24.x, supported to 2028-04-30) is the tested baseline (minNodeVersion 24); the move to nodejs26.x is its own change with an integ run.',
+  });
 }
 
 /**
