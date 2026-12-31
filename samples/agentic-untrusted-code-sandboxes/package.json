@@ -42,7 +42,7 @@
     "@typescript-eslint/eslint-plugin": "8.72.0",
     "@typescript-eslint/parser": "8.72.0",
     "agentic-runtime-isolation": "file:../agentic-runtime-isolation",
-    "aws-cdk": "2.1146.1",
+    "aws-cdk": "2.1153.0",
     "aws-sdk-client-mock": "4.1.0",
     "aws-sdk-client-mock-jest": "4.1.0",
     "cdk-nag": "3.0.2",
