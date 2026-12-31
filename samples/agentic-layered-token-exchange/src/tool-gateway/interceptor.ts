@@ -10,7 +10,7 @@ import { ExchangeIdentityOutputs } from '../identity/exchange-identity';
 import { ResolvedConfig } from '../props';
 import { entryPoint, LAMBDA_DEFAULTS } from './demo-tool-function';
 import { toolNaming } from './tool-naming';
-import { acknowledgeLambdaBasicExecutionRole } from '../shared/nag';
+import { acknowledgeLambdaBasicExecutionRole, acknowledgeNodeRuntime } from '../shared/nag';
 
 export interface ToolInterceptorProps {
   readonly identity: ExchangeIdentityOutputs;
@@ -71,6 +71,7 @@ export class ToolInterceptor extends Construct {
     });
     identity.toolIngressClient.secret.grantRead(fn);
     acknowledgeLambdaBasicExecutionRole(fn);
+    acknowledgeNodeRuntime(fn);
 
     this.functionArn = fn.functionArn;
     this.function = fn;
