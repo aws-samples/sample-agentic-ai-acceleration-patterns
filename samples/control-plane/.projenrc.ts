@@ -4,7 +4,7 @@
 import { awscdk, javascript } from 'projen';
 
 const project = new awscdk.AwsCdkTypeScriptApp({
-  cdkVersion: '2.274.0',
+  cdkVersion: '2.280.0',
   defaultReleaseBranch: 'main',
   github: false,
   name: 'control-plane',
@@ -45,8 +45,9 @@ const project = new awscdk.AwsCdkTypeScriptApp({
     // build tasks' Output and Catch Output) in the synth tests
     'jsonata@2.2.2',
     // Integ test framework - alpha pinned to the aws-cdk-lib version
-    '@aws-cdk/integ-tests-alpha@2.274.0-alpha.0',
-    '@aws-cdk/integ-runner@2.205.8',
+    '@aws-cdk/integ-tests-alpha@2.280.0-alpha.0',
+    // 2.209.0 or later reads cloud assembly schema 56 (aws-cdk-lib 2.280)
+    '@aws-cdk/integ-runner@2.210.3',
   ],
 });
 
@@ -119,7 +120,8 @@ project.package.addField('overrides', {
   'jest-config': { glob: '^14.0.6' },
   'jest-runtime': { glob: '^14.0.6' },
   // cross-spawn < 7.1.1 and minimatch 7.4.0 to 11.0.7 carry Dependabot advisories.
-  // minimatch 10.2.6 bundled inside aws-cdk-lib cannot be overridden and stays.
+  // aws-cdk-lib bundles its own minimatch (11.0.22 in 2.280.0, outside that range),
+  // which overrides cannot reach.
   'cross-spawn': '^7.1.2',
   '@typescript-eslint/typescript-estree': { minimatch: '^11.0.12' },
   'test-exclude': { minimatch: '^11.0.12' },

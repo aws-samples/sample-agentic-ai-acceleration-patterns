@@ -169,6 +169,13 @@ export const GSI3_NAME = 'GSI3';
  */
 export const API_FUNCTION_TIMEOUT_SECONDS = 25;
 
+/**
+ * cdk-nag L1 asks for the newest Lambda runtime aws-cdk-lib knows
+ * (nodejs26.x since 2.280); both functions stay on nodejs24.x.
+ */
+const NODE24_L1_REASON =
+  'Node.js 24 (nodejs24.x, supported to 2028-04-30) is the tested baseline; the move to nodejs26.x is its own change with an integ run.';
+
 // Re-exported so existing imports of the input validators keep working.
 export {
   StackIdentity,
@@ -348,6 +355,7 @@ export class TenantStack extends Stack {
       },
     });
     acknowledgeLambdaBasicExecutionRole(authorizerFn);
+    Validations.of(authorizerFn).acknowledge({ id: 'AwsSolutions-L1', reason: NODE24_L1_REASON });
 
     // --- API handler (pass-through to the Smithy service handler) ---------
     // The role has the physical name `<fleet>-api` (ADR-028): every account
@@ -447,6 +455,7 @@ export class TenantStack extends Stack {
       );
     }
     acknowledgeLambdaBasicExecutionRole(apiFn);
+    Validations.of(apiFn).acknowledge({ id: 'AwsSolutions-L1', reason: NODE24_L1_REASON });
     // The explicit role is not a child of the function, so the findings on
     // its policies are acknowledged on the role itself.
     acknowledgeGranularFinding(
